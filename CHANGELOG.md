@@ -2,6 +2,12 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-23 — Step 2f: Stencil wordmark (approved, published)
+
+### Modified
+- "Next Rep" at top left and on the dashboard now uses the same military stencil lettering (Saira Stencil One, SIL Open Font License), drawn as shapes so it works offline.
+- Offline cache is `nextrep-shell-v33`.
+
 ## 2026-12-23 — Step 2e: Remove from Progression List (approved, published)
 
 ### Added
