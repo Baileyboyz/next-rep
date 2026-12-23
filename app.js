@@ -72,6 +72,21 @@
   const fmtW = (kg) => `${round1(kgToDisplay(kg)).toLocaleString('en', { maximumFractionDigits: 1 })}\u00a0${unitLabel()}`;
   const fmtAdded = (kg) => (kg > 0 ? `\u00a0+${fmtW(kg)}` : '');
 
+  const FEELS = [['easy', 'Easy'], ['right', 'About right'], ['hard', 'Hard']];
+  const feelOf = (v) => (FEELS.some(([k]) => k === v) ? v : '');
+  const PLAN_LOG = { lifts: 'sessions', skills: 'bestReps', wods: 'results' };
+  function normalizePlan(src, out) {
+    const p = src.plan || {};
+    out.plan = {
+      date: String(p.date || ''),
+      items: (Array.isArray(p.items) ? p.items : []).filter((x) => x && PLAN_LOG[x.kind] && x.ref).map((x) => ({
+        id: x.id || uid(), kind: x.kind, ref: String(x.ref), sets: Number(x.sets) || null, reps: Number(x.reps) || null,
+        movement: String(x.movement || ''), my: String(x.my || ''), logged: String(x.logged || ''),
+        build: !!x.build, start: String(x.start || ''), every: Math.max(0, Math.min(900, Math.round(Number(x.every) || 0))),
+        loads: (Array.isArray(x.loads) ? x.loads : []).map((v) => (Number.isFinite(v) && v >= 0 ? v : null)),
+      })),
+    };
+  }
   /* ---------- Data model ----------
    * state = {
    *   version, createdAt, seededKeys: [skill keys already seeded],
@@ -338,6 +353,7 @@
         id: s.id || uid(),
         date: String(s.date || todayISO()).slice(0, 10),
         note: String(s.note || ''),
+        feel: feelOf(s.feel),
         sets: (Array.isArray(s.sets) ? s.sets : []).map((x) => ({
           reps: Math.max(0, Math.round(Number(x.reps) || 0)),
           kg: Math.max(0, Number(x.kg) || 0),
@@ -445,7 +461,7 @@
       });
       o.results = (Array.isArray(w.results) ? w.results : []).map((x) => ({
         id: x.id || uid(), date: String(x.date || todayISO()).slice(0, 10), seconds: wholeNum(x.seconds), rounds: wholeNum(x.rounds),
-        reps: wholeNum(x.reps), kg: posNum(x.kg, 1000), rx: x.rx !== false, note: String(x.note || ''),
+        reps: wholeNum(x.reps), kg: posNum(x.kg, 1000), rx: x.rx !== false, note: String(x.note || ''), feel: feelOf(x.feel),
       })).filter((x) => wodValid(o, x));
       return o;
     });
@@ -501,6 +517,7 @@
       lifts: LIFT_ORDER.map(seedLift),
       wods: WOD_ORDER.map((k) => WOD_SEEDS[k]()),
       body: { entries: [], strengthLift: 'total' },
+      plan: { date: '', items: [] },
     };
   }
 
@@ -516,7 +533,7 @@
     };
     if (out.settings.unit !== 'lb') out.settings.unit = 'kg';
     if (out.settings.ratioBasis !== 'single') out.settings.ratioBasis = 'e1';
-    if (!['home', 'skills', 'lifts', 'body', 'ratios', 'wods'].includes(out.settings.view)) out.settings.view = 'home';
+    if (!['home', 'skills', 'lifts', 'body', 'ratios', 'wods', 'plan'].includes(out.settings.view)) out.settings.view = 'home';
     delete out.settings.weightUnit;
 
     out.skills = (Array.isArray(src.skills) ? src.skills : []).map((sk) => {
@@ -548,6 +565,7 @@
           reps: Math.max(0, Math.round(Number(r.reps) || 0)),
           addedKg: Math.max(0, Number(r.addedKg) || 0),
           note: String(r.note || ''),
+          feel: feelOf(r.feel),
         })),
         practiceLog: [...new Set((Array.isArray(sk.practiceLog) ? sk.practiceLog : []).map((d) => String(d).slice(0, 10)))].sort(),
         focus: Object.assign({ stageId: null, drills: [], weeklyVolume: '' }, sk.focus || {}),
@@ -565,6 +583,7 @@
     normalizeLifts(src, out); // v2 → v3: lift log added
     normalizeBody(src, out); // v3 → v4: body metrics added
     normalizeWods(src, out); // v5 → v6: benchmark WODs added
+    normalizePlan(src, out);
     return out;
   }
 
@@ -659,6 +678,7 @@
     const app = $('#app');
     ui.day = todayISO();
     if (state.settings.view === 'home') { app.innerHTML = renderHome(); renderBanner(); return; }
+    if (state.settings.view === 'plan') { app.innerHTML = renderPlanPage(); renderBanner(); return; }
     if (state.settings.view === 'lifts') { app.innerHTML = renderLiftsPage(); renderBanner(); return; }
     if (state.settings.view === 'body') { app.innerHTML = renderBodyPage(); renderBanner(); return; }
     if (state.settings.view === 'ratios') { app.innerHTML = renderRatiosPage(); renderBanner(); return; }
@@ -1131,13 +1151,13 @@
     </div>`;
   }
 
-  function sessionSheet(liftId, sessionId) {
+  function sessionSheet(liftId, sessionId, preset) {
     const l = findLift(liftId); if (!l) return;
     const isNew = !sessionId;
     const existing = isNew ? null : l.sessions.find((s) => s.id === sessionId);
     if (!isNew && !existing) return;
     const prev = lastSession(l);
-    const sets = existing ? existing.sets : [{ reps: '', kg: null }];
+    const sets = existing ? existing.sets : preset ? preset.sets : [{ reps: '', kg: null }];
     const rows = sets.map((x, i) => setRowHTML(i, x.reps, x.kg === null ? '' : round1(kgToDisplay(x.kg)), x.kg === null ? '' : x.kg)).join('');
     openSheet(`
       <h2 id="sheetTitle">${isNew ? 'Log session' : 'Edit session'}</h2>
@@ -1149,10 +1169,12 @@
         <button type="button" class="btn sm block" data-x="add-set">${I.plus} Add set <span class="muted-inline">(copies the last one)</span></button>
       </div>
       <div class="e1-preview" id="e1Prev"></div>
+      ${feelField()}
       <label class="field"><span>Note (optional)</span><input id="s-note" value="${esc(existing ? existing.note : '')}" placeholder="e.g. belt, paused, felt heavy" autocomplete="off"></label>
       <div class="sheet-actions"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="save">${isNew ? 'Save' : 'Save changes'}</button></div>
       ${isNew ? '' : `<div class="divider"></div><button class="btn danger block" data-x="delete">${I.trash} Delete session</button>`}
     `, (root) => {
+      const feel = mountFeel(root, existing && existing.feel);
       const box = root.querySelector('#setRows');
       const renumber = () => box.querySelectorAll('.set-row').forEach((r, i) => { r.querySelector('.set-n').textContent = i + 1; });
       const readSets = () => [...box.querySelectorAll('.set-row')].map((r) => {
@@ -1188,8 +1210,9 @@
         const s = readSets();
         if (!s.length) { box.querySelector('.s-reps').focus(); toast('Add at least one set with reps'); return; }
         const entry = existing || { id: uid() };
-        Object.assign(entry, { date: root.querySelector('#s-date').value || todayISO(), note: root.querySelector('#s-note').value.trim(), sets: s });
+        Object.assign(entry, { date: root.querySelector('#s-date').value || todayISO(), note: root.querySelector('#s-note').value.trim(), sets: s, feel: feel() });
         if (isNew) l.sessions.push(entry);
+        if (preset) preset.onSaved(entry);
         save(); closeSheet(); render();
         const r = rankedSessions(l).find((e) => e.id === entry.id) || {};
         if (isNew) {
@@ -1205,7 +1228,7 @@
         toast('Session deleted', () => { l.sessions.splice(idx, 0, existing); save(); render(); });
       };
       preview();
-      if (isNew) setTimeout(() => box.querySelector('.s-reps')?.focus(), 50);
+      if (isNew && !preset) setTimeout(() => box.querySelector('.s-reps')?.focus(), 50);
     });
   }
 
@@ -1799,7 +1822,7 @@
     });
   }
 
-  function resultSheet(wodId, resultId) {
+  function resultSheet(wodId, resultId, preset) {
     const w = findWod(wodId); if (!w) return;
     const isNew = !resultId; const ex = isNew ? null : w.results.find((x) => x.id === resultId); if (!isNew && !ex) return;
     const ranked = rankedResults(w); const last = ranked[ranked.length - 1]; const b = mainBest(w);
@@ -1817,16 +1840,18 @@
       <div class="field"><span>How you did it</span><div class="seg wod-rxseg" role="group" aria-label="Rx or scaled"><button type="button" data-rx="1">Rx (as written)</button><button type="button" data-rx="">Scaled</button></div></div>
       ${w.type === 'load' ? '' : kgInput('x-kg', `Weight used in ${unitLabel()} (optional)`, ex ? ex.kg : null)}
       <label class="field"><span>Note (optional)</span><input id="x-note" value="${esc(ex ? ex.note : '')}" placeholder="e.g. banded pull-ups, no vest" autocomplete="off"></label>
+      ${feelField()}
       <div class="sheet-actions"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="save">${isNew ? 'Save' : 'Save changes'}</button></div>
       ${isNew ? '' : `<div class="divider"></div><button class="btn danger block" data-x="delete">${I.trash} Delete result</button>`}
     `, (root) => {
       const q = (x) => root.querySelector(x);
+      const feel = mountFeel(root, ex && ex.feel);
       const seg = () => root.querySelectorAll('[data-rx]').forEach((x) => { const on = !!x.dataset.rx === rx; x.className = on ? 'on' : ''; x.setAttribute('aria-pressed', on); });
       seg(); root.querySelectorAll('[data-rx]').forEach((x) => { x.onclick = () => { rx = !!x.dataset.rx; seg(); }; });
       const first = q('#x-t-m') || q('#x-rounds') || q('#x-reps') || q('#x-kg');
       q('[data-x=cancel]').onclick = closeSheet;
       q('[data-x=save]').onclick = () => {
-        const n = { date: q('#x-date').value || todayISO(), seconds: 0, rounds: 0, reps: 0, kg: readKg(q('#x-kg')), rx, note: q('#x-note').value.trim() };
+        const n = { date: q('#x-date').value || todayISO(), seconds: 0, rounds: 0, reps: 0, kg: readKg(q('#x-kg')), rx, note: q('#x-note').value.trim(), feel: feel() };
         if (w.type === 'time') {
           const sec = wholeNum(q('#x-t-s').value); if (sec > 59) { q('#x-t-s').focus(); toast('Seconds must be 0 to 59'); return; }
           n.seconds = wholeNum(q('#x-t-m').value) * 60 + sec;
@@ -1838,6 +1863,7 @@
         if (n.date > todayISO()) { q('#x-date').focus(); toast('The date can’t be in the future'); return; }
         const entry = ex || { id: uid() }; Object.assign(entry, n);
         if (isNew) w.results.push(entry);
+        if (preset) preset.onSaved(entry);
         save(); closeSheet(); render();
         if (!isNew) { toast('Result updated'); return; }
         const undo = () => { w.results = w.results.filter((x) => x !== entry); save(); render(); };
@@ -1849,7 +1875,7 @@
         const idx = w.results.indexOf(ex); w.results.splice(idx, 1); save(); closeSheet(); render();
         toast('Result deleted', () => { w.results.splice(idx, 0, ex); save(); render(); });
       };
-      if (isNew) setTimeout(() => first.focus(), 50);
+      if (isNew && !preset) setTimeout(() => first.focus(), 50);
     });
   }
 
@@ -1898,6 +1924,7 @@
     const tile = (attrs, lbl, val, sub, cls) => `<button type="button" class="card dash-tile" ${attrs}><span class="stat-l">${lbl}</span><span class="stat-v">${val}</span><span class="stat-s ${cls || ''}">${sub}</span></button>`;
     return `<div class="dash">
       <div class="section-head"><div><h1 class="page-title">Dashboard</h1><p class="page-sub">${WEEKDAYS[weekdayOf(today)]} ${esc(fmtDate(today))}</p></div><img class="wordmark" src="./icons/wordmark.svg" alt="Next Rep" width="116" height="96"></div>
+      <button type="button" class="btn primary block plan-cta" data-act="nav" data-view="plan">Plan Today${planCount() ? `<span>${planCount()} on the list</span>` : ''}</button>
       <div class="dash-tiles">
         ${bw ? tile('data-act="nav" data-view="body"', 'Bodyweight', `${fmtNum(bw.kg)}<small>${unitLabel()}</small>`, `${esc(relDays(bw.date))} · 7-day avg ${fmtNum(bw.avg)}`)
           : tile('data-act="nav" data-view="body"', 'Bodyweight', '—', 'Log your first weigh-in')}
@@ -2382,13 +2409,13 @@
   }
 
   /* ---------- Best-reps actions ---------- */
-  function repsSheet(skillId, repId) {
+  function repsSheet(skillId, repId, preset) {
     const sk = findSkill(skillId); if (!sk) return;
     const isNew = !repId;
     const existing = isNew ? null : sk.bestReps.find((r) => r.id === repId);
     if (!isNew && !existing) return;
     const lastMovement = sk.bestReps.length ? sk.bestReps[sk.bestReps.length - 1].movement : (sk.movements[0] || sk.name);
-    const r = existing || { date: todayISO(), movement: lastMovement, reps: '', addedKg: 0, note: '' };
+    const r = existing || { date: todayISO(), movement: preset ? preset.movement : lastMovement, reps: preset ? preset.reps : '', addedKg: preset ? preset.addedKg : 0, note: '' };
     const movements = [...new Set(sk.movements.concat(sk.bestReps.map((x) => x.movement)))];
     const addedDisplay = r.addedKg ? round1(kgToDisplay(r.addedKg)) : '';
 
@@ -2403,9 +2430,11 @@
       </div>
       <label class="field"><span>Date</span><input id="r-date" type="date" value="${esc(r.date)}" max="${todayISO()}"></label>
       <label class="field"><span>Note (optional)</span><input id="r-note" value="${esc(r.note)}" placeholder="e.g. after a 400 m run" autocomplete="off"></label>
+      ${feelField()}
       <div class="sheet-actions"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="save">${isNew ? 'Save' : 'Save changes'}</button></div>
       ${isNew ? '' : `<div class="divider"></div><button class="btn danger block" data-x="delete">${I.trash} Delete entry</button>`}
     `, (root) => {
+      const feel = mountFeel(root, existing && existing.feel);
       root.querySelector('[data-x=cancel]').onclick = closeSheet;
       root.querySelector('[data-x=save]').onclick = () => {
         const reps = Math.round(Number(root.querySelector('#r-reps').value));
@@ -2414,16 +2443,18 @@
         if (!(reps > 0)) { root.querySelector('#r-reps').focus(); return; }
         const addedRaw = Number(root.querySelector('#r-kg').value) || 0;
         // Keep the stored kg value exactly when the displayed number wasn't changed.
-        const addedKg = existing && String(addedRaw) === String(addedDisplay || 0) ? existing.addedKg : Math.max(0, displayToKg(addedRaw));
+        const addedKg = !existing && preset && String(addedRaw) === String(addedDisplay || 0) ? preset.addedKg : existing && String(addedRaw) === String(addedDisplay || 0) ? existing.addedKg : Math.max(0, displayToKg(addedRaw));
         const entry = existing || { id: uid() };
         Object.assign(entry, {
           movement: mov, reps, addedKg,
           date: root.querySelector('#r-date').value || todayISO(),
           note: root.querySelector('#r-note').value.trim(),
+          feel: feel(),
         });
         const prevLog = sk.practiceLog.slice();
         if (isNew) sk.bestReps.push(entry);
         markPracticed(sk, entry.date);
+        if (preset) preset.onSaved(entry);
         save(); closeSheet();
         ui.tab[sk.id] = 'reps';
         render();
@@ -2439,9 +2470,332 @@
         sk.bestReps.splice(idx, 1); save(); closeSheet(); render();
         toast('Entry deleted', () => { sk.bestReps.splice(idx, 0, existing); save(); render(); });
       };
-      if (isNew) setTimeout(() => root.querySelector('#r-reps')?.focus(), 50);
+      if (isNew && !preset) setTimeout(() => root.querySelector('#r-reps')?.focus(), 50);
     });
   }
+
+  /* ---------- Plan Today: today's movements, last results and a suggested target ---------- */
+  const feelText = (v) => { const f = FEELS.find(([k]) => k === v); return f ? f[1].toLowerCase() : ''; };
+  const feelField = () => `<div class="field"><span>How did it feel? (optional)</span><div class="seg feel-seg" role="group" aria-label="How did it feel">${FEELS.map(([k, l]) => `<button type="button" data-feel="${k}">${l}</button>`).join('')}</div></div>`;
+  function mountFeel(root, start) {
+    let feel = feelOf(start);
+    const paint = () => root.querySelectorAll('[data-feel]').forEach((b) => { const on = b.dataset.feel === feel; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    root.querySelectorAll('[data-feel]').forEach((b) => { b.onclick = () => { feel = feel === b.dataset.feel ? '' : b.dataset.feel; paint(); }; });
+    paint();
+    return () => feel;
+  }
+
+  const planToday = () => {
+    if (!state.plan || state.plan.date !== todayISO()) state.plan = { date: todayISO(), items: [] };
+    return state.plan;
+  };
+  const planCount = () => (state.plan && state.plan.date === todayISO() ? state.plan.items.length : 0);
+  const planFind = (it) => state[it.kind].find((x) => x.id === it.ref);
+  const planItem = (id) => planToday().items.find((x) => x.id === id);
+
+  // Weights move in plate-sized steps of the unit on screen.
+  const plateStep = () => (unit() === 'lb' ? 5 : 2.5);
+  const toPlates = (kg) => displayToKg(Math.max(0, Math.round(kgToDisplay(kg) / plateStep()) * plateStep()));
+  const stepKg = () => displayToKg(plateStep());
+  // After a long break, ease back in.
+  const gapFactor = (days) => (days > 120 ? 0.8 : days > 42 ? 0.9 : 1);
+  const agoText = (iso) => {
+    const d = daysBetween(iso, todayISO());
+    return d < 14 ? relDays(iso) : d < 60 ? `${Math.round(d / 7)} weeks ago` : d < 730 ? `${Math.round(d / 30.4)} months ago` : `${Math.floor(d / 365)} years ago`;
+  };
+
+  function liftPlan(l, it) {
+    const past = rankedSessions(l).filter((s) => s.id !== it.logged);
+    const last = past[past.length - 1];
+    const sets = it.sets || (last ? last.sets.length : 3);
+    const top = last ? last.sets.reduce((a, x) => (x.kg > a.kg ? x : a)) : null;
+    const reps = it.reps || (top ? top.reps : 5);
+    const out = { sets, reps, kg: null, last: null, best: null };
+    if (!last) {
+      out.why = 'No history yet. Work up gradually to a weight that leaves 2 or 3 reps in the tank, then log it.';
+      return out;
+    }
+    const best = bestE1Of({ sessions: past });
+    out.last = { date: last.date, text: fmtSets(last.sets) + handTxt(l), feel: last.feel };
+    out.best = `Best estimated 1RM: ${fmtW(best.e1)}${handTxt(l)} (${fmtDate(best.date)})`;
+    if (!(top.kg > 0)) { out.why = 'No added weight last time. Aim to match or beat your reps.'; return out; }
+    // The latest session at this rep count (from the last six weeks of training) is the most honest guide.
+    const recent = past.filter((s) => daysBetween(s.date, last.date) <= 42).slice(-3);
+    const same = recent.slice().reverse().find((s) => s.sets.some((x) => x.reps === reps && x.kg > 0));
+    let kg; let feel; let why;
+    if (same) {
+      kg = Math.max(...same.sets.filter((x) => x.reps === reps).map((x) => x.kg)); feel = same.feel;
+      why = `You did ${reps} rep${reps === 1 ? '' : 's'} at ${fmtW(kg)}${same === last ? ' last time' : ` on ${fmtShort(same.date)}`}`;
+    } else {
+      const e1 = Math.max(...recent.map((s) => s.e1));
+      kg = toPlates((reps <= 1 ? e1 : e1 / (1 + reps / 30)) * 0.95); feel = last.feel;
+      why = `Estimated from your recent sessions for ${reps} rep${reps === 1 ? '' : 's'}, a little under your limit`;
+    }
+    const days = daysBetween(last.date, todayISO()); const gap = gapFactor(days);
+    if (gap < 1) { kg = toPlates(kg * gap); why += `. It has been ${days} days, so this eases back about ${Math.round((1 - gap) * 100)}%.`; }
+    else if (feel === 'easy') { kg = toPlates(kg + stepKg()); why += ' and it felt easy, so go up a step.'; }
+    else if (feel === 'hard') { kg = toPlates(kg - Math.max(stepKg(), kg * 0.05)); why += ' and it felt hard, so ease off slightly.'; }
+    else why += feel === 'right' ? ' and it felt about right, so repeat it.' : '.';
+    out.kg = kg; out.why = why;
+    return out;
+  }
+
+  const skillMovements = (sk) => [...new Set(sk.movements.concat(sk.bestReps.map((r) => r.movement)).filter(Boolean))];
+  function skillPlan(sk, it) {
+    const past = rankedReps(sk).filter((r) => r.id !== it.logged);
+    const movement = it.movement || (past.length ? past[past.length - 1].movement : (sk.movements[0] || shortName(sk)));
+    const mine = past.filter((r) => norm(r.movement) === norm(movement));
+    const stage = nextStage(sk);
+    const out = { movement, stage, reps: null, addedKg: 0, last: null, best: null };
+    if (!mine.length) { out.why = `No reps logged for ${movement} yet. Practise your current stage and log your best set.`; return out; }
+    const last = mine[mine.length - 1];
+    const best = mine.reduce((a, r) => (r.reps > a.reps || (r.reps === a.reps && r.addedKg > a.addedKg) ? r : a));
+    out.last = { date: last.date, text: `${last.reps} reps${fmtAdded(last.addedKg)}`, feel: last.feel };
+    out.best = `Best: ${best.reps} reps${fmtAdded(best.addedKg)} (${fmtDate(best.date)})`;
+    const top = mine.slice(-3).reduce((a, r) => (r.reps > a.reps ? r : a));
+    const days = daysBetween(last.date, todayISO());
+    out.addedKg = top.addedKg;
+    if (days > 42) { out.reps = Math.max(1, Math.round(top.reps * gapFactor(days))); out.why = `It has been ${days} days, so start a little under your recent ${top.reps} and build from there.`; }
+    else if (last.feel === 'hard') { out.reps = top.reps; out.why = 'Last time felt hard, so match your recent best with clean reps.'; }
+    else { const up = last.feel === 'easy' ? 2 : 1; out.reps = top.reps + up; out.why = `${up === 2 ? 'Two' : 'One'} more than your recent best of ${top.reps}${last.feel === 'easy' ? ', since it felt easy' : ''}.`; }
+    return out;
+  }
+
+  function wodPlan(w, it) {
+    const past = rankedResults(w).filter((x) => x.id !== it.logged);
+    const last = past[past.length - 1];
+    const out = { target: null, last: null, best: null };
+    if (!last) { out.why = 'First time logging this one. Pace it, finish it and set your baseline.'; return out; }
+    const best = bestResult({ ...w, results: past }, last.rx);
+    const kind = last.rx ? 'Rx' : 'scaled';
+    out.last = { date: last.date, text: `${fmtScore(w, last, true)} (${kind})`, feel: last.feel };
+    out.best = `Best ${kind}: ${fmtScore(w, best, true)} (${fmtDate(best.date)})`;
+    const days = daysBetween(last.date, todayISO());
+    if (days > 42 || last.feel === 'hard') {
+      out.target = `Match ${fmtScore(w, last, true)}`;
+      out.why = days > 42 ? `It has been ${days} days, so matching your last score is a solid goal.` : 'Last time felt hard, so aim to match it with better pacing.';
+      return out;
+    }
+    if (w.type === 'time') out.target = `Under ${fmtTime(Math.max(1, Math.floor(last.seconds * (last.feel === 'easy' ? 0.95 : 0.98))))}`;
+    else if (w.type === 'load') out.target = fmtW(toPlates(last.kg + stepKg()));
+    else if (w.type === 'reps') out.target = `${last.reps + (last.feel === 'easy' ? 10 : 5)} reps`;
+    else out.target = `Beat ${fmtScore(w, last, true)}`;
+    out.why = `A small step on your last ${kind} score${last.feel === 'easy' ? ', which felt easy' : ''}.`;
+    return out;
+  }
+
+  // One weight per set: level, or climbing from a starting weight to the suggested top set. Typed weights win.
+  function planLoads(it, p) {
+    const n = Math.max(1, Math.min(20, p.sets));
+    const level = it.my ? Number(it.my) : p.kg;
+    let first = level; let end = level;
+    if (it.build) {
+      end = p.kg;
+      first = it.start ? Number(it.start) : end === null ? null : toPlates(end * 0.7);
+      // No history, or a start at or above the suggestion: go up one step each set.
+      if (first !== null && (end === null || end <= first)) end = first + stepKg() * (n - 1);
+    }
+    return Array.from({ length: n }, (_, i) => {
+      const own = it.build && it.loads ? it.loads[i] : null;
+      if (own !== null && own !== undefined) return own;
+      if (first === null) return null;
+      return i === 0 ? first : i === n - 1 ? end : it.build ? toPlates(first + ((end - first) * i) / (n - 1)) : level;
+    });
+  }
+  const clock = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+  const INTERVALS = [60, 75, 90, 105, 120, 135, 150, 180, 210, 240, 300];
+  const planNum = (it, field, val, label) => `<label class="field"><span>${label}</span><input type="number" inputmode="numeric" min="1" max="999" step="1" value="${val}" data-plan="${field}" data-id="${it.id}"></label>`;
+  function planCard(it) {
+    const x = planFind(it); if (!x) return '';
+    let p; let controls = ''; let target = '';
+    const logged = it.logged && x[PLAN_LOG[it.kind]].find((e) => e.id === it.logged);
+    if (it.kind === 'lifts') {
+      p = liftPlan(x, it);
+      const loads = planLoads(it, p);
+      const first = it.build ? loads[0] : it.my ? Number(it.my) : p.kg;
+      controls = `<div class="row">${planNum(it, 'sets', p.sets, 'Sets')}${planNum(it, 'reps', p.reps, 'Reps')}
+        <label class="field"><span>${it.build ? 'Starting ' : ''}${unitLabel()}${x.perHand ? ' each' : ''}</span><input type="number" inputmode="decimal" min="0" step="0.5" data-plan="my" data-id="${it.id}" value="${first === null ? '' : round1(kgToDisplay(first))}" placeholder="–"></label></div>
+        <div class="row"><label class="field"><span>Weights</span><select data-plan="build" data-id="${it.id}"><option value="">Same</option><option value="1" ${it.build ? 'selected' : ''}>Build up</option></select></label>
+        <label class="field"><span>Timer: every</span><select data-plan="every" data-id="${it.id}"><option value="0">Off</option>${[...new Set(INTERVALS.concat(it.every || []))].sort((a, b) => a - b).map((v) => `<option value="${v}" ${v === it.every ? 'selected' : ''}>${clock(v)}</option>`).join('')}</select></label></div>`;
+      if (it.build) controls += `<ol class="ladder">${loads.map((w, i) => `<li><span>Set ${i + 1} · ${p.reps} rep${p.reps === 1 ? '' : 's'}</span><input type="number" inputmode="decimal" min="0" step="0.5" data-plan="load" data-i="${i}" data-id="${it.id}" value="${w === null ? '' : round1(kgToDisplay(w))}" placeholder="–" aria-label="Set ${i + 1} weight in ${unitLabel()}"><em>${unitLabel()}</em></li>`).join('')}</ol>`;
+      if (it.every) controls += `<button type="button" class="btn block timer-start" data-act="plan-timer" data-id="${it.id}">Start timer · every ${clock(it.every)}</button>`;
+      const kg = it.my ? Number(it.my) : p.kg;
+      const known = loads.filter((w) => w !== null);
+      target = it.build && known.length > 1 ? `${p.sets} × ${p.reps}, ${round1(kgToDisplay(known[0]))} to ${fmtW(known[known.length - 1])}${handTxt(x)}`
+        : kg !== null && kg !== undefined ? `${p.sets} × ${p.reps} @ ${fmtW(kg)}${handTxt(x)}` : `${p.sets} × ${p.reps}`;
+    } else if (it.kind === 'skills') {
+      p = skillPlan(x, it);
+      const list = skillMovements(x); if (!list.includes(p.movement)) list.unshift(p.movement);
+      controls = `<div class="row"><label class="field"><span>Movement</span><select data-plan="movement" data-id="${it.id}">${list.map((m) => `<option ${m === p.movement ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></label>
+        <label class="field plan-small"><span>Target reps</span><input type="number" inputmode="numeric" min="1" step="1" data-plan="my" data-id="${it.id}" value="${it.my || p.reps || ''}" placeholder="–"></label></div>`;
+      const reps = Number(it.my) || p.reps;
+      target = reps ? `${reps} reps${fmtAdded(p.addedKg)}` : (p.stage ? esc(p.stage.name) : 'Set a baseline');
+    } else {
+      p = wodPlan(x, it);
+      controls = `<label class="field"><span>Your own target (optional)</span><input data-plan="my" data-id="${it.id}" value="${esc(it.my)}" placeholder="e.g. under 6:00" autocomplete="off"></label>`;
+      target = it.my ? esc(it.my) : p.target ? esc(p.target) : 'Set a baseline';
+    }
+    const own = it.kind === 'lifts' && it.build ? !!it.start : !!it.my;
+    const done = logged ? (it.kind === 'lifts' ? fmtSets(logged.sets) + handTxt(x) : it.kind === 'skills' ? `${logged.reps} ${logged.movement}${fmtAdded(logged.addedKg)}` : fmtScore(x, logged, true)) : '';
+    return `<li class="card plan-card">
+      <div class="plan-head"><img src="${figOf(x)}" alt="" width="48" height="48"><h2>${esc(shortName(x))}</h2>
+        <button type="button" class="btn sm ghost" data-act="plan-remove" data-id="${it.id}" aria-label="Remove ${esc(shortName(x))} from today">Remove</button></div>
+      <p class="plan-last">${p.last ? `<b>Last time (${esc(agoText(p.last.date))}):</b> ${esc(p.last.text)}${p.last.feel ? ` · felt ${feelText(p.last.feel)}` : ''}` : '<b>No history yet</b>'}</p>
+      ${p.best ? `<p class="plan-meta">${esc(p.best)}</p>` : ''}
+      <div class="plan-target"><span>${own ? 'Your target' : 'Aim for'}</span><strong>${target}</strong></div>
+      <p class="plan-meta">${own ? 'You set this target.' : esc(p.why)}${!own && it.build && p.kg !== null ? ' That is your last set.' : ''}${it.kind === 'skills' && p.stage ? ` Current stage: ${esc(p.stage.name)}${p.stage.criterion ? ` (${esc(p.stage.criterion)})` : ''}.` : ''}</p>
+      ${logged ? `<p class="plan-done">${I.check}<span>Logged: ${esc(done)}${logged.feel ? ` · felt ${feelText(logged.feel)}` : ''}</span></p>
+        <button type="button" class="btn block" data-act="plan-log" data-id="${it.id}">Edit what you logged</button>`
+      : `${controls}<button type="button" class="btn primary block" data-act="plan-log" data-id="${it.id}">Log what you did</button>`}
+    </li>`;
+  }
+
+  function renderPlanPage() {
+    const items = planToday().items.filter(planFind);
+    return `<button type="button" class="back-btn" data-act="nav" data-view="home">${I.chev}<span>Home</span></button>
+      <div class="section-head"><div><h1 class="page-title">Plan Today</h1><p class="page-sub">${WEEKDAYS[weekdayOf(todayISO())]} ${esc(fmtDate(todayISO()))}</p></div></div>
+      <button type="button" class="btn primary block plan-add" data-act="plan-add">${I.plus} Add a movement</button>
+      ${items.length ? `<ul class="plan-list">${items.map(planCard).join('')}</ul><p class="footnote">Targets are starting points. Change them to match how you feel and what your coach says.</p>`
+      : '<div class="card empty">Add what’s on today’s board. You’ll see what you did last time and a target for each one.</div>'}`;
+  }
+
+  // Search your own lifts, skills and workouts, plus the built-in library.
+  function planAddSheet() {
+    openSheet(`<div class="lib-head"><h2 id="sheetTitle">Add to today</h2><button type="button" class="btn sm ghost" data-x="close">Done</button></div>
+      <label class="field"><span class="sr">Search movements</span><input id="plan-q" type="search" placeholder="Search, e.g. bench or Fran" autocomplete="off" spellcheck="false"></label>
+      <div id="plan-hits"></div>`, (root) => {
+      const q = root.querySelector('#plan-q'); const hits = root.querySelector('#plan-hits');
+      const label = { lifts: 'Lifts', skills: 'Skills', wods: 'Workouts' };
+      const draw = () => {
+        const words = canon(q.value).split(' ').filter(Boolean);
+        const chosen = new Set(planToday().items.map((x) => x.ref));
+        const row = (name, fig, sub, attrs, added) => `<li class="lib-row"><span class="lib-info"><img src="${fig}" alt="" width="40" height="40" loading="lazy"><span class="lib-main"><b>${esc(name)}</b><span>${sub}</span></span></span>
+          <button type="button" class="btn sm" ${attrs} ${added ? 'disabled' : ''} aria-label="Add ${esc(name)}">${added ? `${I.check} Added` : `${I.plus} Add`}</button></li>`;
+        const match = (names) => words.every((w) => ` ${canon(names.join(' '))}`.includes(` ${w}`));
+        const group = (title, rows) => (rows.length ? `<h3 class="sheet-sub lib-g">${title}</h3><ul class="lib-list">${rows.join('')}</ul>` : '');
+        // Your own items first, then anything else from the built-in library.
+        const mine = Object.keys(label).map((kind) => group(label[kind], state[kind]
+          .filter((x) => match([x.name, ...((libItems[kind].find((i) => i.key === x.key) || {}).also || [])]))
+          .sort((a, b) => (b[PLAN_LOG[kind]].length > 0) - (a[PLAN_LOG[kind]].length > 0) || shortName(a).localeCompare(shortName(b)))
+          .map((x) => row(shortName(x), figOf(x), x[PLAN_LOG[kind]].length ? 'Has history' : 'Not logged yet', `data-kind="${kind}" data-ref="${x.id}"`, chosen.has(x.id))))).join('');
+        const lib = words.length ? group('From the library', Object.keys(label).flatMap((kind) => libSearch(kind, q.value).filter((i) => !libOwned(i))
+          .map((i) => row(i.name, figOf(i), label[kind], `data-kind="${kind}" data-key="${i.key}"`, false)))) : '';
+        hits.innerHTML = mine + lib || '<p class="muted">Nothing matches. You can create your own in the Lifts, Skills or WODs tab.</p>';
+      };
+      root.onclick = (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.x === 'close') { closeSheet(); return; }
+        const { kind, key } = b.dataset; let { ref } = b.dataset;
+        if (!kind) return;
+        if (key) { const item = libItems[kind].find((i) => i.key === key).make(); state[kind].push(item); ref = item.id; }
+        planToday().items.push({ id: uid(), kind, ref, sets: null, reps: null, movement: '', my: '', logged: '' });
+        save(); render(); toast(`Added ${esc(shortName(state[kind].find((x) => x.id === ref)))}`); draw();
+      };
+      q.oninput = draw;
+      draw();
+    });
+  }
+
+  // Open the usual logging screen, filled in with the plan, and link the saved entry to the card.
+  function planLog(id) {
+    const it = planItem(id); const x = it && planFind(it); if (!x) return;
+    const existing = it.logged && x[PLAN_LOG[it.kind]].find((e) => e.id === it.logged);
+    const link = (entry) => { it.logged = entry.id; };
+    if (it.kind === 'lifts') {
+      const p = liftPlan(x, it);
+      sessionSheet(x.id, existing ? existing.id : null, { sets: planLoads(it, p).map((kg) => ({ reps: p.reps, kg })), onSaved: link });
+    } else if (it.kind === 'skills') {
+      const p = skillPlan(x, it);
+      repsSheet(x.id, existing ? existing.id : null, { movement: p.movement, reps: Number(it.my) || p.reps || '', addedKg: p.addedKg, onSaved: link });
+    } else resultSheet(x.id, existing ? existing.id : null, { onSaved: link });
+  }
+
+  /* ---------- Interval timer ---------- */
+  // Times come from the clock, not from counting ticks, so it stays right if the phone pauses the app.
+  let timer = null;
+  const LEAD = 10;
+  function beep(freq, len) {
+    const a = timer && timer.audio; if (!a) return;
+    const o = a.createOscillator(); const g = a.createGain();
+    o.frequency.value = freq; o.type = 'square'; g.gain.value = 0.25;
+    o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + len);
+  }
+  async function keepAwake() {
+    try { if (timer && navigator.wakeLock) timer.lock = await navigator.wakeLock.request('screen'); } catch (e) { /* not supported */ }
+  }
+  function startTimer(id) {
+    const it = planItem(id); const x = it && planFind(it); if (!x || !it.every || timer) return;
+    const p = liftPlan(x, it);
+    let audio = null;
+    try { const AC = window.AudioContext || window.webkitAudioContext; audio = new AC(); audio.resume(); } catch (e) { /* silent */ }
+    const el = document.createElement('div');
+    el.className = 'timer'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Interval timer');
+    el.innerHTML = `<p class="timer-name">${esc(shortName(x))}</p><p class="timer-set" aria-live="polite"></p><p class="timer-clock"></p><p class="timer-sub"></p>
+      <div class="timer-load"><button type="button" class="btn" data-t="down" aria-label="Lighter">−</button><strong></strong><button type="button" class="btn" data-t="up" aria-label="Heavier">+</button></div>
+      <p class="timer-next"></p>
+      <div class="timer-actions"><button type="button" class="btn" data-t="pause">Pause</button><button type="button" class="btn" data-t="skip">Skip ahead</button><button type="button" class="btn" data-t="end">Close</button></div>
+      <button type="button" class="btn primary block" data-t="log">Log these sets</button>`;
+    document.body.appendChild(el); document.body.style.overflow = 'hidden';
+    timer = { el, it, p, audio, every: it.every, start: Date.now() + LEAD * 1000, paused: 0, seen: '', lock: null };
+    el.addEventListener('click', (ev) => {
+      const b = ev.target.closest('[data-t]'); if (!b || !timer) return;
+      const t = b.dataset.t;
+      if (t === 'end') stopTimer();
+      else if (t === 'log') { stopTimer(); planLog(it.id); }
+      else if (t === 'pause') {
+        if (timer.paused) { timer.start += Date.now() - timer.paused; timer.paused = 0; } else timer.paused = Date.now();
+        b.textContent = timer.paused ? 'Resume' : 'Pause'; tick();
+      } else if (t === 'skip') {
+        const now = timer.paused || Date.now();
+        const into = (now - timer.start) / 1000;
+        const next = into < 0 ? 0 : (Math.floor(into / timer.every) + 1) * timer.every;
+        timer.start = now - next * 1000; tick();
+      } else {
+        const i = Number(el.dataset.set); const loads = planLoads(it, p);
+        const kg = toPlates((loads[i] || 0) + (t === 'up' ? stepKg() : -stepKg()));
+        // Changing one set keeps the others as they are.
+        it.loads = loads; it.build = true; it.loads[i] = kg; save(); tick();
+      }
+    });
+    timer.id = setInterval(tick, 200);
+    keepAwake(); beep(660, 0.1); tick();
+    el.querySelector('[data-t=pause]').focus();
+  }
+  function tick() {
+    if (!timer) return;
+    const { el, it, p, every } = timer;
+    const loads = planLoads(it, p); const n = loads.length;
+    const into = ((timer.paused || Date.now()) - timer.start) / 1000;
+    const lead = into < 0;
+    const done = into >= n * every;
+    const i = lead ? 0 : Math.min(n - 1, Math.floor(into / every));
+    const left = lead ? Math.ceil(-into) : done ? 0 : Math.ceil((i + 1) * every - into);
+    el.dataset.set = i;
+    el.classList.toggle('go', !lead && !done && into - i * every < 2);
+    const q = (s) => el.querySelector(s);
+    const text = (node, v) => { if (node.textContent !== v) node.textContent = v; };
+    text(q('.timer-set'), done ? 'All sets done' : lead ? `Get ready · set 1 of ${n}` : `Set ${i + 1} of ${n}`);
+    text(q('.timer-clock'), clock(left));
+    text(q('.timer-sub'), done ? 'Nice work. Log your sets below.' : lead ? 'until the first set' : i === n - 1 ? 'left in the last set' : `until set ${i + 2}`);
+    text(q('.timer-load strong'), `${p.reps} × ${loads[i] === null ? '–' : fmtW(loads[i])}`);
+    text(q('.timer-next'), done || i === n - 1 || loads[i + 1] === null ? '' : lead ? `Then ${fmtW(loads[i + 1])}` : `Next: ${p.reps} × ${fmtW(loads[i + 1])}`);
+    q('.timer-load').hidden = done; q('[data-t=pause]').hidden = done; q('[data-t=skip]').hidden = done;
+    const phase = done ? 'done' : lead ? 'lead' : String(i);
+    if (timer.paused) return;
+    if (phase !== timer.seen) {
+      if (timer.seen) { if (done) { beep(660, 0.8); if (timer.lock) timer.lock.release().catch(() => {}); } else beep(990, 0.6); }
+      timer.seen = phase; timer.count = 0;
+    }
+    if (!done && left <= 3 && left > 0 && timer.count !== left) { timer.count = left; beep(660, 0.12); }
+  }
+  function stopTimer() {
+    if (!timer) return;
+    clearInterval(timer.id); timer.el.remove(); document.body.style.overflow = '';
+    if (timer.lock) timer.lock.release().catch(() => {});
+    if (timer.audio) setTimeout((a) => a.close().catch(() => {}), 300, timer.audio);
+    timer = null; render();
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && timer) { if (timer.audio) timer.audio.resume(); keepAwake(); tick(); } });
 
   /* ---------- Export / import ---------- */
   async function deliverFile(filename, mime, content) {
@@ -2785,6 +3139,28 @@
 
   /* ---------- Event delegation ---------- */
   document.addEventListener('change', (e) => {
+    const f = e.target.closest('[data-plan]');
+    if (f) {
+      const it = planItem(f.dataset.id); if (!it) return;
+      const k = f.dataset.plan; const v = f.value.trim();
+      if (k === 'sets' || k === 'reps') { it[k] = Math.min(999, Math.max(0, Math.round(Number(v) || 0))) || null; it.my = ''; it.loads = []; }
+      else if (k === 'build') { it.build = v === '1'; it.loads = []; }
+      else if (k === 'every') it.every = Number(v) || 0;
+      else if (k === 'load') {
+        it.loads = it.loads || [];
+        if (Number(f.dataset.i) === 0) it.start = v === '' ? '' : String(displayToKg(Math.max(0, Number(v) || 0)));
+        it.loads[Number(f.dataset.i)] = v === '' ? null : displayToKg(Math.max(0, Number(v) || 0));
+      }
+      else if (k === 'movement') { it.movement = v; it.my = ''; }
+      else if (it.kind === 'lifts') {
+        // With "Build up" on, the box holds the first set's weight; otherwise it is every set's weight.
+        it[it.build ? 'start' : 'my'] = v === '' ? '' : String(displayToKg(Math.max(0, Number(v) || 0))); it.loads = [];
+      }
+      else it.my = v;
+      // Redraw after the tap that moved focus away has landed, so it isn't swallowed.
+      save(); setTimeout(() => { if ($('#sheet').hidden) render(); }, 250);
+      return;
+    }
     const el = e.target.closest('[data-change]'); if (!el) return;
     if (el.dataset.change === 'bm-strength') { state.body.strengthLift = el.value; save(); render(); }
   });
@@ -2811,6 +3187,15 @@
         { const f = document.querySelector(`[data-act=week][data-dir="${b.dataset.dir}"]:not(:disabled)`) || document.querySelector('[data-act=week]'); f.focus({ preventScroll: true }); }
         break;
       case 'data': dataSheet(); break;
+      case 'plan-add': planAddSheet(); break;
+      case 'plan-log': planLog(b.dataset.id); break;
+      case 'plan-timer': startTimer(b.dataset.id); break;
+      case 'plan-remove': {
+        const items = planToday().items; const i = items.findIndex((x) => x.id === b.dataset.id); if (i < 0) break;
+        const [gone] = items.splice(i, 1); save(); render();
+        toast('Removed from today', () => { items.splice(i, 0, gone); save(); render(); });
+        break;
+      }
       case 'overview': {
         if (ui.fromHome) {
           ui.fromHome = false; ui.detail[state.settings.view] = null; state.settings.view = 'home'; save(); render(); window.scrollTo(0, ui.homeY);

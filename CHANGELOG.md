@@ -2,6 +2,26 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-23 — Step 2b: Coach's plan and interval timer (approved, published)
+
+### Added
+- Lift cards in Plan Today: Weights "Build up" gives a weight for every set, climbing from a starting weight (about 70% unless you change it) to the suggested top set, each one editable. The weight box reads "Starting kg/lbs".
+- Interval timer ("every 1:00" to "5:00"): 10-second lead-in, beeps, set counter, current and next weight, lighter/heavier buttons, pause, skip, and logging with the sets filled in. Asks the phone to keep the screen on, where supported.
+
+### Modified
+- Offline cache is `nextrep-shell-v27`.
+
+## 2026-12-23 — Step 2: Plan Today (approved, published)
+
+### Added
+- "Plan Today" button on the dashboard and a planner screen: add today's lifts, skills and workouts (from your own items or the library).
+- Each card shows the last result, how long ago, the best, and an editable target. "Log what you did" opens the usual logging screen, filled in, and saves to the normal logs.
+- Optional "How did it feel?" (Easy, About right, Hard) on lift, reps and workout entries; it shapes the next target.
+- Target rules (starting points): easy goes up a step (2.5 kg or 5 lbs), about right repeats, hard eases off; after 6 weeks away about 10% lighter, after 4 months about 20%.
+
+### Modified
+- Backups now include today's plan and the feel ratings (CSV exports do not). Offline cache is `nextrep-shell-v25`.
+
 ## 2026-12-23 — Ready for GitHub Pages
 
 ### Added
