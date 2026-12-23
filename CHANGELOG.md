@@ -2,6 +2,14 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-23 — Step 2c: Rest timer (approved, published)
+
+### Added
+- "Rest timer" (0:30 to 5:00) beside the interval timer on lift cards: tap when a set is done, the rest counts down with beeps, then the next set and weight show. Pause and skip rest; same lighter/heavier and logging buttons. Choosing one timer turns the other off.
+
+### Modified
+- Offline cache is `nextrep-shell-v28`.
+
 ## 2026-12-23 — Step 2b: Coach's plan and interval timer (approved, published)
 
 ### Added

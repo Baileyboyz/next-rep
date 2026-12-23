@@ -756,3 +756,5 @@ i.k1 { background: var(--mm1); } i.k2 { background: var(--mm2); }
 .timer-actions { display: flex; gap: 8px; width: 100%; max-width: 420px; }
 .timer-actions .btn { flex: 1; min-height: 48px; }
 .timer > .btn.block { max-width: 420px; min-height: 48px; flex: none; }
+.timer > [data-t=set] { min-height: 64px; font-size: 20px; }
+.timer [hidden] { display: none; }

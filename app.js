@@ -83,6 +83,7 @@
         id: x.id || uid(), kind: x.kind, ref: String(x.ref), sets: Number(x.sets) || null, reps: Number(x.reps) || null,
         movement: String(x.movement || ''), my: String(x.my || ''), logged: String(x.logged || ''),
         build: !!x.build, start: String(x.start || ''), every: Math.max(0, Math.min(900, Math.round(Number(x.every) || 0))),
+        rest: Math.max(0, Math.min(900, Math.round(Number(x.rest) || 0))),
         loads: (Array.isArray(x.loads) ? x.loads : []).map((v) => (Number.isFinite(v) && v >= 0 ? v : null)),
       })),
     };
@@ -2604,6 +2605,8 @@
   }
   const clock = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
   const INTERVALS = [60, 75, 90, 105, 120, 135, 150, 180, 210, 240, 300];
+  const RESTS = [30, 60, 90, 120, 150, 180, 240, 300];
+  const timeSelect = (it, field, label, list) => `<label class="field"><span>${label}</span><select data-plan="${field}" data-id="${it.id}"><option value="0">Off</option>${[...new Set(list.concat(it[field] || []))].sort((a, b) => a - b).map((v) => `<option value="${v}" ${v === it[field] ? 'selected' : ''}>${clock(v)}</option>`).join('')}</select></label>`;
   const planNum = (it, field, val, label) => `<label class="field"><span>${label}</span><input type="number" inputmode="numeric" min="1" max="999" step="1" value="${val}" data-plan="${field}" data-id="${it.id}"></label>`;
   function planCard(it) {
     const x = planFind(it); if (!x) return '';
@@ -2616,9 +2619,11 @@
       controls = `<div class="row">${planNum(it, 'sets', p.sets, 'Sets')}${planNum(it, 'reps', p.reps, 'Reps')}
         <label class="field"><span>${it.build ? 'Starting ' : ''}${unitLabel()}${x.perHand ? ' each' : ''}</span><input type="number" inputmode="decimal" min="0" step="0.5" data-plan="my" data-id="${it.id}" value="${first === null ? '' : round1(kgToDisplay(first))}" placeholder="–"></label></div>
         <div class="row"><label class="field"><span>Weights</span><select data-plan="build" data-id="${it.id}"><option value="">Same</option><option value="1" ${it.build ? 'selected' : ''}>Build up</option></select></label>
-        <label class="field"><span>Timer: every</span><select data-plan="every" data-id="${it.id}"><option value="0">Off</option>${[...new Set(INTERVALS.concat(it.every || []))].sort((a, b) => a - b).map((v) => `<option value="${v}" ${v === it.every ? 'selected' : ''}>${clock(v)}</option>`).join('')}</select></label></div>`;
+        </div>
+        <div class="row">${timeSelect(it, 'every', 'Interval: every', INTERVALS)}${timeSelect(it, 'rest', 'Rest timer', RESTS)}</div>`;
       if (it.build) controls += `<ol class="ladder">${loads.map((w, i) => `<li><span>Set ${i + 1} · ${p.reps} rep${p.reps === 1 ? '' : 's'}</span><input type="number" inputmode="decimal" min="0" step="0.5" data-plan="load" data-i="${i}" data-id="${it.id}" value="${w === null ? '' : round1(kgToDisplay(w))}" placeholder="–" aria-label="Set ${i + 1} weight in ${unitLabel()}"><em>${unitLabel()}</em></li>`).join('')}</ol>`;
       if (it.every) controls += `<button type="button" class="btn block timer-start" data-act="plan-timer" data-id="${it.id}">Start timer · every ${clock(it.every)}</button>`;
+      if (it.rest) controls += `<button type="button" class="btn block timer-start" data-act="plan-timer" data-id="${it.id}">Start rest timer · ${clock(it.rest)}</button>`;
       const kg = it.my ? Number(it.my) : p.kg;
       const known = loads.filter((w) => w !== null);
       target = it.build && known.length > 1 ? `${p.sets} × ${p.reps}, ${round1(kgToDisplay(known[0]))} to ${fmtW(known[known.length - 1])}${handTxt(x)}`
@@ -2724,7 +2729,7 @@
     try { if (timer && navigator.wakeLock) timer.lock = await navigator.wakeLock.request('screen'); } catch (e) { /* not supported */ }
   }
   function startTimer(id) {
-    const it = planItem(id); const x = it && planFind(it); if (!x || !it.every || timer) return;
+    const it = planItem(id); const x = it && planFind(it); if (!x || !(it.every || it.rest) || timer) return;
     const p = liftPlan(x, it);
     let audio = null;
     try { const AC = window.AudioContext || window.webkitAudioContext; audio = new AC(); audio.resume(); } catch (e) { /* silent */ }
@@ -2733,18 +2738,28 @@
     el.innerHTML = `<p class="timer-name">${esc(shortName(x))}</p><p class="timer-set" aria-live="polite"></p><p class="timer-clock"></p><p class="timer-sub"></p>
       <div class="timer-load"><button type="button" class="btn" data-t="down" aria-label="Lighter">−</button><strong></strong><button type="button" class="btn" data-t="up" aria-label="Heavier">+</button></div>
       <p class="timer-next"></p>
-      <div class="timer-actions"><button type="button" class="btn" data-t="pause">Pause</button><button type="button" class="btn" data-t="skip">Skip ahead</button><button type="button" class="btn" data-t="end">Close</button></div>
+      <button type="button" class="btn primary block" data-t="set" hidden></button>
+      <div class="timer-actions"><button type="button" class="btn" data-t="pause">Pause</button><button type="button" class="btn" data-t="skip">${it.rest ? 'Skip rest' : 'Skip ahead'}</button><button type="button" class="btn" data-t="end">Close</button></div>
       <button type="button" class="btn primary block" data-t="log">Log these sets</button>`;
     document.body.appendChild(el); document.body.style.overflow = 'hidden';
-    timer = { el, it, p, audio, every: it.every, start: Date.now() + LEAD * 1000, paused: 0, seen: '', lock: null };
+    timer = { el, it, p, audio, every: it.every, rest: it.rest, start: Date.now() + LEAD * 1000, paused: 0, seen: '', lock: null, set: 0, until: 0 };
+    if (timer.rest) el.querySelector('[data-t=log]').classList.remove('primary');
     el.addEventListener('click', (ev) => {
       const b = ev.target.closest('[data-t]'); if (!b || !timer) return;
       const t = b.dataset.t;
       if (t === 'end') stopTimer();
       else if (t === 'log') { stopTimer(); planLog(it.id); }
-      else if (t === 'pause') {
-        if (timer.paused) { timer.start += Date.now() - timer.paused; timer.paused = 0; } else timer.paused = Date.now();
+      else if (t === 'set') {
+        // Rest mode: a set is finished, so start the rest before the next one.
+        timer.set += 1; timer.paused = 0; el.querySelector('[data-t=pause]').textContent = 'Pause';
+        timer.until = timer.set < planLoads(it, p).length ? Date.now() + timer.rest * 1000 : 0;
+        if (timer.audio) timer.audio.resume();
+        tick();
+      } else if (t === 'pause') {
+        if (timer.paused) { const gap = Date.now() - timer.paused; timer.start += gap; if (timer.until) timer.until += gap; timer.paused = 0; } else timer.paused = Date.now();
         b.textContent = timer.paused ? 'Resume' : 'Pause'; tick();
+      } else if (t === 'skip' && timer.rest) {
+        timer.until = Date.now(); timer.paused = 0; el.querySelector('[data-t=pause]').textContent = 'Pause'; tick();
       } else if (t === 'skip') {
         const now = timer.paused || Date.now();
         const into = (now - timer.start) / 1000;
@@ -2763,6 +2778,7 @@
   }
   function tick() {
     if (!timer) return;
+    if (timer.rest) { restTick(); return; }
     const { el, it, p, every } = timer;
     const loads = planLoads(it, p); const n = loads.length;
     const into = ((timer.paused || Date.now()) - timer.start) / 1000;
@@ -2787,6 +2803,34 @@
       timer.seen = phase; timer.count = 0;
     }
     if (!done && left <= 3 && left > 0 && timer.count !== left) { timer.count = left; beep(660, 0.12); }
+  }
+  // Rest mode counts down only between sets; you tap when each set is done.
+  function restTick() {
+    const { el, it, p, rest, set } = timer;
+    const loads = planLoads(it, p); const n = loads.length;
+    const done = set >= n;
+    const i = Math.min(set, n - 1);
+    const left = done || !timer.until ? 0 : Math.max(0, Math.ceil((timer.until - (timer.paused || Date.now())) / 1000));
+    const resting = left > 0;
+    el.dataset.set = i;
+    el.classList.toggle('go', !done && set > 0 && !resting && Date.now() - timer.until < 2000);
+    const q = (s) => el.querySelector(s);
+    const text = (node, v) => { if (node.textContent !== v) node.textContent = v; };
+    text(q('.timer-set'), done ? 'All sets done' : resting ? `Rest · next is set ${i + 1} of ${n}` : `Set ${i + 1} of ${n}`);
+    text(q('.timer-clock'), clock(done ? 0 : resting ? left : set === 0 ? rest : 0));
+    text(q('.timer-sub'), done ? 'Nice work. Log your sets below.' : resting ? 'rest left' : set === 0 ? `Lift, then tap below to start your ${clock(rest)} rest` : 'Rest over. Go.');
+    text(q('.timer-load strong'), `${p.reps} × ${loads[i] === null ? '–' : fmtW(loads[i])}`);
+    text(q('.timer-next'), done || resting || i === n - 1 || loads[i + 1] === null ? '' : `Next: ${p.reps} × ${fmtW(loads[i + 1])}`);
+    text(q('[data-t=set]'), `Done set ${i + 1}`);
+    q('[data-t=set]').hidden = done || resting;
+    q('.timer-load').hidden = done; q('[data-t=pause]').hidden = !resting; q('[data-t=skip]').hidden = !resting;
+    q('[data-t=log]').classList.toggle('primary', done);
+    if (done && timer.seen !== 'done') { timer.seen = 'done'; beep(660, 0.8); if (timer.lock) timer.lock.release().catch(() => {}); return; }
+    if (timer.paused || done || !timer.until) return;
+    if (resting) {
+      timer.seen = 'rest';
+      if (left <= 3 && timer.count !== left) { timer.count = left; beep(660, 0.12); }
+    } else if (timer.seen === 'rest') { timer.seen = 'go'; timer.count = 0; beep(990, 0.6); }
   }
   function stopTimer() {
     if (!timer) return;
@@ -3145,7 +3189,8 @@
       const k = f.dataset.plan; const v = f.value.trim();
       if (k === 'sets' || k === 'reps') { it[k] = Math.min(999, Math.max(0, Math.round(Number(v) || 0))) || null; it.my = ''; it.loads = []; }
       else if (k === 'build') { it.build = v === '1'; it.loads = []; }
-      else if (k === 'every') it.every = Number(v) || 0;
+      else if (k === 'every') { it.every = Number(v) || 0; if (it.every) it.rest = 0; }
+      else if (k === 'rest') { it.rest = Number(v) || 0; if (it.rest) it.every = 0; }
       else if (k === 'load') {
         it.loads = it.loads || [];
         if (Number(f.dataset.i) === 0) it.start = v === '' ? '' : String(displayToKg(Math.max(0, Number(v) || 0)));
