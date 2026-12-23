@@ -13,6 +13,7 @@ All changes to the Next Rep app. Newest first. App source lives in `app/`.
 - Internal names now use Next Rep. Data saved by earlier builds is read and carried over, and older backups still import.
 - Offline cache is `nextrep-shell-v24`; the app now only removes its own old caches.
 - Changelog tidied for a public repository.
+- Published with GitHub Pages: https://baileyboyz.github.io/next-rep/ (repository `Baileyboyz/next-rep`).
 
 ## 2026-12-23 — Fixed two upside-down figures
 
