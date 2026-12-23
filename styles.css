@@ -9,7 +9,7 @@
   --text-3: #6f746d;
   --accent: #c8f04b;        /* chalk-lime */
   --accent-ink: #141a05;
-  --accent-dim: rgba(200, 240, 75, 0.14);
+  --accent-dim: color-mix(in srgb, var(--accent) 14%, transparent);
   --danger: #ff6b5e;
   --danger-dim: rgba(255, 107, 94, 0.14);
   --warn: #f2b84b;
@@ -141,7 +141,7 @@ button { cursor: pointer; }
 }
 .stage.first::before { top: 50%; }
 .stage.last::before { bottom: 50%; }
-.stage.done::before { background: rgba(200,240,75,0.45); }
+.stage.done::before { background: color-mix(in srgb, var(--accent) 45%, transparent); }
 .stage.done.next-not-done::before { background: linear-gradient(var(--accent) 0 50%, var(--surface-3) 50% 100%); opacity: 0.6; }
 
 .stage-tap {
@@ -328,7 +328,7 @@ button { cursor: pointer; }
   border-radius: 99px; background: var(--surface-3); color: var(--text-2);
   font-size: 11px; font-weight: 700; vertical-align: 1px;
 }
-.toast.pr { border-color: rgba(200,240,75,.5); }
+.toast.pr { border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
 .toast.pr .pr-badge { animation: prpop .5s cubic-bezier(.2,1.6,.4,1); }
 @keyframes prpop { from { transform: scale(.4); } to { transform: scale(1); } }
 
@@ -408,7 +408,7 @@ button { cursor: pointer; }
   background: transparent; border: 1px solid transparent; color: var(--text-2);
   font-size: 14px; font-weight: 650; white-space: nowrap;
 }
-.topnav button.on { color: var(--accent); background: var(--accent-dim); border-color: rgba(200,240,75,.3); }
+.topnav button.on { color: var(--accent); background: var(--accent-dim); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
 .topnav button:active { background: var(--surface-2); }
 .top-actions { flex-shrink: 0; }
 .head-actions { display: flex; gap: 6px; flex-shrink: 0; }
@@ -514,7 +514,7 @@ section.card:not(.chart-card) > .chart-head { padding: 14px 16px 4px; }
 .ratio-t.set { font-family: var(--font); font-weight: 650; color: var(--accent); margin-left: 8px; }
 .ratio-prog { display: block; margin-top: 9px; height: 8px; }
 .ratio-prog.met > span { background: var(--accent); }
-.ratio-prog:not(.met) > span { background: rgba(200,240,75,.7); }
+.ratio-prog:not(.met) > span { background: color-mix(in srgb, var(--accent) 70%, transparent); }
 .ratio-d { display: block; margin-top: 7px; font-size: 13px; color: var(--text-2); }
 .hint-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13.5px; color: var(--text-2); margin: -4px 0 12px; }
 
@@ -747,7 +747,7 @@ i.k1 { background: var(--mm1); } i.k2 { background: var(--mm2); }
 .timer-name { color: var(--text-2); font-weight: 700; }
 .timer-set { font-size: 24px; font-weight: 700; }
 .timer-clock { font: 700 clamp(72px, 28vw, 140px)/1 var(--mono); color: var(--accent); }
-.timer.go { background: #24300a; }
+.timer.go { background: color-mix(in srgb, var(--accent) 22%, var(--bg)); }
 .timer-sub, .timer-next { color: var(--text-2); min-height: 1.4em; }
 .timer-load { display: flex; align-items: center; gap: 16px; margin: 8px 0; }
 .timer-load[hidden] { display: none; }
@@ -758,3 +758,17 @@ i.k1 { background: var(--mm1); } i.k2 { background: var(--mm2); }
 .timer > .btn.block { max-width: 420px; min-height: 48px; flex: none; }
 .timer > [data-t=set] { min-height: 64px; font-size: 20px; }
 .timer [hidden] { display: none; }
+
+/* Highlight colour (Settings) */
+:root[data-accent="pink"] { --accent: #ff4fb8; --accent-ink: #26051a; }
+:root[data-accent="blue"] { --accent: #4cc9ff; --accent-ink: #03202c; }
+:root[data-accent="orange"] { --accent: #ff9a3c; --accent-ink: #2a1402; }
+.swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.swatch { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 2px; background: transparent; color: inherit; border: 1px solid var(--border); border-radius: 12px; font: inherit; font-size: 13px; }
+.swatch i { width: 34px; height: 34px; border-radius: 50%; }
+.swatch.on { border: 2px solid var(--accent); padding: 9px 1px; font-weight: 700; }
+:root { --series-2: #5fd4e6; --series-3: #f2a14b; --series-4: #e68ad0; }
+/* Keep chart lines distinct when the highlight matches one of them. */
+:root[data-accent="blue"] { --series-2: #c8f04b; }
+:root[data-accent="orange"] { --series-3: #c8f04b; }
+:root[data-accent="pink"] { --series-4: #c8f04b; }

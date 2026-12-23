@@ -2,6 +2,16 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-23 — Step 2d: Settings and highlight colour (approved, published)
+
+### Added
+- Settings panel with "Highlight colour": Lime (default), Neon pink, Electric blue, Orange. Saved on the device and kept in JSON backups.
+
+### Modified
+- The "Next Rep" wording and logo on the dashboard follow the highlight colour.
+- A gear icon (top right) replaces the download icon; backup, export and import now sit inside Settings.
+- Offline cache is `nextrep-shell-v31`.
+
 ## 2026-12-23 — Step 2c: Rest timer (approved, published)
 
 ### Added
