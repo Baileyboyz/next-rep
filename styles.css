@@ -772,3 +772,6 @@ i.k1 { background: var(--mm1); } i.k2 { background: var(--mm2); }
 :root[data-accent="blue"] { --series-2: #c8f04b; }
 :root[data-accent="orange"] { --series-3: #c8f04b; }
 :root[data-accent="pink"] { --series-4: #c8f04b; }
+.remove-row { margin: 16px 0 8px; }
+.remove-row .btn { min-height: 44px; }
+.remove-row p { margin: 6px 0 0; text-align: center; font-size: 13px; color: var(--text-2); }

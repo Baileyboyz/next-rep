@@ -523,12 +523,21 @@
       wods: WOD_ORDER.map((k) => WOD_SEEDS[k]()),
       body: { entries: [], strengthLift: 'total' },
       plan: { date: '', items: [] },
+      removed: { skills: [], lifts: [], wods: [] },
     };
   }
 
   // Fill in missing fields, migrate older data, and add new built-in skills once.
   function normalize(st) {
-    const src = st || {};
+    const src = Object.assign({}, st || {});
+    // Items removed from the lists keep their history. Tidy them with the rest, then set them aside again.
+    const gone = new Set();
+    ['skills', 'lifts', 'wods'].forEach((k) => {
+      const list = (src.removed && Array.isArray(src.removed[k]) ? src.removed[k] : []).filter(Boolean)
+        .map((x) => Object.assign({}, x, { id: x.id || uid() }));
+      list.forEach((x) => gone.add(x.id));
+      if (list.length) src[k] = (Array.isArray(src[k]) ? src[k] : []).concat(list);
+    });
     const out = {
       version: SCHEMA_VERSION,
       createdAt: src.createdAt || new Date().toISOString(),
@@ -590,6 +599,11 @@
     normalizeBody(src, out); // v3 → v4: body metrics added
     normalizeWods(src, out); // v5 → v6: benchmark WODs added
     normalizePlan(src, out);
+    out.removed = {};
+    ['skills', 'lifts', 'wods'].forEach((k) => {
+      out.removed[k] = out[k].filter((x) => gone.has(x.id));
+      out[k] = out[k].filter((x) => !gone.has(x.id));
+    });
     return out;
   }
 
@@ -691,7 +705,7 @@
     if (state.settings.view === 'ratios') { app.innerHTML = renderRatiosPage(); renderBanner(); return; }
     if (state.settings.view === 'wods') { app.innerHTML = renderWodsPage(); renderBanner(); return; }
     const shown = state.skills.find((x) => x.id === ui.detail.skills);
-    if (shown) { app.innerHTML = backRow('All skills') + renderSkill(shown); renderBanner(); return; }
+    if (shown) { app.innerHTML = backRow('All skills') + renderSkill(shown) + removedRow('skills', shown); renderBanner(); return; }
     const all = state.skills.map((sk) => progressOf(sk));
     const doneAll = all.reduce((n, p) => n + p.done, 0);
     const totalAll = all.reduce((n, p) => n + p.total, 0);
@@ -905,7 +919,7 @@
   /* ---------- Lift log: render ---------- */
   function renderLiftsPage() {
     const shown = findLift(ui.detail.lifts);
-    if (shown) return backRow('All lifts') + renderLift(shown);
+    if (shown) return backRow('All lifts') + renderLift(shown) + removedRow('lifts', shown);
     const editing = !!ui.liftEditing;
     const sessions = state.lifts.reduce((n, l) => n + l.sessions.length, 0);
     return `
@@ -1701,7 +1715,7 @@
 
   function renderWodsPage() {
     const shown = findWod(ui.detail.wods);
-    if (shown) return backRow('All WODs') + renderWod(shown);
+    if (shown) return backRow('All WODs') + renderWod(shown) + removedRow('wods', shown);
     const n = state.wods.reduce((a, w) => a + w.results.length, 0);
     return `<div class="section-head">
         <div><h1 class="page-title">Benchmark WODs</h1>
@@ -2078,10 +2092,11 @@
   // Returns true, and marks the name field, when another item already uses this name.
   function nameTaken(kind, input, item) {
     const name = input.value.trim(); if (item && canon(item.name) === canon(name)) return false;
-    const dup = sameNamed(kind, name, item && item.id); if (!dup) return false;
+    const dup = sameNamed(kind, name, item && item.id); const old = !dup && removedMatch(kind, '', [name]);
+    if (!dup && !old) return false;
     let p = input.parentElement.querySelector('.field-err');
     if (!p) { p = document.createElement('p'); p.className = 'field-err'; p.id = 'nameErr'; p.setAttribute('role', 'alert'); input.after(p); input.setAttribute('aria-describedby', 'nameErr'); input.addEventListener('input', () => { p.remove(); input.removeAttribute('aria-invalid'); }, { once: true }); }
-    p.textContent = `You already have “${shortName(dup)}”. Use a different name.`;
+    p.textContent = dup ? `You already have “${shortName(dup)}”. Use a different name.` : `“${shortName(old)}” was removed from your list. Add it back from the + button, or use a different name.`;
     input.setAttribute('aria-invalid', 'true'); input.focus(); return true;
   }
   const BUILT_IN_GROUPS = {
@@ -2114,6 +2129,27 @@
   };
   // The user's own version of a library item, even if it was renamed or first added by hand.
   const libOwned = (it) => state[it.kind].find((x) => x.key === it.key) || [it.name, ...it.also].map((n) => sameNamed(it.kind, n)).find(Boolean);
+  /* ---------- Remove from the list, keeping history ---------- */
+  const listName = { skills: 'Progression List', lifts: 'Progression List', wods: 'Progression List' };
+  const removedRow = (kind, x) => `<div class="remove-row"><button type="button" class="btn block" data-act="remove-item" data-kind="${kind}" data-id="${x.id}">Remove from ${listName[kind]}</button><p>Your history is saved. Add it back any time.</p></div>`;
+  const removedMatch = (kind, key, names) => state.removed[kind].find((x) => (key && x.key === key) || names.some((n) => n && [x.name, shortName(x)].some((m) => canon(m) === canon(n))));
+  function removeItem(kind, id) {
+    const i = state[kind].findIndex((x) => x.id === id); if (i < 0) return;
+    const [x] = state[kind].splice(i, 1);
+    state.removed[kind].push(x);
+    if (ui.detail[kind] === id) ui.detail[kind] = null;
+  }
+  // Put a removed item back, with everything it had.
+  function restoreItem(kind, x, at) {
+    const i = state.removed[kind].indexOf(x); if (i < 0) return x;
+    state.removed[kind].splice(i, 1);
+    state[kind].splice(at === undefined ? state[kind].length : at, 0, x);
+    return x;
+  }
+  function revive(kind, name) {
+    if (state[kind].some((x) => norm(x.name) === norm(name))) return;
+    const x = state.removed[kind].find((y) => norm(y.name) === norm(name)); if (x) restoreItem(kind, x);
+  }
   // Best matches first: every word typed must appear in the name, another name, or the group.
   function libSearch(kind, q) {
     const words = canon(q).split(' ').filter(Boolean); if (!words.length) return libItems[kind];
@@ -2133,13 +2169,21 @@
           <span class="lib-main"><b>${esc(it.name)}${tap ? '<i class="lib-go" aria-hidden="true">›</i>' : ''}</b>${info ? `<span>${esc(info)}</span>` : ''}${own && canon(shortName(own)) !== canon(it.name) ? `<span class="lib-as">You have this as “${esc(shortName(own))}”</span>` : ''}</span></${tag}>
           ${own ? `<button type="button" class="btn sm ghost" data-open="${own.id}" aria-label="Open ${esc(it.name)}, already added">${I.check} Open</button>` : `<button type="button" class="btn sm" data-add="${it.key}" aria-label="Add ${esc(it.name)}">${I.plus} Add</button>`}</li>`;
       };
+      const removedHTML = (k, text) => {
+        const words = canon(text).split(' ').filter(Boolean);
+        const also = (x) => (libItems[k].find((i) => i.key === x.key) || {}).also || [];
+        const list2 = state.removed[k].filter((x) => words.every((w) => ` ${canon([x.name, ...also(x)].join(' '))}`.includes(` ${w}`)));
+        return list2.length ? `<h3 class="sheet-sub lib-g">Removed from your list</h3><ul class="lib-list">${list2.map((x) => `<li class="lib-row"><span class="lib-info"><img src="${figOf(x)}" alt="" width="40" height="40" loading="lazy"><span class="lib-main"><b>${esc(shortName(x))}</b><span>History saved</span></span></span>
+          <button type="button" class="btn sm" data-restore="${x.id}" aria-label="Add ${esc(shortName(x))} back">${I.plus} Add back</button></li>`).join('')}</ul>` : '';
+      };
       const draw = () => {
         const text = q.value.trim();
         root.querySelectorAll('.lib-tabs button').forEach((b) => { const on = b.dataset.kind === kind; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.querySelector('.lib-n').textContent = text ? ` ${libSearch(b.dataset.kind, text).length}` : ''; });
         const hits = libSearch(kind, text); const [, one] = LIB_KINDS[kind];
         const taken = text && sameNamed(kind, text);
         list.innerHTML = `<button type="button" class="btn block lib-own" data-x="own">${I.plus} ${text && !taken ? `Create “${esc(text)}” yourself` : `Create your own ${one}`}</button>
-          ${hits.length ? LIB_GROUPS[kind].map((g) => { const rows = hits.filter((x) => x.group === g).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })); return rows.length ? `<h3 class="sheet-sub lib-g">${g}</h3><ul class="lib-list">${rows.map(row).join('')}</ul>` : ''; }).join('')
+          ${removedHTML(kind, text)}
+          ${hits.length ? LIB_GROUPS[kind].map((g) => { const rows = hits.filter((x) => x.group === g && (libOwned(x) || !removedMatch(kind, x.key, [x.name, ...x.also]))).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })); return rows.length ? `<h3 class="sheet-sub lib-g">${g}</h3><ul class="lib-list">${rows.map(row).join('')}</ul>` : ''; }).join('')
             : `<p class="muted lib-none" role="status">No ${one}s match “${esc(text)}”.</p>`}`;
       };
       // Description page for one skill or lift, shown in place of the list.
@@ -2177,11 +2221,18 @@
         if (b.dataset.kind) { kind = b.dataset.kind; draw(); sheet.scrollTop = 0; return; }
         if (b.dataset.x === 'own') { const t = q.value.trim(); const name = t && !sameNamed(kind, t) ? t : ''; ({ skills: skillSheet, lifts: liftSheet, wods: wodSheet })[kind](null, name); return; }
         if (b.dataset.open) { show(kind, b.dataset.open); return; }
+        if (b.dataset.restore) {
+          const k = kind; const x = state.removed[k].find((y) => y.id === b.dataset.restore); if (!x) return;
+          restoreItem(k, x); save(); render(); draw();
+          toast(`Added ${esc(shortName(x))} back`, () => { removeItem(k, x.id); save(); render(); if (list.isConnected) draw(); });
+          return;
+        }
         if (b.dataset.add) {
           const k = kind; const it = libItems[k].find((x) => x.key === b.dataset.add); if (!it || libOwned(it)) return;
-          const item = it.make(); state[k].push(item); save(); render(); draw(); if (opened) drawPage();
+          const old = removedMatch(k, it.key, [it.name, ...it.also]);
+          const item = old ? restoreItem(k, old) : it.make(); if (!old) state[k].push(item); save(); render(); draw(); if (opened) drawPage();
           const o = (opened ? page : list).querySelector(`[data-open="${item.id}"]`); if (o) o.focus({ preventScroll: true });
-          toast(`Added ${esc(it.name)}`, () => { const i = state[k].findIndex((x) => x.id === item.id); if (i >= 0) state[k].splice(i, 1); if (ui.detail[k] === item.id) ui.detail[k] = null; save(); render(); if (list.isConnected) { draw(); if (opened) drawPage(); } });
+          toast(`Added ${esc(it.name)}${old ? ' back, with its history' : ''}`, () => { const i = state[k].findIndex((x) => x.id === item.id); if (old) removeItem(k, item.id); else if (i >= 0) state[k].splice(i, 1); if (ui.detail[k] === item.id) ui.detail[k] = null; save(); render(); if (list.isConnected) { draw(); if (opened) drawPage(); } });
         }
       };
       q.oninput = () => { draw(); sheet.scrollTop = 0; };
@@ -2698,7 +2749,10 @@
         if (b.dataset.x === 'close') { closeSheet(); return; }
         const { kind, key } = b.dataset; let { ref } = b.dataset;
         if (!kind) return;
-        if (key) { const item = libItems[kind].find((i) => i.key === key).make(); state[kind].push(item); ref = item.id; }
+        if (key) {
+          const lib = libItems[kind].find((i) => i.key === key); const old = removedMatch(kind, key, [lib.name, ...lib.also]);
+          const item = old ? restoreItem(kind, old) : lib.make(); if (!old) state[kind].push(item); ref = item.id;
+        }
         planToday().items.push({ id: uid(), kind, ref, sets: null, reps: null, movement: '', my: '', logged: '' });
         save(); render(); toast(`Added ${esc(shortName(state[kind].find((x) => x.id === ref)))}`); draw();
       };
@@ -2928,6 +2982,7 @@
   }
 
   function findOrCreateSkill(name) {
+    revive('skills', name);
     let sk = state.skills.find((s) => norm(s.name) === norm(name));
     if (!sk) { sk = blankSkill({ name }); state.skills.push(sk); }
     return sk;
@@ -3062,6 +3117,7 @@
               confirmLabel: 'Import', onConfirm: () => {
                 const same = (a, b) => ['date', 'seconds', 'rounds', 'reps', 'rx', 'note'].every((k) => a[k] === b[k]) && Math.abs((a.kg || 0) - (b.kg || 0)) < 0.01;
                 parsed.items.forEach(({ name, type, entry }) => {
+                  revive('wods', name);
                   let w = state.wods.find((x) => norm(x.name) === norm(name));
                   if (!w) { w = blankWod({ name, type }); state.wods.push(w); }
                   if (w.type === type && !w.results.some((x) => same(x, entry))) w.results.push(entry);
@@ -3075,6 +3131,7 @@
               body: `Targets for ${parsed.targets.length} lifts will be set from the file (blank = no target). Lifts not in your list are added. Sessions are not changed.`,
               confirmLabel: 'Import', onConfirm: () => {
                 parsed.targets.forEach(({ name, t }) => {
+                  revive('lifts', name);
                   let l = liftByName(name);
                   if (!l) { l = blankLift({ name }); state.lifts.push(l); }
                   l.ratioTarget = t === null ? null : Math.round(t * 100) / 100;
@@ -3104,6 +3161,7 @@
               body: `${parsed.sessions.length} sessions (${setCount} sets) will be added to the matching lifts (new lift names are created). Nothing is deleted. Weights are read as kg.`,
               confirmLabel: 'Import', onConfirm: () => {
                 parsed.sessions.forEach(({ lift, perHand, session }) => {
+                  revive('lifts', lift);
                   let l = liftByName(lift);
                   if (!l) { l = blankLift({ name: lift, perHand }); state.lifts.push(l); }
                   l.sessions.push(session);
@@ -3248,6 +3306,20 @@
         { const f = document.querySelector(`[data-act=week][data-dir="${b.dataset.dir}"]:not(:disabled)`) || document.querySelector('[data-act=week]'); f.focus({ preventScroll: true }); }
         break;
       case 'data': dataSheet(); break;
+      case 'remove-item': {
+        const { kind, id } = b.dataset; const x = state[kind].find((y) => y.id === id); if (!x) break;
+        confirmSheet({
+          title: `Remove from ${listName[kind]}?`,
+          body: `“${esc(x.name)}” leaves your list. Its history is saved, and you can add it back from the + button.`,
+          confirmLabel: 'Remove',
+          onConfirm: () => {
+            const at = state[kind].indexOf(x);
+            removeItem(kind, id); save(); render(); window.scrollTo(0, 0);
+            toast(`Removed ${esc(shortName(x))}`, () => { restoreItem(kind, x, at); save(); render(); });
+          },
+        });
+        break;
+      }
       case 'plan-add': planAddSheet(); break;
       case 'plan-log': planLog(b.dataset.id); break;
       case 'plan-timer': startTimer(b.dataset.id); break;

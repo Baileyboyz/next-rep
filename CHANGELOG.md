@@ -2,6 +2,15 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-23 — Step 2e: Remove from Progression List (approved, published)
+
+### Added
+- "Remove from Progression List" at the bottom of each skill, lift and WOD screen, with a confirm step and undo. History is kept (and included in JSON backups, not CSV).
+- "Removed from your list" group with "Add back" on the "+" screen. Adding the same item from the library or Plan Today, or importing it from CSV, also brings the history back.
+
+### Modified
+- Offline cache is `nextrep-shell-v32`.
+
 ## 2026-12-23 — Step 2d: Settings and highlight colour (approved, published)
 
 ### Added
