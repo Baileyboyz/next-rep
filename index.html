@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Next Rep</title>
+  <meta name="description" content="CrossFit skills, lifts and workouts, one rep at a time.">
+  <meta name="theme-color" content="#0e100f">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Next Rep">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="9 12 102 93" aria-hidden="true"><g fill="#ecebe4"><rect x="38" y="78.75" width="44" height="6.5" rx="2"/><rect x="31.8" y="61" width="6.4" height="42" rx="2.4"/><rect x="23.8" y="65.5" width="6.4" height="33" rx="2.4"/><rect x="15.8" y="71" width="6.4" height="22" rx="2.4"/><circle cx="12.5" cy="82" r="2.4"/><rect x="81.8" y="61" width="6.4" height="42" rx="2.4"/><rect x="89.8" y="65.5" width="6.4" height="33" rx="2.4"/><rect x="97.8" y="71" width="6.4" height="22" rx="2.4"/><circle cx="107.5" cy="82" r="2.4"/></g><path d="M45 52L60 38L75 52M45 32L60 18L75 32" fill="none" stroke="#c8f04b" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Next Rep</span>
+    </div>
+    <nav id="nav" class="topnav" aria-label="Sections"></nav>
+    <div class="top-actions">
+    <div class="unit-toggle" id="unitToggle" role="group" aria-label="Weight unit"></div>
+    <button class="icon-btn" id="dataBtn" aria-label="Backup and data">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 17v2a2 2 0 002 2h10a2 2 0 002-2v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" hidden></div>
+
+  <main id="app" class="container" aria-live="polite"></main>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <div id="sheet" class="sheet-backdrop" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <div class="sheet-grip" aria-hidden="true"></div>
+      <div id="sheetBody"></div>
+    </div>
+  </div>
+
+  <input type="file" id="importFile" accept=".json,.csv,application/json,text/csv" hidden>
+
+  <script src="./howto.js"></script>
+  <script src="./library.js"></script>
+  <script src="./liftguide.js"></script>
+  <script src="./anatomy.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

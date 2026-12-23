@@ -1,0 +1,351 @@
+# Changelog — Next Rep
+
+All changes to the Next Rep app. Newest first. App source lives in `app/`.
+
+## 2026-12-23 — Ready for GitHub Pages
+
+### Added
+- "Export now" button on the dashboard.
+- The app asks the browser for persistent storage, where supported.
+
+### Modified
+- Extra spacing for iPhone safe areas (sides and top of sheets).
+- Internal names now use Next Rep. Data saved by earlier builds is read and carried over, and older backups still import.
+- Offline cache is `nextrep-shell-v24`; the app now only removes its own old caches.
+- Changelog tidied for a public repository.
+
+## 2026-12-23 — Fixed two upside-down figures
+
+### Modified
+- Redrew the Mary and Handstand walk figures: the head was the right way up on an upside-down body.
+- Service worker cache `shell cache v23`.
+
+### Removed
+- `design/next-rep-all-figures.png` (out of date; the figures are in `app/figs/`).
+
+## 2026-12-23 — New athlete figures and full names in the app (approved)
+
+### Added
+- 85 figures in `app/figs/`, so every library skill, lift and workout has its own picture. The figure list in `app/app.js` and the offline cache include them.
+
+### Modified
+- Replaced the 35 mannequin figures with the man and woman athlete figures. Muscle maps and demo videos are unchanged.
+- "GHD sit-up" is now "Glute-ham developer sit-up" (search still finds the old name).
+- Service worker cache `shell cache v22`. Data schema unchanged (7).
+
+### Removed
+- `design/figures/` and `design/next-rep-athlete-sample.png` (working copies; the figures now live in `app/figs/`).
+
+## 2026-12-23 — Full names
+
+### Modified
+- Figure sheet now shows full exercise names instead of file codes, in alphabetical order.
+- Preview only: "GHD sit-up" is now "Glute-ham developer sit-up" (search still finds the old name); offline cache v22. `app/` is unchanged until approved.
+
+## 2026-12-23 — Own figure for every movement (preview only)
+
+### Added
+- 85 athlete figures for the library skills, lifts and workouts that used the standing kettlebell figure. Saved in `design/figures/` (120 files in all); sheet `design/next-rep-all-figures.png`.
+
+### Modified
+- Redrew squat clean, squat snatch, bar muscle-up and Cindy so they no longer look like other figures.
+- Preview only: the figure list and offline cache (v21) include the new files. `app/` is unchanged until approved.
+
+## 2026-12-23 — Athlete figures: full set (preview only)
+
+### Added
+- `design/figures/`: 35 AI-generated athlete figures (man and woman, alternating), 448 px WebP, same file names as `app/figs/`. Sheet: `design/next-rep-all-figures.png`.
+
+### Modified
+- The hosted preview uses the new figures (preview cache v20). `app/` is unchanged until approved. Muscle maps and demo videos are unchanged.
+
+### Removed
+- `design/test-batch/` (replaced by the full set).
+
+## 2026-12-23 — Athlete figures: test batch (not in the app)
+
+### Added
+- `design/test-batch/`: new deadlift (man), back squat (woman), pull-up (man) and snatch (woman) figures plus a comparison sheet. Awaiting approval; no app files changed.
+- Decision: replace only the figures. Muscle maps and demo videos stay as they are.
+
+## 2026-12-23 — Athlete artwork sample (not in the app)
+
+### Added
+- `design/next-rep-athlete-sample.png`: AI-generated male and female deadlift mock-up, proposed to replace the mannequin figures. Awaiting approval; no app files changed.
+
+## 2026-12-23 — Audit fixes
+
+### Modified
+- Fixed a harmless error when a form was closed before its first field was selected.
+- Checked at 320, 360 and 390 px: no wrapping tab labels or lines between bullets on the screens tested. No change was needed for either.
+- Service worker cache `shell cache v19`. Data schema unchanged (7).
+
+## 2026-12-22 — Step 6d: description pages and muscle map
+
+### Added
+- Every skill (34) and lift (49) in the library opens a description page: lifts show the muscle map and how-to; skills show their stages and how-tos, with the demo clip where one exists. Items without a clip say so. Add, Undo and "Open mine" work from the page.
+- Lift pages have two tabs, Log and How to. "How to" shows front and back body drawings with primary muscles in orange and secondary in yellow, plus setup, cues and common faults.
+- Muscles and how-to text are editable per lift, with "Restore defaults". A custom lift starts blank unless its name matches a library lift.
+- `app/liftguide.js` (muscles and how-tos for 49 lifts; starting suggestions) and `app/anatomy.js` (body drawing).
+- Sources: body drawing adapted from https://github.com/HichamELBSI/react-native-body-highlighter (MIT licence, included in the file). Muscles cross-checked with https://github.com/yuhonas/free-exercise-db (public domain) and adjusted by judgement. Technique text is general coaching notes.
+
+### Modified
+- Lifts store two new optional fields, `howTo` and `muscles` (empty = use the default). Included in JSON backups, not in CSV. Existing data is unchanged; schema stays 7.
+- Service worker cache `shell cache v18`.
+
+## 2026-12-22 — Step 6c: movement library
+
+### Added
+- "Add from the library", opened from every "+" button: Skills, Lifts and WODs tabs, one search across all three (understands common short names such as RDL, T2B and KB swing), Add/Open buttons, Undo, and "Create your own". Works offline.
+- 85 new optional items in `app/library.js`: 21 skills, 32 lifts, 32 workouts. Built-in items are listed too, so a deleted one can be added back. Nothing is added to my lists automatically.
+- Each library skill has starting stages and one how-to shared by its stages. Stages, targets and how-tos are suggestions and general technique notes, all editable. Library items use the general figure and have no demo clips; library lifts have no ratio target.
+- Workout sources: https://www.crossfit.com/girls-23lknwd, https://www.crossfit.com/heroes and the individual pages under https://www.crossfit.com/benchmark/. Movement names: https://www.crossfit.com/crossfit-movements
+
+### Modified
+- Two items in the same list can no longer have the same name (ignores case, plurals and common short names).
+- Fight Gone Bad and Filthy 50 use several loads, so the extra ones are written in the workout text in both units.
+- Service worker cache `shell cache v17`. Data schema unchanged (7).
+
+## 2026-12-22 — Step 6b: seven more skills
+
+### Added
+- Ring muscle-up, ring dip, handstand walk, pistol squat, rope climb, push-up and wall walk: 44 stages, each with a how-to, plus a figure per skill and suggested movements for the best-reps log. All are starting suggestions and editable. No demo clips for these yet.
+- Main technique sources: https://www.crossfit.com/essentials/crossfit-ring-training-part-2, https://www.crossfit.com/essentials/crossfit-ring-muscle-up-rx-plan, https://www.crossfit.com/essentials/crossfit-handstand-walking-rx-plan, https://www.crossfit.com/essentials/the-single-leg-squat, https://www.crossfit.com/essentials/the-rope-climb-wrapping, https://www.crossfit.com/essentials/hspu-and-you-master-the-movement, https://games.crossfit.com/workouts/open/2025/3?division=14. Stage order, rep targets and hold times are my suggestions, not CrossFit standards.
+
+### Modified
+- Dashboard "Next milestones" lists only skills already started, with a button to the rest. If none are started, it lists all.
+- Existing data keeps all ticks, reps and practice dates. A skill already added by hand under one of the new names is kept, not duplicated; deleted skills stay deleted.
+- Service worker cache `shell cache v16`. Data schema unchanged (7).
+
+## 2026-12-22 — Step 6a: more exercises
+
+### Added
+- 11 lifts, each with its own figure: front squat, overhead squat, dumbbell bench press (flat), dumbbell overhead press, push press, power clean, hang power clean, clean and jerk, power snatch, barbell curl, dumbbell curl. They start without a ratio target.
+- Daniel (Hero workout, scored by time) with its own figure. Source: https://www.crossfit.com/benchmark/daniel
+- "Log weight per hand" option in Lift settings, on by default for the three dumbbell lifts. Log sheet, lift page, Ratios and dashboard then say "per hand". Lift CSV has a new last column, `per_hand`.
+
+### Modified
+- "Clean" is now "Squat clean" and "Overhead press" is now "Strict overhead press". User-renamed items are left alone, and older CSV files with the old names still match.
+- Existing data keeps all sessions, targets and deletions. A lift or WOD already added under one of the new names is kept, not duplicated.
+- Capsule names can use three lines so long names are not cut off.
+- Data schema 7; service worker cache `shell cache v15`.
+
+## 2026-12-22 — New name and logo
+
+### Added
+- Logo: a barbell with two arrows rising above the bar: header mark, browser icon and home screen icons (plus one sized for Android's cropped shapes).
+- Handwritten "Next Rep" over the barbell on the dashboard (`app/icons/wordmark.svg`). Lettering drawn from the open-licensed Caveat Brush font.
+
+### Modified
+- The app name in the header, page title, home screen label and messages. Exported files now start with `next-rep-`; backups made under the previous working name still import.
+- Restoring a JSON backup now opens on the dashboard.
+- Service worker cache `shell cache v14`. Internal storage names are unchanged, so saved data carries over.
+
+## 2026-12-22 — Step 5: dashboard (home screen)
+
+### Added
+- Home tab, first in the row. The app now always opens here.
+- Bodyweight tile: latest weigh-in and 7-day average. Tapping it opens Body.
+- Last backup tile: date of the last JSON export, days since, and when the next is due (turns amber when a week has passed). Tapping it opens Backup & data. The weekly reminder is unchanged.
+- Week view, Monday to Sunday, with colored dots for skills, lifts and WODs, a list of what was trained each day, and arrows for earlier weeks.
+- Recent PRs: the five newest across best reps, lifts and WODs. First logs are not counted as PRs.
+- Next milestones: each skill's next unfinished stage, progress bar and days since last practiced. Practice counts when a stage is ticked, reps are logged or "Trained today" is tapped.
+- Tapping an item opens its detail page, with a "Home" back button that returns to the same spot.
+
+### Modified
+- The dates refresh when the app is reopened after being left open overnight.
+- Service worker cache `shell cache v13`. No data schema change; the dashboard only reads existing data.
+
+## 2026-12-22 — Step 4: benchmark WODs
+
+### Added
+- WODs tab with Fran, Cindy and Murph, in the capsule layout, each with an AI-generated figure. Descriptions and Rx weights follow the CrossFit.com workout pages. "+ Workout" adds custom ones.
+- Four ways to score: time, rounds + reps, total reps, or heaviest weight. The scoring type is fixed once results are logged.
+- Result log with date, score, Rx or scaled, optional weight used and note. Edit, delete and undo.
+- PR flag: a result that beats every earlier one of the same kind. Rx and scaled are compared separately. The first of each kind is marked "First Rx" or "First scaled". Ties are not PRs.
+- Detail page with description, Rx weight, best Rx and best scaled, chart and history.
+- Optional target per workout (none set by default), which fills the capsule.
+- Name, description, weights, reps per round, target and notes are editable; workouts can be deleted. Deleted built-ins do not come back.
+- Export workout results as CSV, and import them. JSON backups include workouts. CSV holds results only, not descriptions or targets.
+
+### Modified
+- Data schema v5 → v6 (`wods`, `seededWodKeys`). Existing data and older backups upgrade automatically. All weights are stored in kg.
+- Messages now appear at the top while a form is open, so they no longer cover the Save button.
+- Service worker cache `shell cache v12`, with the three new figures cached for offline use.
+
+## 2026-12-22 — Capsule layout for Skills and Lifts
+
+### Added
+- Skills and Lifts open as rows of capsule buttons (two across on phones, three on wider screens), in alphabetical order. Each capsule is its own progress bar, filling left to right, with the percentage and any recent PR badge.
+- AI-generated android still for each of the 12 built-in exercises (`app/figs/`), plus a general figure for custom ones. Cached for offline use.
+- Tapping a capsule opens that exercise's detail page, with an "All skills" / "All lifts" back button. Tapping the tab also returns to the overview.
+
+### Modified
+- Skill capsules show the percentage of stages completed. Lift capsules show progress toward the Ratios target; without a target or bodyweight they show the lift's weight, or "No data" if nothing is logged.
+- "Pull-up → Bar muscle-up" shows and sorts as "Bar muscle-up" in the overview. The stored name is unchanged.
+- Removed the move up/down buttons in Skill settings, since skills are now alphabetical. Lift order can still be changed in Edit list and drives the Ratios tab.
+- Service worker cache `shell cache v11`. No data schema change.
+
+### Unchanged
+- Demo videos, play icons and how-to descriptions, compared across all 47 stages.
+
+## 2026-12-21 — Section tabs moved to a second row
+
+### Modified
+- The section tabs (Skills, Lifts, Body, Ratios, and later modules) now sit on their own row under the app name. The kg/lbs toggle and backup button stay at the top right.
+- On phones the tabs spread across the full width, so all of them are visible without swiping. Spacing is tightened on screens 430 px wide or less, so six tabs still fit at 360 px. Sideways scrolling with edge fades stays as a fallback. On wider screens the tabs sit left-aligned.
+- CSS only. Service worker cache `shell cache v10`.
+
+## 2026-12-21 — Step 3b: strength ratios
+
+### Added
+- New "Ratios" tab in the top bar, after Body.
+- Each lift is shown as a multiple of bodyweight: its best value ÷ the latest 7-day average bodyweight from the Body tab.
+  - Each lift with a target has a progress bar toward it, plus a "Target met" badge.
+  - Each row shows the target in weight at today's bodyweight and how much is left to go.
+  - The page header shows a "met" count, e.g. "3 of 4 targets met".
+- "Est. 1RM / Best single" switch to choose whether ratios use the best estimated 1RM or the heaviest logged 1-rep set. The choice is remembered.
+- Target sheet: tap any lift to set, change or remove its target (0.05–5×). It shows a live preview of the target weight at today's bodyweight, plus a "Use suggested" button for built-in lifts.
+- Starting-suggestion targets: Back squat 1.5×, Deadlift 2×, Bench press 1.25×, Overhead press 0.75×, Clean 1.25×, Snatch 1×. Custom lifts start with no target. All are editable, and a removed target stays removed.
+- CSV export "Export strength ratios as CSV" (`lift,target_ratio,basis,lift_kg,bodyweight_kg,ratio`). CSV import sets targets by lift name (blank = no target).
+- If there's no bodyweight yet, the tab prompts you to log one.
+
+### Modified
+- Lifts gain a `ratioTarget` field. Data schema v5; older data gets the suggested targets automatically.
+- The lift list (names, order, add and delete) is still managed in the Lifts tab, and Ratios follows it.
+- Service worker cache `shell cache v9`.
+
+## 2026-12-21 — Step 3a: body metrics
+
+### Added
+- New "Body" tab in the top bar (after Skills and Lifts).
+- Log sheet:
+  - One entry per day, with date, bodyweight, and optional waist, body fat % and note.
+  - "Log today" opens today's entry for editing if it already exists.
+  - Saving onto a date that already has an entry replaces that entry, with undo.
+  - Entries can be deleted, with undo.
+- Summary card: latest weight, 7-day average with the change vs 30 days ago, and latest waist and body fat.
+- Bodyweight chart: daily weigh-ins as dots, plus the 7-day moving average line. The average is the mean of weigh-ins in the 7 calendar days ending on each date.
+- Strength-to-bodyweight trend: best estimated 1RM to date ÷ 7-day average bodyweight, using lift-log sessions.
+  - The picker offers a total (Back squat + Overhead press + Deadlift) or any single lift; the choice is remembered.
+  - Shows the current ratio and the change within the selected range.
+- Waist and body fat chart, with a Waist / Body fat switch. It only appears once you've entered either.
+- Range switch for all charts: 30 days, 90 days (default), 1 year, All.
+- History list, newest first, showing the change vs the previous weigh-in. It shows 14 entries, then "Show all".
+- CSV export "Export body metrics as CSV" (`date,bodyweight_kg,waist_cm,body_fat_pct,note`) and CSV import. Import merges by date and never deletes.
+- The JSON backup includes body metrics, and the restore summary counts them.
+
+### Modified
+- Units: bodyweight follows the kg/lbs toggle. Waist follows it too (kg → cm, lbs → in). Data is stored in kg and cm, and unchanged numbers keep their exact stored value when you edit in lbs.
+- Data schema v4 (adds `body`). Older data upgrades automatically.
+- The weekly backup reminder now also counts body entries as activity.
+- Service worker cache `shell cache v8`.
+
+## 2026-12-20 — Play icon on stages with a demo clip
+
+### Added
+- Stages that have a demo clip now show a lime play icon next to •••. Tapping it opens the stage sheet with the video at the top. The icon follows the "Demo clip" setting, so it disappears if you choose "No clip" and appears if you add a clip to any stage.
+
+### Modified
+- Service worker cache `shell cache v7`.
+
+## 2026-12-20 — Looping demo clips in the stage sheet
+
+### Added
+- The ••• stage sheet now shows a looping, muted, slow-motion demo video above "How to do it" when a clip exists for that stage. It has a pause/play button and a 0.5×/1× speed toggle, and is labelled as an AI-generated demo. With the system's reduced-motion setting on, it doesn't autoplay.
+- Four AI-generated clips, reviewed for technique, in `app/videos/` (about 110 KB each, 640 px H.264, with a poster image):
+  - `kip_swing`: Pull-ups › Kipping swing; Toes-to-bar › Kipping swing.
+  - `knee_raise`: Toes-to-bar › Hanging knee raise.
+  - `strict_t2b`: Toes-to-bar › Strict toes-to-bar.
+  - `kipping_t2b`: Toes-to-bar › Kipping toes-to-bar, Sets of 5, Sets of 10+.
+- New "Demo clip" picker in the stage Details. Options are Automatic (the built-in default), No clip, or any clip, so it works for custom stages too. It's stored as `stage.demo`: null means automatic, '' means none, or a clip key.
+- Stages CSV gets a `demo_clip` column (auto / none / clip key). Older CSVs without it import as automatic.
+
+### Modified
+- The service worker precaches the clips for offline use and answers byte-range requests from the cache, which iPhone Safari needs. Cache is now `shell cache v6`.
+
+### Notes
+- 11 other generated clips were dropped for showing incorrect technique (chin or chest not reaching the bar, feet on the floor, or no actual transition). 9 more weren't generated because video credits ran out. Those stages show no clip for now.
+
+## 2026-12-20 — Section tabs moved to the top bar
+
+### Modified
+- Section tabs (Skills, Lifts, and future modules) now sit in the top bar, right of the app name, instead of a bottom bar. kg/lbs toggle and backup button stay on the far right.
+- When there are more tabs than fit (phones, once later modules are added), the tab strip scrolls sideways with a fade on the hidden edge; the active tab is scrolled into view.
+- Removed the bottom bar spacing; toast back at the bottom of the screen. Slightly tighter top bar on screens 400 px wide or less. Service worker cache `shell cache v5`.
+
+## 2026-12-20 — Step 2: lift log
+
+Built on the existing app (skills module unchanged). Schema version 2 → 3; existing browser data gets the lift log added automatically, nothing else changes.
+
+### Added
+- Bottom navigation with two sections: Skills and Lifts. The app reopens on the last section used.
+- Lift log with six starting lifts: Back squat, Deadlift, Bench press, Overhead press, Clean, Snatch.
+- Lift list fully editable: add custom lifts, rename, add notes, reorder (Edit list → up/down), delete (with confirmation when sessions exist, and Undo).
+- Log session sheet: date, any number of sets (reps + weight), "Add set" copies the previous set, live estimated 1RM preview, optional note. Edit or delete sessions (with Undo).
+- Estimated 1RM per set with the Epley formula (a single counts as its own 1RM); session e1RM is the best set.
+- PR badges: "1RM PR" when a session's estimated 1RM beats every earlier session; "nRM PR" (e.g. 5RM PR) when the heaviest set at a rep count beats the earlier best at that exact rep count. First session is tagged "First log". Lift card shows a PR badge for 14 days after a PR; PR toast on save.
+- Per-lift card: best estimated 1RM, last session summary (sets × reps @ weight), last logged date; rep-max chips (heaviest weight at each rep count) and an offline SVG chart of estimated 1RM (solid) and top set (dashed) over time.
+- Lift log CSV export (`lift, date, set, reps, weight_kg, est_1rm_kg, note`) and import (adds sessions; new lift names are created; nothing deleted).
+- JSON backup now includes lifts; restore summary counts lifts and sessions. Backup reminder also counts lift activity.
+
+### Modified
+- All lift weights are stored in kg and follow the kg/lbs toggle; editing a session without changing a weight keeps the exact stored kg.
+- Toast sits above the bottom navigation. Service worker cache `shell cache v4`.
+
+## 2026-12-20 — "How to do it" technique notes per stage
+
+### Added
+- `app/howto.js`: default technique text for all 47 built-in stages across the six skills (standard, setup/sequence, cues, common faults, and drills to build it). Wording follows CrossFit movement standards where they apply (e.g. C2B chest contact at or below the collarbone, T2B both feet between the hands, HSPU head to floor with full lockout, BMU finish in support with locked arms).
+- "How to do it" section at the top of each stage's ••• sheet, formatted with headings and bullets. Edit button turns it into a text box; "Restore default text" brings back the built-in version. User-added stages start empty.
+- Stage field `howTo` in the data model. Older saved data is filled with the defaults on load; a how-to the user cleared stays empty.
+- Stages CSV export/import gains a `how_to` column (files without it get the defaults).
+
+### Modified
+- Stage sheet title now shows the stage name and its criterion; form fields sit under a "Details" heading.
+- `index.html` loads `howto.js` before `app.js`; service worker caches it (cache `shell cache v3`).
+
+## 2026-12-19 — Expanded build, Step 1: movement progression module + kg/lbs toggle
+
+Built on top of the original Step 1 code (nothing rebuilt). Schema version 1 → 2; existing browser data is migrated automatically.
+
+### Added
+- Five more skills, alongside the existing Pull-up → Bar muscle-up: Pull-ups (8 stages, incl. butterfly and weighted strict pull-up), Chest-to-bar (7), Toes-to-bar (6), Handstand push-up (7), Double-unders (7). All stages and criteria are editable starting suggestions.
+- Add skill, skill settings (rename, description, movement list, move up/down) and delete skill (with confirmation and Undo).
+- Notes field per stage (cues, what held you back), shown under the stage in the tree.
+- Best-reps log per skill: movement, reps, optional added weight, date, note. Edit or delete entries (with Undo).
+  - PR badge: an entry is a PR when no earlier entry for the same movement had at least as many reps at at least as much added weight. First entry per movement is tagged "First log". PR toast with badge; skill card shows a PR badge for 14 days after a PR.
+  - Best-per-movement chips and an offline SVG line chart of running best reps over time, one line per movement (filled dot = PR).
+- "Trained today" button per skill and a "Last practiced" line. Ticking a stage or logging reps also records a practice day (feeds the dashboard later).
+- kg/lbs toggle in the top bar. All weights stored in kg; display and input convert. Editing an entry without changing the weight keeps the exact stored kg. Last chosen unit is remembered.
+- Best reps CSV export (`skill, date, movement, reps, added_kg, note`) and import (adds entries; nothing deleted).
+
+### Modified
+- Skill cards are collapsible (first card opens by default), with Stages / Best reps tabs.
+- Data model: `settings.weightUnit` replaced by `settings.unit` ('kg' | 'lb'); skills gain `key` and `movements`; best-reps entries now `{ id, date, movement, reps, addedKg, note }`; added `seededKeys` so deleted built-in skills are not re-added.
+- JSON restore confirmation now counts logged reps; Backup & data sheet shows the unit setting.
+- Service worker cache bumped to `shell cache v2`.
+
+### Not yet built (later steps)
+- Lift log, body metrics, strength ratios, benchmark WODs, dashboard.
+- `focus` (current focus stage, drills, weekly volume) is still reserved in the data model but not in the UI; it isn't in the current spec.
+
+## 2026-12-19 — Step 1: data model, Pull-up → Bar muscle-up, tap-to-tick, progress bar
+
+### Added
+- Static, offline-capable web app in `app/` (`index.html`, `styles.css`, `app.js`, `sw.js`, `manifest.webmanifest`, `icons/`).
+  - Dark theme, mobile-first, installable to the home screen (web manifest + Apple touch icon).
+  - Service worker caches the app shell (network first, cache fallback) so it opens offline.
+- Data model (schema version 1), saved in the browser in `localStorage`:
+  - `settings`: `lastExportAt`, `backupSnoozeUntil`, `weightUnit` (always `kg`).
+  - `skills[]`: `id`, `name`, `description`, `stages[]`, `focus` (`stageId`, `drills`, `weeklyVolume`), `bestReps[]`, `practiceLog[]`.
+  - `stages[]`: `id`, `group`, `name`, `criterion`, `done`, `completedAt` (YYYY-MM-DD), `notes`.
+  - `focus`, `bestReps`, `practiceLog` and `notes` are reserved for later steps (not shown in the UI yet).
+  - Loader normalises older or imported data so missing fields are filled in.
+- Skill: Pull-up → Bar muscle-up, 12 stages in 4 groups (Strict pull-up, Kipping, Transition drills, Bar muscle-up), each with a default completion criterion (editable).
+- Tap a stage to tick it off; today's date is stored automatically. Tap again to untick. Toast with Undo after every tick.
+- Skill card with progress bar and percentage (stages done ÷ total), "x of y stages", next stage, last ticked date. First unfinished stage is tagged "Next up".
+- Stage editing: "Edit stages" mode with move up/down and delete; tap a stage (or its ••• button) to rename, change criterion, group, done state and completion date; "Add stage"; rename skill and description. Delete asks for confirmation and can be undone.
+- Backup & data sheet (download icon, top right): export JSON backup, export stages as CSV, import JSON (full restore, with confirmation) or CSV (replaces stages for the skills listed in the file).
+- Weekly backup reminder banner: shows when no export yet (after first activity) or 7+ days since last export; "Later" snoozes for one day. Last export date shown in the Backup & data sheet.
+- Storage fallback: if the browser blocks storage (e.g. some embedded previews), the app still runs in memory and shows a notice.

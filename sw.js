@@ -1,0 +1,51 @@
+/* Next Rep service worker — caches the app shell so it works offline. */
+const CACHE = 'nextrep-shell-v24';
+const SHELL = ['./', './index.html', './styles.css', './howto.js', './library.js', './liftguide.js', './anatomy.js', './app.js', './manifest.webmanifest',
+  './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/icon-maskable-512.png', './icons/wordmark.svg',
+  './videos/kip_swing.mp4', './videos/kip_swing.jpg', './videos/knee_raise.mp4', './videos/knee_raise.jpg',
+  './videos/strict_t2b.mp4', './videos/strict_t2b.jpg', './videos/kipping_t2b.mp4', './videos/kipping_t2b.jpg',
+  './figs/squat.webp', './figs/deadlift.webp', './figs/bench.webp', './figs/ohp.webp', './figs/clean.webp', './figs/snatch.webp', './figs/pullup.webp', './figs/c2b.webp', './figs/bmu.webp', './figs/t2b.webp', './figs/hspu.webp', './figs/du.webp', './figs/generic.webp', './figs/fran.webp', './figs/cindy.webp', './figs/murph.webp',
+  './figs/pushpress.webp', './figs/curl.webp', './figs/cj.webp', './figs/dbcurl.webp', './figs/dbbench.webp', './figs/dbohp.webp', './figs/fsquat.webp', './figs/hpclean.webp', './figs/ohsquat.webp', './figs/pclean.webp', './figs/psnatch.webp', './figs/daniel.webp',
+  './figs/rmu.webp', './figs/ringdip.webp', './figs/hswalk.webp', './figs/pistol.webp', './figs/rope.webp', './figs/pushup.webp', './figs/wallwalk.webp',
+  './figs/ringrow.webp', './figs/lpullup.webp', './figs/skincat.webp', './figs/bardip.webp', './figs/hshold.webp', './figs/kte.webp', './figs/lsit.webp', './figs/situp.webp', './figs/ghdsu.webp', './figs/backext.webp', './figs/plank.webp', './figs/hollow.webp', './figs/airsquat.webp', './figs/lunge.webp', './figs/stepup.webp', './figs/boxjump.webp', './figs/burpee.webp', './figs/bbjo.webp', './figs/wallball.webp', './figs/su.webp', './figs/tu.webp', './figs/zercher.webp', './figs/boxsquat.webp', './figs/goblet.webp', './figs/dbfsquat.webp', './figs/bulgarian.webp', './figs/frlunge.webp', './figs/dblunge.webp', './figs/sumodl.webp', './figs/rdl.webp', './figs/trapdl.webp', './figs/sdhp.webp', './figs/goodmorning.webp', './figs/hipthrust.webp', './figs/pushjerk.webp', './figs/splitjerk.webp', './figs/incline.webp', './figs/cgbench.webp', './figs/dbpushpress.webp', './figs/bbrow.webp', './figs/dbrow.webp', './figs/thruster.webp', './figs/cluster.webp', './figs/hclean.webp', './figs/hpsnatch.webp', './figs/hsnatch.webp', './figs/snbalance.webp', './figs/musclesn.webp', './figs/dbsnatch.webp', './figs/dbthruster.webp', './figs/dbclean.webp', './figs/kbswing.webp', './figs/tgu.webp', './figs/amanda.webp', './figs/angie.webp', './figs/annie.webp', './figs/barbara.webp', './figs/chelsea.webp', './figs/diane.webp', './figs/elizabeth.webp', './figs/eva.webp', './figs/grace.webp', './figs/helen.webp', './figs/isabel.webp', './figs/jackie.webp', './figs/karen.webp', './figs/kelly.webp', './figs/linda.webp', './figs/mary.webp', './figs/nancy.webp', './figs/nastygirls.webp', './figs/badger.webp', './figs/dt.webp', './figs/jt.webp', './figs/michael.webp', './figs/nate.webp', './figs/randy.webp', './figs/cftotal.webp', './figs/fgb.webp', './figs/filthy50.webp', './figs/run400.webp', './figs/run1mi.webp', './figs/run5k.webp', './figs/row500.webp', './figs/row2k.webp'];
+
+// Videos: serve from cache, answering Range requests (iPhone Safari asks for byte ranges).
+async function videoResponse(req) {
+  const cache = await caches.open(CACHE);
+  let res = await cache.match(req.url, { ignoreSearch: true });
+  if (!res) {
+    try { const net = await fetch(req.url); if (net.ok) { await cache.put(req.url, net.clone()); res = net; } else return net; }
+    catch (e) { return new Response('', { status: 504 }); }
+  }
+  const range = req.headers.get('range');
+  if (!range) return res;
+  const buf = await res.clone().arrayBuffer();
+  const m = /bytes=(\d*)-(\d*)/.exec(range) || [];
+  const start = m[1] ? Number(m[1]) : 0;
+  const end = m[2] ? Math.min(Number(m[2]), buf.byteLength - 1) : buf.byteLength - 1;
+  return new Response(buf.slice(start, end + 1), { status: 206, headers: {
+    'Content-Type': 'video/mp4', 'Content-Range': `bytes ${start}-${end}/${buf.byteLength}`,
+    'Content-Length': String(end - start + 1), 'Accept-Ranges': 'bytes' } });
+}
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => /^(nextrep|skilltree)-shell-/.test(k) && k !== CACHE).map((k) => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+// Network first (so updates arrive), falling back to cache when offline.
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET') return;
+  if (/\/videos\/[^/]+\.mp4$/.test(new URL(e.request.url).pathname)) { e.respondWith(videoResponse(e.request)); return; }
+  e.respondWith(
+    fetch(e.request).then((res) => {
+      if (res && res.ok && new URL(e.request.url).origin === self.location.origin) {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put(e.request, copy));
+      }
+      return res;
+    }).catch(() => caches.match(e.request, { ignoreSearch: true }).then((r) => r || caches.match('./index.html')))
+  );
+});
