@@ -351,6 +351,7 @@
       name: String(l.name || 'Untitled lift'),
       notes: String(l.notes || ''),
       perHand: !!l.perHand, // weights are for one dumbbell
+      ...(l.machine ? { machine: true } : {}), // shown under Machines instead of Lifts; absent on ordinary lifts
       howTo: typeof l.howTo === 'string' ? l.howTo : null, // null = use the default from liftguide.js
       muscles: cleanMuscles(l.muscles), // { primary: [], secondary: [] }; null = use the default
       // Missing field (older data) gets the suggested default; a removed target (null) stays removed.
@@ -549,7 +550,7 @@
     if (out.settings.unit !== 'lb') out.settings.unit = 'kg';
     if (!ACCENTS.some(([k]) => k === out.settings.accent)) out.settings.accent = 'lime';
     if (out.settings.ratioBasis !== 'single') out.settings.ratioBasis = 'e1';
-    if (!['home', 'skills', 'lifts', 'body', 'ratios', 'wods', 'plan'].includes(out.settings.view)) out.settings.view = 'home';
+    if (!['home', 'skills', 'lifts', 'machines', 'body', 'ratios', 'wods', 'plan'].includes(out.settings.view)) out.settings.view = 'home';
     out.settings.tabOrder = tabOrder(out.settings.tabOrder);
     out.settings.dashOrder = dashOrder(out.settings.dashOrder);
     out.settings.toolOrder = toolOrder(out.settings.toolOrder);
@@ -637,7 +638,7 @@
   save();
 
   /* ---------- UI state (not saved) ---------- */
-  const ui = { editing: {}, tab: {}, liftEditing: false, detail: { skills: null, lifts: null, wods: null }, gridY: 0, fromHome: false, homeY: 0, week: 0, day: '' }; // per skill/lift id; tab: 'stages' | 'reps'
+  const ui = { editing: {}, tab: {}, liftEditing: false, detail: { skills: null, lifts: null, machines: null, wods: null }, gridY: 0, fromHome: false, homeY: 0, week: 0, day: '' }; // per skill/lift id; tab: 'stages' | 'reps'
 
   /* ---------- Derived ---------- */
   const progressOf = (sk) => {
@@ -744,7 +745,7 @@
     ui.day = todayISO();
     if (state.settings.view === 'home') { app.innerHTML = renderHome(); renderBanner(); return; }
     if (state.settings.view === 'plan') { app.innerHTML = renderPlanPage(); renderBanner(); return; }
-    if (state.settings.view === 'lifts') { app.innerHTML = renderLiftsPage(); renderBanner(); return; }
+    if (state.settings.view === 'lifts' || state.settings.view === 'machines') { app.innerHTML = renderLiftsPage(); renderBanner(); return; }
     if (state.settings.view === 'body') { app.innerHTML = renderBodyPage(); renderBanner(); return; }
     if (state.settings.view === 'ratios') { app.innerHTML = renderRatiosPage(); renderBanner(); return; }
     if (state.settings.view === 'wods') { app.innerHTML = renderWodsPage(); renderBanner(); return; }
@@ -767,7 +768,7 @@
   }
 
   /* ---------- Capsule overview (Skills, Lifts and WODs) ---------- */
-  const FIGS = ['bmu', 'pullup', 'c2b', 't2b', 'hspu', 'du', 'squat', 'deadlift', 'bench', 'ohp', 'clean', 'snatch', 'fran', 'cindy', 'murph',
+  const FIGS = ['mlegpress', 'mpulldown', 'mchest', 'mlegext', 'bmu', 'pullup', 'c2b', 't2b', 'hspu', 'du', 'squat', 'deadlift', 'bench', 'ohp', 'clean', 'snatch', 'fran', 'cindy', 'murph',
     'pushpress', 'curl', 'cj', 'dbcurl', 'dbbench', 'dbohp', 'fsquat', 'hpclean', 'ohsquat', 'pclean', 'psnatch', 'daniel',
     'rmu', 'ringdip', 'hswalk', 'pistol', 'rope', 'pushup', 'wallwalk',
     'ringrow', 'lpullup', 'skincat', 'bardip', 'hshold', 'kte', 'lsit', 'situp', 'ghdsu', 'backext', 'plank', 'hollow', 'airsquat', 'lunge', 'stepup', 'boxjump', 'burpee', 'bbjo', 'wallball', 'su', 'tu', 'zercher', 'boxsquat', 'goblet', 'dbfsquat', 'bulgarian', 'frlunge', 'dblunge', 'sumodl', 'rdl', 'trapdl', 'sdhp', 'goodmorning', 'hipthrust', 'pushjerk', 'splitjerk', 'incline', 'cgbench', 'dbpushpress', 'bbrow', 'dbrow', 'thruster', 'cluster', 'hclean', 'hpsnatch', 'hsnatch', 'snbalance', 'musclesn', 'dbsnatch', 'dbthruster', 'dbclean', 'kbswing', 'tgu', 'amanda', 'angie', 'annie', 'barbara', 'chelsea', 'diane', 'elizabeth', 'eva', 'grace', 'helen', 'isabel', 'jackie', 'karen', 'kelly', 'linda', 'mary', 'nancy', 'nastygirls', 'badger', 'dt', 'jt', 'michael', 'nate', 'randy', 'cftotal', 'fgb', 'filthy50', 'run400', 'run1mi', 'run5k', 'row500', 'row2k'];
@@ -962,28 +963,31 @@
 
   /* ---------- Lift log: render ---------- */
   function renderLiftsPage() {
-    const shown = findLift(ui.detail.lifts);
-    if (shown) return backRow('All lifts') + renderLift(shown) + removedRow('lifts', shown);
+    const mach = onMachines();
+    const shown = findLift(ui.detail[mach ? 'machines' : 'lifts']);
+    if (shown && !!shown.machine === mach) return backRow(mach ? 'All machines' : 'All lifts') + renderLift(shown) + removedRow('lifts', shown);
     const editing = !!ui.liftEditing;
-    const sessions = state.lifts.reduce((n, l) => n + l.sessions.length, 0);
+    const list = pageLifts();
+    const sessions = list.reduce((n, l) => n + l.sessions.length, 0);
+    const one = mach ? 'machine' : 'lift';
     return `
       <div class="section-head">
         <div>
-          <h1 class="page-title">Lift log</h1>
-          <p class="page-sub">${state.lifts.length} lifts · ${sessions} session${sessions === 1 ? '' : 's'} logged</p>
+          <h1 class="page-title">${mach ? 'Machines' : 'Lift log'}</h1>
+          <p class="page-sub">${list.length} ${one}${list.length === 1 ? '' : 's'} · ${sessions} session${sessions === 1 ? '' : 's'} logged</p>
         </div>
         <div class="head-actions">
           <button class="btn sm ${editing ? 'primary' : ''}" data-act="lift-edit-mode">${editing ? 'Done' : I.pencil + ' Edit list'}</button>
-          ${editing ? '' : `<button class="btn sm" data-act="add-lift">${I.plus} Lift</button>`}
+          ${editing ? '' : `<button class="btn sm" data-act="add-lift">${I.plus} ${mach ? 'Machine' : 'Lift'}</button>`}
         </div>
       </div>
-      ${editing ? renderLiftEditList() : (capsuleGrid(state.lifts, liftCapsule) || '<div class="card empty">No lifts yet. Add one to start.</div>')}
-      <p class="footnote">Lift percentages show progress to your target in the Ratios tab · estimated 1RM uses the Epley formula (most reliable at 10 reps or fewer) · weights shown in ${unitLabel()}, stored in kg</p>`;
+      ${editing ? renderLiftEditList() : (capsuleGrid(list, liftCapsule) || `<div class="card empty">${mach ? 'No machines yet. Tap “+ Machine” and add the ones your gym has.' : 'No lifts yet. Add one to start.'}</div>`)}
+      <p class="footnote">${mach ? `Weights on different brands of machine don’t compare, so machines have no strength targets · estimated 1RM uses the Epley formula · weights shown in ${unitLabel()}, stored in kg` : `Lift percentages show progress to your target in the Ratios tab · estimated 1RM uses the Epley formula (most reliable at 10 reps or fewer) · weights shown in ${unitLabel()}, stored in kg`}</p>`;
   }
 
   function renderLiftEditList() {
-    const n = state.lifts.length;
-    return `<div class="card"><ul class="stages lift-edit">${state.lifts.map((l, i) => `<li class="stage editing">
+    const list = pageLifts(); const n = list.length; const one = onMachines() ? 'machine' : 'lift';
+    return `<div class="card"><ul class="stages lift-edit">${list.map((l, i) => `<li class="stage editing">
         <button class="stage-tap" data-act="edit-lift" data-lift="${l.id}">
           <span class="stage-text"><div class="stage-name">${esc(l.name)}</div>
           <div class="stage-crit">${l.sessions.length} session${l.sessions.length === 1 ? '' : 's'} · tap to rename</div></span>
@@ -992,8 +996,8 @@
           <button class="mini" data-act="lift-up" data-lift="${l.id}" aria-label="Move ${esc(l.name)} up" ${i === 0 ? 'disabled' : ''}>${I.up}</button>
           <button class="mini" data-act="lift-down" data-lift="${l.id}" aria-label="Move ${esc(l.name)} down" ${i === n - 1 ? 'disabled' : ''}>${I.down}</button>
           <button class="mini danger" data-act="lift-delete" data-lift="${l.id}" aria-label="Delete ${esc(l.name)}">${I.trash}</button>
-        </div></li>`).join('') || '<li class="group-label" style="padding-left:16px">No lifts.</li>'}</ul>
-      <div class="add-row"><button class="btn block" data-act="add-lift">${I.plus} Add lift</button></div></div>`;
+        </div></li>`).join('') || `<li class="group-label" style="padding-left:16px">No ${one}s.</li>`}</ul>
+      <div class="add-row"><button class="btn block" data-act="add-lift">${I.plus} Add ${one}</button></div></div>`;
   }
 
   function renderLift(l) {
@@ -1022,7 +1026,7 @@
     const ranked = rankedSessions(l);
     const tools = `<div class="card-toolbar lift-toolbar">
         <button class="btn sm primary" data-act="log-lift" data-lift="${l.id}">${I.plus} Log session</button>
-        <button class="btn sm ghost push" data-act="edit-lift" data-lift="${l.id}">Lift settings</button>
+        <button class="btn sm ghost push" data-act="edit-lift" data-lift="${l.id}">${l.machine ? 'Machine' : 'Lift'} settings</button>
       </div>`;
     const tab = ui.tab[l.id] === 'guide' ? 'guide' : 'log';
     const tabs = `<div class="tabs lift-tabs" role="group" aria-label="Lift page section">${[['log', 'Log'], ['guide', 'How to']].map(([k, t]) => `<button class="tab ${tab === k ? 'on' : ''}" aria-pressed="${tab === k}" data-act="lift-tab" data-lift="${l.id}" data-tab="${k}">${t}</button>`).join('')}</div>`;
@@ -1159,10 +1163,15 @@
   const liftByName = (n) => state.lifts.find((l) => norm(l.name) === norm(n))
     || state.lifts.find((l) => OLD_LIFT_NAMES[l.key] && norm(OLD_LIFT_NAMES[l.key]) === norm(n));
   const findLift = (id) => state.lifts.find((l) => l.id === id);
+  const onMachines = () => state.settings.view === 'machines';
+  const pageLifts = () => state.lifts.filter((l) => !!l.machine === onMachines());
+  // Which tab an item lives under: machines are stored with the lifts.
+  const viewOf = (kind, id) => (kind === 'lifts' && (findLift(id) || {}).machine ? 'machines' : kind);
 
   function moveLift(id, dir) {
-    const i = state.lifts.findIndex((l) => l.id === id); const j = i + dir;
-    if (i < 0 || j < 0 || j >= state.lifts.length) return;
+    const list = pageLifts(); const at = list.findIndex((l) => l.id === id); const other = list[at + dir];
+    if (at < 0 || !other) return;
+    const i = state.lifts.indexOf(list[at]); const j = state.lifts.indexOf(other);
     [state.lifts[i], state.lifts[j]] = [state.lifts[j], state.lifts[i]];
     save(); render();
   }
@@ -1178,18 +1187,19 @@
       confirmLabel: 'Delete lift', danger: true, onConfirm: doIt });
   }
 
-  function liftSheet(id, newName = '') {
+  function liftSheet(id, newName = '', asMachine = false) {
     const isNew = !id;
     const l = isNew ? null : findLift(id);
     if (!isNew && !l) return;
     openSheet(`
-      <h2 id="sheetTitle">${isNew ? 'Add lift' : 'Lift settings'}</h2>
-      <p class="muted">${isNew ? 'Any barbell, dumbbell or machine lift you want to track.' : esc(l.name)}</p>
-      <label class="field"><span>Name</span><input id="l-name" value="${esc(l ? l.name : newName)}" placeholder="e.g. Front squat" autocomplete="off"></label>
+      <h2 id="sheetTitle">${isNew ? (asMachine ? 'Add machine' : 'Add lift') : l.machine ? 'Machine settings' : 'Lift settings'}</h2>
+      <p class="muted">${isNew ? asMachine ? 'Any gym machine you want to track.' : 'Any barbell or dumbbell lift you want to track.' : esc(l.name)}</p>
+      <label class="field"><span>Name</span><input id="l-name" value="${esc(l ? l.name : newName)}" placeholder="${asMachine ? 'e.g. Leg press' : 'e.g. Front squat'}" autocomplete="off"></label>
       <label class="field"><span>Notes (optional)</span><textarea id="l-notes" placeholder="e.g. Belt from 80% · high-bar · hook grip">${esc(l ? l.notes : '')}</textarea></label>
       <label class="check-row"><input id="l-hand" type="checkbox" ${l && l.perHand ? 'checked' : ''}><span>Log weight per hand (dumbbells)</span></label>
-      <div class="sheet-actions"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="save">${isNew ? 'Add lift' : 'Save'}</button></div>
-      ${isNew ? '' : `<div class="divider"></div><button class="btn danger block" data-x="delete">${I.trash} Delete lift</button>`}
+      <label class="check-row"><input id="l-machine" type="checkbox" ${(l ? l.machine : asMachine) ? 'checked' : ''}><span>This is a machine (shows under Machines)</span></label>
+      <div class="sheet-actions"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="save">${isNew ? (asMachine ? 'Add machine' : 'Add lift') : 'Save'}</button></div>
+      ${isNew ? '' : `<div class="divider"></div><button class="btn danger block" data-x="delete">${I.trash} Delete ${l.machine ? 'machine' : 'lift'}</button>`}
     `, (root) => {
       root.querySelector('[data-x=cancel]').onclick = closeSheet;
       root.querySelector('[data-x=save]').onclick = () => {
@@ -1197,10 +1207,13 @@
         if (!name) { root.querySelector('#l-name').focus(); return; }
         if (nameTaken('lifts', root.querySelector('#l-name'), l)) return;
         const notes = root.querySelector('#l-notes').value.trim(); const perHand = root.querySelector('#l-hand').checked;
+        const machine = root.querySelector('#l-machine').checked; const tab = machine ? 'machines' : 'lifts';
         if (isNew) {
-          const nl = blankLift({ name, notes, perHand }); state.lifts.push(nl); ui.detail.lifts = nl.id; ui.liftEditing = false;
+          const nl = blankLift({ name, notes, perHand, machine }); state.lifts.push(nl); ui.detail[tab] = nl.id; state.settings.view = tab; ui.liftEditing = false;
           save(); closeSheet(); render(); toast(`Added ${esc(name)}`);
-        } else { l.name = name; l.notes = notes; l.perHand = perHand; save(); closeSheet(); render(); toast('Lift updated'); }
+        } else {
+          if (!!l.machine !== machine && ui.detail[state.settings.view] === l.id) { ui.detail[state.settings.view] = null; ui.detail[tab] = l.id; state.settings.view = tab; }
+          if (machine) l.machine = true; else delete l.machine; l.name = name; l.notes = notes; l.perHand = perHand; save(); closeSheet(); render(); toast('Lift updated'); }
       };
       if (!isNew) root.querySelector('[data-x=delete]').onclick = () => { closeSheet(); deleteLift(l.id); };
       setTimeout(() => root.querySelector('#l-name')?.focus(), 50);
@@ -1352,7 +1365,7 @@
     const opts = [];
     const tl = totalLifts();
     if (tl.length === TOTAL_KEYS.length) opts.push({ id: 'total', label: `Total: ${tl.map((l) => l.name).join(' + ')}`, lifts: tl });
-    state.lifts.forEach((l) => opts.push({ id: l.id, label: l.name + (l.perHand ? ' (per hand)' : ''), lifts: [l] }));
+    state.lifts.filter((l) => !l.machine).forEach((l) => opts.push({ id: l.id, label: l.name + (l.perHand ? ' (per hand)' : ''), lifts: [l] }));
     return opts;
   }
   function strengthChoice() {
@@ -1662,9 +1675,9 @@
     }
     const seg = `<div class="seg" role="group" aria-label="Lift value used">${RATIO_BASES.map(([k, l]) =>
       `<button type="button" data-act="ratio-basis" data-basis="${k}" class="${basis === k ? 'on' : ''}" aria-pressed="${basis === k}">${l}</button>`).join('')}</div>`;
-    const rows = state.lifts.map((l) => renderRatioRow(l, bw.avg)).join('');
-    const met = state.lifts.filter((l) => { const s = liftStrength(l); return l.ratioTarget && s && s.kg / bw.avg >= l.ratioTarget - 1e-9; }).length;
-    const withT = state.lifts.filter((l) => l.ratioTarget).length;
+    const rows = state.lifts.filter((l) => !l.machine).map((l) => renderRatioRow(l, bw.avg)).join('');
+    const met = state.lifts.filter((l) => !l.machine).filter((l) => { const s = liftStrength(l); return l.ratioTarget && s && s.kg / bw.avg >= l.ratioTarget - 1e-9; }).length;
+    const withT = state.lifts.filter((l) => !l.machine && l.ratioTarget).length;
     return `${head}
       <div class="range-row ratio-bar"><span class="muted-inline">${withT ? `${met} of ${withT} targets met` : 'No targets set'}</span>${seg}</div>
       <section class="card" aria-label="Strength ratios"><ul class="ratio-list">${rows || '<li class="chart-empty" style="padding:16px">No lifts. Add lifts in the Lifts tab.</li>'}</ul></section>
@@ -1737,7 +1750,7 @@
     const bw = currentBodyweight();
     const r2 = (n) => Math.round(n * 100) / 100;
     const rows = [RATIO_HEADERS.join(',')];
-    state.lifts.forEach((l) => {
+    state.lifts.filter((l) => !l.machine).forEach((l) => {
       const s = liftStrength(l);
       rows.push([l.name, l.ratioTarget ?? '', ratioBasis() === 'e1' ? 'est_1rm' : 'best_single', s ? r2(s.kg) : '', bw ? r2(bw.avg) : '', s && bw ? r2(s.kg / bw.avg) : ''].map(csvCell).join(','));
     });
@@ -2024,8 +2037,8 @@
   // Open a skill, lift or workout from the dashboard; its back button returns there.
   function goFromHome(kind, id, tab, key) {
     ui.homeY = window.scrollY; ui.homeKey = key; ui.fromHome = true;
-    ui.detail[kind] = id; if (kind === 'skills') { ui.tab[id] = tab || 'stages'; ui.editing[id] = false; }
-    state.settings.view = kind; save(); render(); window.scrollTo(0, 0); $('.back-btn').focus({ preventScroll: true });
+    const to = viewOf(kind, id); ui.detail[to] = id; if (kind === 'skills') { ui.tab[id] = tab || 'stages'; ui.editing[id] = false; }
+    state.settings.view = to; save(); render(); window.scrollTo(0, 0); $('.back-btn').focus({ preventScroll: true });
   }
 
   // Percentages of a one-rep max, and the plates for each side of the bar.
@@ -2048,7 +2061,7 @@
   function calculatorSheet() {
     const u = unit(); const num = (v) => String(Math.round(v * 100) / 100);
     const shown = (kg) => Math.round(kgToDisplay(kg) * 10) / 10;
-    const lifts = state.lifts.filter((l) => !l.perHand)
+    const lifts = state.lifts.filter((l) => !l.perHand && !l.machine)
       .map((l) => ({ l, max: Math.max(0, ...rankedSessions(l).map((s) => s.e1)) }))
       .sort((a, b) => shortName(a.l).localeCompare(shortName(b.l)));
     const start = lifts.find((x) => x.l.id === state.settings.calcLift) || (state.settings.calcLift === '' ? null : lifts.find((x) => x.max));
@@ -2192,6 +2205,7 @@
   const VIEWS = [
     ['home', 'Home', ''],
     ['skills', 'Skills', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M12 8l-5 4M12 8l5 4M12 14l-4 3M12 14l4 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'],
+    ['machines', 'Machines', ''],
     ['lifts', 'Lifts', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'],
     ['body', 'Body', ''],
     ['ratios', 'Ratios', ''],
@@ -2199,7 +2213,7 @@
   ];
   // Home always stays first; the other buttons follow the order chosen in Settings.
   function tabOrder(saved) {
-    const keys = ['skills', 'lifts', 'body', 'ratios', 'wods'];
+    const keys = ['skills', 'lifts', 'machines', 'body', 'ratios', 'wods'];
     const picked = (Array.isArray(saved) ? saved : []).filter((k, i, a) => keys.includes(k) && a.indexOf(k) === i);
     return picked.concat(keys.filter((k) => !picked.includes(k)));
   }
@@ -2229,14 +2243,15 @@
     return home.concat(tabOrder(state.settings.tabOrder).map((k) => VIEWS.find((x) => x[0] === k)));
   }
   function tabOrderRows() {
-    const list = orderedViews().slice(1);
+    const list = orderedViews().slice(1); // Home is the house button in the top bar
     return list.map(([k, label], i) => `<li><span>${label}</span>
       <button type="button" class="icon-btn" data-move="${k}" data-dir="-1" aria-label="Move ${label} left" ${i === 0 ? 'disabled' : ''}>↑</button>
       <button type="button" class="icon-btn" data-move="${k}" data-dir="1" aria-label="Move ${label} right" ${i === list.length - 1 ? 'disabled' : ''}>↓</button></li>`).join('');
   }
   function renderNav() {
     const v = state.settings.view;
-    $('#nav').innerHTML = orderedViews().map(([k, label, icon]) =>
+    const hb = $('#homeBtn'); hb.classList.toggle('on', v === 'home'); hb.setAttribute('aria-current', v === 'home' ? 'page' : 'false');
+    $('#nav').innerHTML = orderedViews().slice(1).map(([k, label, icon]) =>
       `<button type="button" data-act="nav" data-view="${k}" class="${v === k ? 'on' : ''}" aria-current="${v === k ? 'page' : 'false'}">${label}</button>`).join('');
     const nav = $('#nav'); const on = nav.querySelector('.on');
     if (on) { const l = on.offsetLeft - nav.offsetLeft; if (l < nav.scrollLeft || l + on.offsetWidth > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = l - 8; }
@@ -2309,7 +2324,7 @@
   }
 
   /* ---------- Movement library ---------- */
-  const LIBRARY = window.NEXTREP_LIBRARY || { SKILLS: [], LIFTS: [], WODS: [] };
+  const LIBRARY = window.NEXTREP_LIBRARY || { SKILLS: [], LIFTS: [], MACHINES: [], WODS: [] };
   const LIB_KINDS = { skills: ['Skills', 'skill'], lifts: ['Lifts', 'lift'], wods: ['WODs', 'workout'] };
   // Compares names loosely: case, hyphens, spaces and plurals don't matter ("Pull ups" = "Pull-up").
   const canon = (n) => String(n || '').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
@@ -2339,6 +2354,7 @@
       make: () => blankSkill({ key, name, description, movements: movements.slice(), stages: stages.map(([g, n, c]) => Object.assign(S(g, n, c), { howTo })) }) }));
     LIFT_SEEDS.forEach(([key, name]) => out.lifts.push({ key, name, group: BUILT_IN_GROUPS.lifts[key] || 'Olympic lifts and complexes', also: BUILT_IN_ALSO[key] || [], info: () => (PER_HAND_KEYS.includes(key) ? 'Weight logged per hand' : ''), make: () => seedLift(key) }));
     L.LIFTS.forEach(([key, name, group, also, note, perHand]) => out.lifts.push({ key, name, group, also, info: () => note + (perHand ? ' · weight logged per hand' : ''), make: () => blankLift({ key, name, perHand: !!perHand }) }));
+    L.MACHINES.forEach(([key, name, group, note]) => out.lifts.push({ key, name, group, also: [], machine: true, info: () => note, make: () => blankLift({ key, name, machine: true }) }));
     const wodInfo = (w) => w.workout.replace(/:\n/g, ': ').replace(/\n/g, ' · ') + (w.rxKg.length ? ` · Rx ${rxText(w).replace(/&amp;/g, '&')}` : '');
     WOD_ORDER.forEach((key) => { const w = WOD_SEEDS[key](); out.wods.push({ key, name: w.name, group: BUILT_IN_GROUPS.wods[key], also: [], info: () => wodInfo(w), make: () => WOD_SEEDS[key]() }); });
     L.WODS.forEach(([key, name, group, also, type, workout, rx, rxUnit, rxLabel, roundReps]) => {
@@ -2353,6 +2369,7 @@
     lifts: ['Squats', 'Deadlifts and hinges', 'Presses', 'Rows', 'Curls', 'Olympic lifts and complexes', 'Dumbbell and kettlebell'],
     wods: ['Girls', 'Heroes', 'Other benchmarks', 'Running and rowing'],
   };
+  const MACHINE_GROUPS = ['Leg machines', 'Chest machines', 'Back machines', 'Shoulder machines', 'Arm machines', 'Core machines', 'Smith machine'];
   // The user's own version of a library item, even if it was renamed or first added by hand.
   const libOwned = (it) => state[it.kind].find((x) => x.key === it.key) || [it.name, ...it.also].map((n) => sameNamed(it.kind, n)).find(Boolean);
   /* ---------- Remove from the list, keeping history ---------- */
@@ -2381,10 +2398,12 @@
     const words = canon(q).split(' ').filter(Boolean); if (!words.length) return libItems[kind];
     return libItems[kind].filter((it) => { const hay = canon([it.name, ...it.also, it.group, kind === 'wods' ? it.info() : ''].join(' ')); return words.every((w) => ` ${hay}`.includes(` ${w}`)); });
   }
-  function librarySheet(startKind) {
+  // On the Machines tab the library lists only machines.
+  function librarySheet(startKind, mach = false) {
     let kind = startKind;
-    openSheet(`<div class="lib"><div class="lib-top"><div class="lib-head"><h2 id="sheetTitle">Add from the library</h2><button type="button" class="btn sm ghost" data-x="close">Done</button></div>
-      <div class="seg lib-tabs" role="group" aria-label="Library section">${Object.entries(LIB_KINDS).map(([k, [l]]) => `<button type="button" data-kind="${k}">${l}<span class="lib-n"></span></button>`).join('')}</div>
+    const hitsFor = (k, q) => libSearch(k, q).filter((x) => !!x.machine === mach);
+    openSheet(`<div class="lib"><div class="lib-top"><div class="lib-head"><h2 id="sheetTitle">${mach ? 'Add a machine' : 'Add from the library'}</h2><button type="button" class="btn sm ghost" data-x="close">Done</button></div>
+      <div class="seg lib-tabs" role="group" aria-label="Library section" ${mach ? 'hidden' : ''}>${Object.entries(LIB_KINDS).map(([k, [l]]) => `<button type="button" data-kind="${k}">${l}<span class="lib-n"></span></button>`).join('')}</div>
       <label class="field lib-search"><span class="sr">Search the library</span><input id="lib-q" type="search" placeholder="Search by name or type" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label></div>
       <div id="lib-list"></div><div id="lib-page" hidden></div></div>`, (body) => {
       const root = body.querySelector('.lib'); const q = root.querySelector('#lib-q'); const list = root.querySelector('#lib-list'); const sheet = root.closest('.sheet');
@@ -2398,18 +2417,18 @@
       const removedHTML = (k, text) => {
         const words = canon(text).split(' ').filter(Boolean);
         const also = (x) => (libItems[k].find((i) => i.key === x.key) || {}).also || [];
-        const list2 = state.removed[k].filter((x) => words.every((w) => ` ${canon([x.name, ...also(x)].join(' '))}`.includes(` ${w}`)));
+        const list2 = state.removed[k].filter((x) => !!x.machine === mach && words.every((w) => ` ${canon([x.name, ...also(x)].join(' '))}`.includes(` ${w}`)));
         return list2.length ? `<h3 class="sheet-sub lib-g">Removed from your list</h3><ul class="lib-list">${list2.map((x) => `<li class="lib-row"><span class="lib-info"><img src="${figOf(x)}" alt="" width="40" height="40" loading="lazy"><span class="lib-main"><b>${esc(shortName(x))}</b><span>History saved</span></span></span>
           <button type="button" class="btn sm" data-restore="${x.id}" aria-label="Add ${esc(shortName(x))} back">${I.plus} Add back</button></li>`).join('')}</ul>` : '';
       };
       const draw = () => {
         const text = q.value.trim();
-        root.querySelectorAll('.lib-tabs button').forEach((b) => { const on = b.dataset.kind === kind; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.querySelector('.lib-n').textContent = text ? ` ${libSearch(b.dataset.kind, text).length}` : ''; });
-        const hits = libSearch(kind, text); const [, one] = LIB_KINDS[kind];
+        root.querySelectorAll('.lib-tabs button').forEach((b) => { const on = b.dataset.kind === kind; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.querySelector('.lib-n').textContent = text ? ` ${hitsFor(b.dataset.kind, text).length}` : ''; });
+        const hits = hitsFor(kind, text); const one = mach ? 'machine' : LIB_KINDS[kind][1];
         const taken = text && sameNamed(kind, text);
         list.innerHTML = `<button type="button" class="btn block lib-own" data-x="own">${I.plus} ${text && !taken ? `Create “${esc(text)}” yourself` : `Create your own ${one}`}</button>
           ${removedHTML(kind, text)}
-          ${hits.length ? LIB_GROUPS[kind].map((g) => { const rows = hits.filter((x) => x.group === g && (libOwned(x) || !removedMatch(kind, x.key, [x.name, ...x.also]))).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })); return rows.length ? `<h3 class="sheet-sub lib-g">${g}</h3><ul class="lib-list">${rows.map(row).join('')}</ul>` : ''; }).join('')
+          ${hits.length ? (mach ? MACHINE_GROUPS : LIB_GROUPS[kind]).map((g) => { const rows = hits.filter((x) => x.group === g && (libOwned(x) || !removedMatch(kind, x.key, [x.name, ...x.also]))).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })); return rows.length ? `<h3 class="sheet-sub lib-g">${g}</h3><ul class="lib-list">${rows.map(row).join('')}</ul>` : ''; }).join('')
             : `<p class="muted lib-none" role="status">No ${one}s match “${esc(text)}”.</p>`}`;
       };
       // Description page for one skill or lift, shown in place of the list.
@@ -2438,14 +2457,14 @@
       };
       const openPage = (it) => { opened = it; listY = sheet.scrollTop; drawPage(); top.hidden = true; list.hidden = true; page.hidden = false; sheet.scrollTop = 0; page.querySelector('h2').focus({ preventScroll: true }); };
       const closePage = () => { const key = opened.key; opened = null; page.hidden = true; page.innerHTML = ''; top.hidden = false; list.hidden = false; draw(); sheet.scrollTop = listY; const r = list.querySelector(`[data-info="${key}"]`); if (r) r.focus({ preventScroll: true }); };
-      const show = (k, id) => { ui.fromHome = false; ui.liftEditing = false; ui.detail[k] = id; state.settings.view = k; save(); closeSheet(); render(); window.scrollTo(0, 0); };
+      const show = (k, id) => { const tab = viewOf(k, id); ui.fromHome = false; ui.liftEditing = false; ui.detail[tab] = id; state.settings.view = tab; save(); closeSheet(); render(); window.scrollTo(0, 0); };
       root.onclick = (e) => {
         const b = e.target.closest('button'); if (!b) return;
         if (b.dataset.x === 'close') { closeSheet(); return; }
         if (b.dataset.x === 'back') { closePage(); return; }
         if (b.dataset.info) { openPage(libItems[kind].find((x) => x.key === b.dataset.info)); return; }
         if (b.dataset.kind) { kind = b.dataset.kind; draw(); sheet.scrollTop = 0; return; }
-        if (b.dataset.x === 'own') { const t = q.value.trim(); const name = t && !sameNamed(kind, t) ? t : ''; ({ skills: skillSheet, lifts: liftSheet, wods: wodSheet })[kind](null, name); return; }
+        if (b.dataset.x === 'own') { const t = q.value.trim(); const name = t && !sameNamed(kind, t) ? t : ''; if (kind === 'lifts') liftSheet(null, name, mach); else (kind === 'skills' ? skillSheet : wodSheet)(null, name); return; }
         if (b.dataset.open) { show(kind, b.dataset.open); return; }
         if (b.dataset.restore) {
           const k = kind; const x = state.removed[k].find((y) => y.id === b.dataset.restore); if (!x) return;
@@ -2957,9 +2976,9 @@
     return (state.settings.favs || []).map((id) => {
       const kind = id.split(':')[0]; if (!KIND_LABEL[kind]) return null;
       const x = state[kind].find((y) => favId(kind, y) === id);
-      if (x) return { id, kind, x, name: shortName(x), fig: figOf(x), names: [x.name, ...((libItems[kind].find((i) => i.key === x.key) || {}).also || [])] };
+      if (x) return { id, kind, x, machine: !!x.machine, name: shortName(x), fig: figOf(x), names: [x.name, ...((libItems[kind].find((i) => i.key === x.key) || {}).also || [])] };
       const i = libItems[kind].find((y) => favId(kind, y) === id);
-      return i ? { id, kind, lib: i, name: i.name, fig: figOf(i), names: [i.name, ...(i.also || [])] } : null;
+      return i ? { id, kind, lib: i, machine: !!i.machine, name: i.name, fig: figOf(i), names: [i.name, ...(i.also || [])] } : null;
     }).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
   }
   function addToPlan(kind, ref, key) {
@@ -2999,14 +3018,14 @@
         // Favourites first, then your own items, then anything else from the built-in library.
         const also = (kind, x) => [x.name, ...((libItems[kind].find((i) => i.key === x.key) || {}).also || [])];
         const ownRow = (kind, x, sub) => row(shortName(x), figOf(x), sub, `data-kind="${kind}" data-ref="${x.id}"`, chosen.has(x.id), favId(kind, x));
-        const libRow = (kind, i) => row(i.name, figOf(i), label[kind], `data-kind="${kind}" data-key="${i.key}"`, false, favId(kind, i));
+        const libRow = (kind, i) => row(i.name, figOf(i), i.machine ? 'Machines' : label[kind], `data-kind="${kind}" data-key="${i.key}"`, false, favId(kind, i));
         const starred = favList().filter((f) => match(f.names))
-          .map((f) => (f.x ? ownRow(f.kind, f.x, label[f.kind]) : libRow(f.kind, f.lib)));
+          .map((f) => (f.x ? ownRow(f.kind, f.x, f.machine ? 'Machines' : label[f.kind]) : libRow(f.kind, f.lib)));
         const top = group('★ Favourites', starred);
-        const mine = Object.keys(label).map((kind) => group(label[kind], state[kind]
-          .filter((x) => !favs.has(favId(kind, x)) && match(also(kind, x)))
+        const mine = [['lifts', 'Lifts'], ['machines', 'Machines'], ['skills', 'Skills'], ['wods', 'Workouts']].map(([g, title]) => { const kind = g === 'machines' ? 'lifts' : g; return group(title, state[kind]
+          .filter((x) => !!x.machine === (g === 'machines') && !favs.has(favId(kind, x)) && match(also(kind, x)))
           .sort((a, b) => (b[PLAN_LOG[kind]].length > 0) - (a[PLAN_LOG[kind]].length > 0) || shortName(a).localeCompare(shortName(b)))
-          .map((x) => ownRow(kind, x, x[PLAN_LOG[kind]].length ? 'Has history' : 'Not logged yet')))).join('');
+          .map((x) => ownRow(kind, x, x[PLAN_LOG[kind]].length ? 'Has history' : 'Not logged yet'))); }).join('');
         const lib = words.length ? group('From the library', Object.keys(label).flatMap((kind) => libSearch(kind, q.value)
           .filter((i) => !libOwned(i) && !favs.has(favId(kind, i))).map((i) => libRow(kind, i)))) : '';
         const hint = !favs.size && !words.length ? '<p class="hint-line">Tap a star to keep a movement at the top.</p>' : '';
@@ -3643,7 +3662,7 @@
       <div class="swatches" role="group" aria-label="Highlight colour">${ACCENTS.map(([k, l, c]) => `<button type="button" class="swatch ${k === accent()[0] ? 'on' : ''}" data-accent-pick="${k}" aria-pressed="${k === accent()[0]}"><i style="background:${c}"></i>${l}</button>`).join('')}</div>
       <div class="divider"></div>
       <h3 class="sheet-sub">Button order</h3>
-      <p class="muted">Home stays first. The top of this list is the button next to it.</p>
+      <p class="muted">The top of this list is the left-most button. Home is the house button beside kg/lbs.</p>
       <ol class="tab-order">${tabOrderRows()}</ol>
       <button type="button" class="btn sm ghost block" data-x="taborder">Reset to original order</button>
       <div class="divider"></div>
@@ -3779,7 +3798,7 @@
         ui.fromHome = false;
         if (state.settings.view !== b.dataset.view || ui.detail[b.dataset.view]) { ui.detail[b.dataset.view] = null; state.settings.view = b.dataset.view; save(); render(); window.scrollTo(0, 0); }
         break;
-      case 'detail': ui.fromHome = false; ui.detail[b.dataset.kind] = b.dataset.id; ui.gridY = window.scrollY; render(); window.scrollTo(0, 0); $('.back-btn').focus({ preventScroll: true }); break;
+      case 'detail': ui.fromHome = false; ui.detail[viewOf(b.dataset.kind, b.dataset.id)] = b.dataset.id; ui.gridY = window.scrollY; render(); window.scrollTo(0, 0); $('.back-btn').focus({ preventScroll: true }); break;
       // From the dashboard: open a skill, lift or workout; its back button returns here.
       case 'go': goFromHome(b.dataset.kind, b.dataset.id, b.dataset.tab, b.dataset.k); break;
       case 'week-today':
@@ -3857,7 +3876,7 @@
       case 'bm-aux': ui.bmAux = b.dataset.aux; render(); break;
       case 'bm-all': ui.bmAll = true; render(); break;
       case 'lift-edit-mode': ui.liftEditing = !ui.liftEditing; render(); break;
-      case 'add-lift': librarySheet('lifts'); break;
+      case 'add-lift': librarySheet('lifts', onMachines()); break;
       case 'edit-lift': liftSheet(lift); break;
       case 'lift-tab': { ui.tab[lift] = b.dataset.tab; render(); const t = document.querySelector(`[data-act=lift-tab][data-tab=${b.dataset.tab}]`); if (t) t.focus({ preventScroll: true }); break; }
       case 'edit-guide': guideSheet(lift); break;

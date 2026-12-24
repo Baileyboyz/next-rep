@@ -877,3 +877,18 @@ button.wk-day:disabled { opacity: .3; cursor: default; }
 .fav-remove { position: absolute; top: 0; right: 0; width: 34px; height: 34px; border: 0; background: none; color: var(--accent); font-size: 17px; cursor: pointer; }
 .plan-empty { margin-bottom: 12px; }
 .fav-card .hint-line { margin: 12px 0 0; }
+
+/* Home button in the top bar */
+#homeBtn.on { border-color: var(--accent); color: var(--accent); }
+.lib-tabs[hidden] { display: none; }
+@media (max-width: 374px) { .topbar .top-actions { gap: 6px; } .topbar { padding-left: 8px; padding-right: 8px; } .topnav button { padding: 0 5px; font-size: 13px; } }
+
+/* Narrowest phones: keep the logo, Home, unit and Settings on one row */
+@media (max-width: 359px) {
+  .topbar .brand { font-size: 13px; gap: 4px; }
+  .topbar .brand-mark { width: 22px; height: 20px; }
+  .topbar .brand-word { height: 13px; width: auto; }
+  .topbar .top-actions { gap: 4px; }
+  .topbar #homeBtn, .topbar #dataBtn { width: 36px; min-width: 36px; }
+  .topbar .unit-toggle button { padding-left: 8px; padding-right: 8px; min-width: 0; }
+}

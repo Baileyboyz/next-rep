@@ -2,6 +2,13 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-24 — Step 2q: Machines tab and Home button (approved, published)
+- New "Machines" tab. It starts empty; "+ Machine" offers 28 common strength machines or lets you create your own. Logging, PRs, charts, how-to and muscle map, Plan Today, Favourites and the calendar work as for lifts. No strength targets (not in Ratios, strength trend or calculator).
+- An existing lift can be moved to Machines from its settings.
+- Assisted pull-up left out: on that machine more weight means easier, so records would be backwards.
+- Home is now a house button beside kg/lbs, making room for the new tab.
+- Sample athlete figures for Leg press, Lat pulldown, Chest press and Leg extension; other machines use the general figure for now.
+
 ## 2026-12-24 — Step 2p: Favourites in Plan Today (approved, published)
 - In "Add to today", every lift, skill, workout and library search result has a star. Starred movements appear in a "Favourites" group at the top. Tap the star again to remove it; history and lists are not affected. Saved with your data and included in JSON backups.
 - Plan Today now has its own collapsible "Favourites" section: tap a movement to add it to today, or tap its star to remove it (with Undo).

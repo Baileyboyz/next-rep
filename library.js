@@ -266,6 +266,38 @@ Build it with: 50 unbroken double-unders first.`],
     ['tgu', 'Turkish get-up', 'Dumbbell and kettlebell', ['TGU'], 'Floor to standing with one weight overhead'],
   ];
 
+  // Gym machines: [key, name, group, short note]
+  const MACHINES = [
+    ['mlegpress', 'Leg press', 'Leg machines', 'Sled or plate-loaded leg press'],
+    ['mhack', 'Hack squat machine', 'Leg machines', 'Angled sled, pads on the shoulders'],
+    ['mlegext', 'Leg extension', 'Leg machines', 'Seated, straightening the knees'],
+    ['mlegcurl', 'Seated leg curl', 'Leg machines', 'Seated, bending the knees'],
+    ['mlyingcurl', 'Lying leg curl', 'Leg machines', 'Face down, bending the knees'],
+    ['mcalf', 'Calf raise machine', 'Leg machines', 'Standing or seated'],
+    ['mabduct', 'Hip abductor machine', 'Leg machines', 'Pushing the knees apart'],
+    ['madduct', 'Hip adductor machine', 'Leg machines', 'Squeezing the knees together'],
+    ['mkickback', 'Glute kickback machine', 'Leg machines', 'One leg at a time'],
+    ['mchest', 'Chest press machine', 'Chest machines', 'Seated press'],
+    ['mincline', 'Incline chest press machine', 'Chest machines', 'Seated press, angled up'],
+    ['mpecdeck', 'Pec deck', 'Chest machines', 'Chest fly machine'],
+    ['mcrossover', 'Cable crossover', 'Chest machines', 'Two cables; log one side'],
+    ['mpulldown', 'Lat pulldown', 'Back machines', 'Cable, bar to the upper chest'],
+    ['mrow', 'Seated cable row', 'Back machines', 'Cable row, feet braced'],
+    ['mmachinerow', 'Chest-supported row machine', 'Back machines', 'Row with a chest pad'],
+    ['mrevdeck', 'Reverse pec deck', 'Back machines', 'Rear-shoulder fly'],
+    ['mbackext', 'Back extension machine', 'Back machines', 'Seated, pushing back against a pad'],
+    ['mshoulder', 'Shoulder press machine', 'Shoulder machines', 'Seated overhead press'],
+    ['mlateral', 'Lateral raise machine', 'Shoulder machines', 'Raising the arms to the sides'],
+    ['mcurl', 'Biceps curl machine', 'Arm machines', 'Seated curl'],
+    ['mpreacher', 'Preacher curl machine', 'Arm machines', 'Curl over a slanted pad'],
+    ['mcablecurl', 'Cable curl', 'Arm machines', 'Standing at a low pulley'],
+    ['mpushdown', 'Triceps pushdown', 'Arm machines', 'Cable, pressing down'],
+    ['mabcrunch', 'Ab crunch machine', 'Core machines', 'Seated crunch'],
+    ['mcablecrunch', 'Cable crunch', 'Core machines', 'Kneeling, rope on a high pulley'],
+    ['msmithsq', 'Smith machine squat', 'Smith machine', 'Guided bar'],
+    ['msmithbench', 'Smith machine bench press', 'Smith machine', 'Guided bar'],
+  ];
+
   // [key, name, group, also, type, workout, [Rx loads], unit of those loads, what the load is for, reps per round]
   const WODS = [
     ['amanda', 'Amanda', 'Girls', [], 'time', '9-7-5 reps for time of:\nMuscle-ups\nSnatches', [135, 95], 'lb', 'Snatches'],
@@ -302,5 +334,5 @@ Build it with: 50 unbroken double-unders first.`],
     ['row2k', '2K row', 'Running and rowing', ['2 km row', '2000 m row'], 'time', 'For time:\n2,000-meter row'],
   ];
 
-  window.NEXTREP_LIBRARY = { SKILLS, LIFTS, WODS };
+  window.NEXTREP_LIBRARY = { SKILLS, LIFTS, MACHINES, WODS };
 })();
