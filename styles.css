@@ -838,3 +838,24 @@ button.wk-day:disabled { opacity: .3; cursor: default; }
 .calc-plates .btn { min-width: 48px; min-height: 40px; }
 .calc-plates .btn.on { border-color: var(--accent); }
 .calc-plates .btn.off { opacity: .4; text-decoration: line-through; }
+
+/* WOD timer and button order */
+.wk-head .wk-nav { display: flex; gap: 4px; }
+.wk-tools { margin-top: 12px; gap: 10px; }
+.wod-modes { display: flex; margin: 4px 0 14px; }
+.wod-modes button { flex: 1; min-height: 44px; padding: 0 4px; }
+.wod-fields { display: flex; flex-wrap: wrap; gap: 10px; }
+.wod-field { flex: 1 1 90px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; font-size: 13px; font-weight: 600; color: var(--text-2); }
+.wod-field input { width: 100%; min-height: 48px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); color: var(--text); font: 600 20px var(--mono); }
+.wod-go { min-height: 52px; font-size: 17px; }
+.timer.wod .timer-clock { font-size: clamp(80px, 30vw, 180px); }
+.timer > .btn.wod-round { min-height: 88px; font-size: 26px; }
+.timer > [data-t=unround] { flex: none; min-height: 40px; }
+.tool-order { list-style: none; margin: 0 0 8px; padding: 0; }
+.tool-order li { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; margin-bottom: 6px; border: 1px solid var(--border); border-radius: 12px; font-weight: 650; }
+.tool-ico { display: flex; }
+.tool-ico svg { width: 22px; height: 22px; }
+.tool-move { margin-left: auto; display: flex; gap: 6px; }
+.tool-move .icon-btn { width: 44px; height: 44px; font-size: 18px; }
+.tool-move .icon-btn:disabled { opacity: .3; }
+#wod-sum { margin: 10px 0 12px; }

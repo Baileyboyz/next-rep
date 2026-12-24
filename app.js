@@ -66,6 +66,8 @@
   /* ---------- Units: stored in kg, shown in kg or lb ---------- */
   const ACCENTS = [['lime', 'Lime', '#c8f04b'], ['pink', 'Neon pink', '#ff4fb8'], ['blue', 'Electric blue', '#4cc9ff'], ['orange', 'Orange', '#ff9a3c']];
   const DASH_SECTIONS = { prs: 'Recent PRs', milestones: 'Next milestones' };
+  // The buttons in the “This week” card. New features get added to this list.
+  const TOOLS = { calendar: ['Calendar', 'Month calendar', 'cal'], calculator: ['Calculator', 'Weight calculator', 'calc'], timer: ['Timer', 'WOD timer', 'timer'] };
   const accent = () => ACCENTS.find(([k]) => k === state.settings.accent) || ACCENTS[0];
   const unit = () => (state.settings.unit === 'lb' ? 'lb' : 'kg');
   const unitLabel = () => (unit() === 'lb' ? 'lbs' : 'kg');
@@ -550,6 +552,7 @@
     if (!['home', 'skills', 'lifts', 'body', 'ratios', 'wods', 'plan'].includes(out.settings.view)) out.settings.view = 'home';
     out.settings.tabOrder = tabOrder(out.settings.tabOrder);
     out.settings.dashOrder = dashOrder(out.settings.dashOrder);
+    out.settings.toolOrder = toolOrder(out.settings.toolOrder);
     delete out.settings.weightUnit;
 
     out.skills = (Array.isArray(src.skills) ? src.skills : []).map((sk) => {
@@ -691,6 +694,7 @@
     plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
     eye: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     eyeOff: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 4l16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    timer: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15zM12 9.5v4l2.5 1.5M9.5 2.5h5M12 2.5V6M18.5 7l1.5-1.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     calc: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 7h8M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     cal: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 10h16M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     chev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -2006,9 +2010,9 @@
     const pick = days.includes(ui.pick) ? ui.pick : '';
     const kindsOf = (d) => Object.keys(KINDS).filter((k) => (log.get(d) || []).some((e) => e.kind === k));
     return `<section class="card dash-card wk-card" aria-labelledby="wk-t">
-      <div class="dash-head"><div><h2 id="wk-t">${esc(title)}</h2><p>${trained.length ? `${trained.length} training day${trained.length === 1 ? '' : 's'}` : 'Nothing logged'}</p></div></div>
-      <div class="wk-tools"><button type="button" class="icon-btn wk-big" data-act="calendar" aria-label="Month calendar">${I.cal}</button><button type="button" class="icon-btn wk-big" data-act="calculator" aria-label="Weight calculator">${I.calc}</button>
+      <div class="dash-head wk-head"><div><h2 id="wk-t">${esc(title)}</h2><p>${trained.length ? `${trained.length} training day${trained.length === 1 ? '' : 's'}` : 'Nothing logged'}</p></div>
         <span class="wk-nav"><button type="button" class="btn sm wk-today" data-act="week-today" ${ui.week === 0 ? 'disabled' : ''}>Today</button><button type="button" class="icon-btn prev" data-act="week" data-dir="-1" aria-label="Previous week">${I.chev}</button><button type="button" class="icon-btn next" data-act="week" data-dir="1" aria-label="Next week" ${ui.week === 0 ? 'disabled' : ''}>${I.chev}</button></span></div>
+      <div class="wk-tools">${toolOrder(state.settings.toolOrder).map((k) => `<button type="button" class="icon-btn wk-big" data-act="${k}" aria-label="${TOOLS[k][1]}">${I[TOOLS[k][2]]}</button>`).join('')}</div>
       <div class="wk-strip">${days.map((d, i) => `<button type="button" class="wk-day ${d === today ? 'today' : ''} ${log.has(d) ? 'on' : ''} ${d === pick ? 'sel' : ''}" data-act="week-day" data-d="${d}" ${d > today ? 'disabled' : ''} aria-expanded="${d === pick}" aria-label="${esc(fmtDate(d))}${kindsOf(d).length ? `: ${kindsOf(d).map((k) => KINDS[k][0]).join(', ')}` : ''}"><span>${WEEKDAYS[i]}</span><b>${Number(d.slice(8))}</b><em>${kindsOf(d).map(dot).join('')}</em></button>`).join('')}</div>
       ${pick ? `<div class="wk-picked"><h3 class="sheet-sub">${pick === today ? 'Today' : `${WEEKDAYS[weekdayOf(pick)]} ${esc(fmtDate(pick))}`}</h3>
         ${log.has(pick) ? `<div class="wk-items">${log.get(pick).map(({ kind, x }) => `<button type="button" class="wk-chip" data-act="go" data-kind="${kind}" data-id="${x.id}" data-k="w-${pick}-${x.id}">${dot(kind)}${esc(shortName(x))}</button>`).join('')}</div>` : '<p class="muted">Nothing logged on this day.</p>'}</div>` : ''}
@@ -2202,6 +2206,16 @@
     const keys = Object.keys(DASH_SECTIONS);
     const picked = (Array.isArray(saved) ? saved : []).filter((k, i, a) => keys.includes(k) && a.indexOf(k) === i);
     return picked.concat(keys.filter((k) => !picked.includes(k)));
+  }
+  function toolOrder(saved) {
+    const keys = Object.keys(TOOLS);
+    const picked = (Array.isArray(saved) ? saved : []).filter((k, i, a) => keys.includes(k) && a.indexOf(k) === i);
+    return picked.concat(keys.filter((k) => !picked.includes(k)));
+  }
+  function toolOrderRows() {
+    const list = toolOrder(state.settings.toolOrder);
+    return list.map((k, i) => `<li><span class="tool-ico">${I[TOOLS[k][2]]}</span><span>${TOOLS[k][0]}</span>
+      <span class="tool-move"><button type="button" class="icon-btn" data-move="${k}" data-dir="-1" aria-label="Move ${TOOLS[k][0]} left" ${i === 0 ? 'disabled' : ''}>←</button><button type="button" class="icon-btn" data-move="${k}" data-dir="1" aria-label="Move ${TOOLS[k][0]} right" ${i === list.length - 1 ? 'disabled' : ''}>→</button></span></li>`).join('');
   }
   function dashOrderRows() {
     const list = dashOrder(state.settings.dashOrder);
@@ -2986,12 +3000,168 @@
     } else resultSheet(x.id, existing ? existing.id : null, { onSaved: link });
   }
 
+  /* ---------- WOD timer ---------- */
+  // For Time, AMRAP, EMOM and Tabata. Like the interval timer, times come from the clock.
+  const WOD_MODES = { forTime: 'For Time', amrap: 'AMRAP', emom: 'EMOM', tabata: 'Tabata' };
+  function wodSettings() {
+    const s = state.settings.wod || {};
+    const n = (v, d, min, max) => (v !== '' && v !== null && Number.isFinite(Number(v)) ? Math.min(max, Math.max(min, Math.round(Number(v)))) : d);
+    return {
+      mode: Object.prototype.hasOwnProperty.call(WOD_MODES, s.mode) ? s.mode : 'forTime',
+      cap: n(s.cap, 0, 0, 180), amrap: n(s.amrap, 12, 1, 180),
+      every: n(s.every, 60, 10, 900), rounds: n(s.rounds, 10, 1, 200),
+      work: n(s.work, 20, 5, 600), rest: n(s.rest, 10, 0, 600), sets: n(s.sets, 8, 1, 100),
+    };
+  }
+  const wodTotal = (c) => ({ forTime: c.cap * 60, amrap: c.amrap * 60, emom: c.every * c.rounds, tabata: c.sets * c.work + (c.sets - 1) * c.rest })[c.mode];
+
+  function wodTimerSheet() {
+    const field = (key, label, value) => `<label class="wod-field"><span>${label}</span><input type="number" inputmode="numeric" min="0" step="1" data-w="${key}" value="${value}"></label>`;
+    openSheet(`<div class="sheet-head"><h2 id="sheetTitle">WOD timer</h2><button type="button" class="icon-btn" data-x="close" aria-label="Close">✕</button></div>
+      <div class="seg wod-modes" role="group" aria-label="Timer type">${Object.keys(WOD_MODES).map((k) => `<button type="button" data-mode="${k}">${WOD_MODES[k]}</button>`).join('')}</div>
+      <div id="wod-fields"></div><p class="hint-line" id="wod-sum" aria-live="polite"></p>
+      <button type="button" class="btn primary block wod-go" data-x="start">Start</button>`, (root) => {
+      const q = (x) => root.querySelector(x);
+      const sum = () => {
+        const c = wodSettings();
+        q('#wod-sum').textContent = `${{ forTime: c.cap ? `Counts up and stops at ${clock(c.cap * 60)}.` : 'Counts up until you tap Finish.', amrap: `Counts down from ${clock(c.amrap * 60)}. Tap to count rounds.`, emom: `${c.rounds} rounds of ${clock(c.every)}, ${clock(wodTotal(c))} in total.`, tabata: `${c.sets} rounds, ${clock(wodTotal(c))} in total.` }[c.mode]} 10-second countdown first.`;
+      };
+      const draw = () => {
+        const c = wodSettings();
+        root.querySelectorAll('[data-mode]').forEach((b) => { const on = b.dataset.mode === c.mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+        q('#wod-fields').innerHTML = `<div class="wod-fields">${{
+          forTime: field('cap', 'Time cap (minutes, 0 for none)', c.cap),
+          amrap: field('amrap', 'Minutes', c.amrap),
+          emom: field('everyM', 'Every: minutes', Math.floor(c.every / 60)) + field('everyS', 'and seconds', c.every % 60) + field('rounds', 'Rounds', c.rounds),
+          tabata: field('work', 'Work (seconds)', c.work) + field('rest', 'Rest (seconds)', c.rest) + field('sets', 'Rounds', c.sets),
+        }[c.mode]}</div>`;
+        sum();
+      };
+      const put = (patch) => { state.settings.wod = Object.assign(wodSettings(), patch); save(); };
+      q('[data-x=close]').onclick = closeSheet;
+      q('.wod-modes').onclick = (e) => { const b = e.target.closest('[data-mode]'); if (!b) return; put({ mode: b.dataset.mode }); draw(); };
+      q('#wod-fields').oninput = (e) => {
+        const key = e.target.dataset.w; const v = e.target.value; if (!key || v === '') return;
+        if (key === 'everyM' || key === 'everyS') put({ every: (Number(q('[data-w=everyM]').value) || 0) * 60 + (Number(q('[data-w=everyS]').value) || 0) });
+        else put({ [key]: v });
+        sum();
+      };
+      q('#wod-fields').onchange = draw; // show the value actually used
+      q('[data-x=start]').onclick = () => { const c = wodSettings(); closeSheet(); startWod(c); };
+      draw();
+    });
+  }
+
+  let wod = null;
+  async function wodAwake() {
+    try { if (wod && navigator.wakeLock) wod.lock = await navigator.wakeLock.request('screen'); } catch (e) { /* not supported */ }
+  }
+  function startWod(c) {
+    if (wod || timer) return;
+    let audio = null;
+    try { const AC = window.AudioContext || window.webkitAudioContext; audio = new AC(); audio.resume(); } catch (e) { /* silent */ }
+    const el = document.createElement('div');
+    el.className = 'timer wod'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'WOD timer');
+    el.innerHTML = `<p class="timer-name">${WOD_MODES[c.mode]}</p><p class="timer-set" aria-live="polite"></p><p class="timer-clock"></p><p class="timer-sub"></p>
+      <button type="button" class="btn primary block wod-round" data-t="round" hidden>+ Round</button>
+      <button type="button" class="btn sm ghost" data-t="unround" hidden>Undo round</button>
+      <button type="button" class="btn primary block wod-round" data-t="finish" hidden>Finish</button>
+      <div class="timer-actions"><button type="button" class="btn" data-t="pause">Pause</button><button type="button" class="btn" data-t="reset">Reset</button><button type="button" class="btn" data-t="end">Close</button></div>`;
+    document.body.appendChild(el); document.body.style.overflow = 'hidden';
+    // start is when the countdown ends; pausedAt freezes the clock.
+    wod = { el, c, audio, start: Date.now() + LEAD * 1000, pausedAt: 0, ready: false, done: 0, rounds: 0, seen: '', sure: '', sureT: 0, lock: null };
+    wod.tick = setInterval(wodTick, 100);
+    el.addEventListener('click', (ev) => {
+      const b = ev.target.closest('[data-t]'); if (!b || !wod) return;
+      const t = b.dataset.t; const running = !wod.ready && !wod.done;
+      // Closing or resetting mid-workout takes a second tap.
+      if ((t === 'end' || t === 'reset') && running && wod.sure !== t) {
+        wodUnsure(); wod.sure = t; b.textContent = t === 'end' ? 'Tap again to close' : 'Tap again to reset';
+        wod.sureT = setTimeout(wodUnsure, 3000); return;
+      }
+      wodUnsure();
+      if (t === 'end') { stopWod(); return; }
+      if (t === 'reset') { Object.assign(wod, { ready: true, done: 0, rounds: 0, pausedAt: 0, seen: '' }); }
+      else if (t === 'pause') {
+        if (wod.audio) wod.audio.resume();
+        if (wod.ready) Object.assign(wod, { ready: false, start: Date.now() + LEAD * 1000 });
+        else if (wod.pausedAt) { wod.start += Date.now() - wod.pausedAt; wod.pausedAt = 0; }
+        else wod.pausedAt = Date.now();
+        wodAwake();
+      } else if (t === 'round') wod.rounds += 1;
+      else if (t === 'unround') wod.rounds = Math.max(0, wod.rounds - 1);
+      else if (t === 'finish') { wod.done = Math.max(1, (wod.pausedAt || Date.now()) - wod.start); wod.pausedAt = 0; beep(1175, 0.7, wod.audio); }
+      wodTick();
+    });
+    wodAwake(); wodTick(); el.querySelector('[data-t=pause]').focus({ preventScroll: true });
+  }
+  function wodUnsure() {
+    if (!wod) return; clearTimeout(wod.sureT); wod.sure = '';
+    wod.el.querySelector('[data-t=end]').textContent = 'Close'; wod.el.querySelector('[data-t=reset]').textContent = 'Reset';
+  }
+  function wodTick() {
+    if (!wod) return;
+    const { c, el } = wod; const q = (x) => el.querySelector(x);
+    const total = wodTotal(c);
+    let ms = wod.ready ? 0 : wod.done || (wod.pausedAt || Date.now()) - wod.start;
+    const lead = !wod.ready && !wod.done && ms < 0;
+    if (!wod.done && !wod.ready && total && ms >= total * 1000) { wod.done = ms = total * 1000; wod.pausedAt = 0; beep(1175, 0.9, wod.audio); }
+    const sec = Math.floor(Math.max(0, ms) / 1000);
+    let head = ''; let big = ''; let sub = ''; let go = false; let key = ''; let left = 0;
+    if (c.mode === 'forTime') { big = clock(sec); head = 'Go'; sub = c.cap ? `Time cap ${clock(c.cap * 60)}` : ''; key = 'on'; left = c.cap ? total - sec : 0; }
+    else if (c.mode === 'amrap') { left = total - sec; big = clock(left); head = `Rounds: ${wod.rounds}`; sub = 'Time remaining'; key = 'on'; }
+    else if (c.mode === 'emom') {
+      const i = Math.min(c.rounds - 1, Math.floor(sec / c.every)); left = (i + 1) * c.every - sec; big = clock(left);
+      head = `Round ${i + 1} of ${c.rounds}`; sub = `Total ${clock(sec)} of ${clock(total)}`; key = String(i);
+    } else {
+      const span = c.work + c.rest; const i = Math.min(c.sets - 1, Math.floor(sec / span)); const into = sec - i * span;
+      const work = into < c.work; left = (work ? c.work : span) - into; big = clock(left);
+      head = `${work ? 'Work' : 'Rest'} · round ${i + 1} of ${c.sets}`; sub = `Total ${clock(sec)} of ${clock(total)}`; key = `${i}${work}`; go = work;
+    }
+    if (lead) { left = Math.ceil(-ms / 1000); big = String(left); head = 'Get ready'; sub = ''; key = 'lead'; go = false; }
+    if (wod.ready) { big = clock(c.mode === 'forTime' ? 0 : c.mode === 'emom' ? c.every : c.mode === 'tabata' ? c.work : total); head = 'Ready'; sub = ''; go = false; }
+    if (wod.done) {
+      big = clock(Math.floor(wod.done / 1000)); go = false;
+      head = c.mode === 'forTime' ? (c.cap && wod.done >= total * 1000 ? 'Time cap' : 'Finished') : c.mode === 'amrap' ? `Done · ${wod.rounds} round${wod.rounds === 1 ? '' : 's'}` : 'Done';
+      sub = c.mode === 'forTime' ? 'Your time' : 'Total time';
+    }
+    if (wod.pausedAt) sub = 'Paused';
+    // Beeps: the last three seconds, then each start of work, rest or round.
+    if (!wod.ready && !wod.done && !wod.pausedAt) {
+      const mark = `${key}:${left}`;
+      if (mark !== wod.seen) {
+        const changed = key !== wod.seen.split(':')[0];
+        if (changed && key !== 'lead') beep(1175, 0.5, wod.audio);
+        else if (left >= 1 && left <= 3) beep(880, 0.12, wod.audio);
+        wod.seen = mark;
+      }
+    }
+    el.classList.toggle('go', go);
+    const set = (x, v) => { const n = q(x); if (n.textContent !== v) n.textContent = v; };
+    set('.timer-set', head); set('.timer-clock', big); set('.timer-sub', sub);
+    const live = !wod.ready && !wod.done && !lead;
+    q('[data-t=round]').hidden = !(live && c.mode === 'amrap');
+    q('[data-t=unround]').hidden = !(c.mode === 'amrap' && wod.rounds && (live || wod.done));
+    q('[data-t=finish]').hidden = !(live && c.mode === 'forTime');
+    q('[data-t=pause]').hidden = !!wod.done;
+    set('[data-t=pause]', wod.ready ? 'Start' : wod.pausedAt ? 'Resume' : 'Pause');
+  }
+  function stopWod() {
+    if (!wod) return;
+    clearInterval(wod.tick); clearTimeout(wod.sureT);
+    if (wod.lock) wod.lock.release().catch(() => {});
+    if (wod.audio) wod.audio.close().catch(() => {});
+    wod.el.remove(); wod = null; document.body.style.overflow = '';
+    const b = $('[data-act=timer]'); if (b) b.focus({ preventScroll: true });
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && wod) { if (wod.audio) wod.audio.resume(); wodAwake(); wodTick(); } });
+
   /* ---------- Interval timer ---------- */
   // Times come from the clock, not from counting ticks, so it stays right if the phone pauses the app.
   let timer = null;
   const LEAD = 10;
-  function beep(freq, len) {
-    const a = timer && timer.audio; if (!a) return;
+  function beep(freq, len, audio) {
+    const a = audio || (timer && timer.audio); if (!a) return;
     const o = a.createOscillator(); const g = a.createGain();
     o.frequency.value = freq; o.type = 'square'; g.gain.value = 0.25;
     o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + len);
@@ -3431,6 +3601,11 @@
       <ol class="tab-order">${tabOrderRows()}</ol>
       <button type="button" class="btn sm ghost block" data-x="taborder">Reset to original order</button>
       <div class="divider"></div>
+      <h3 class="sheet-sub">“This week” buttons</h3>
+      <p class="muted">Use the arrows to move a button left or right.</p>
+      <ol class="tool-order">${toolOrderRows()}</ol>
+      <button type="button" class="btn sm ghost block" data-x="toolorder">Reset to original order</button>
+      <div class="divider"></div>
       <h3 class="sheet-sub">Dashboard order</h3>
       <p class="muted">The sections under “Export now”. “This week” stays at the top.</p>
       <ol class="tab-order dash-order">${dashOrderRows()}</ol>
@@ -3475,6 +3650,20 @@
         if (again) again.focus({ preventScroll: true });
       };
       root.querySelector('[data-x=taborder]').onclick = () => saveOrder(tabOrder());
+      const tList = root.querySelector('.tool-order');
+      const saveTools = (order) => { state.settings.toolOrder = order; save(); render(); tList.innerHTML = toolOrderRows(); };
+      tList.onclick = (e) => {
+        const b = e.target.closest('[data-move]'); if (!b) return;
+        const { move, dir } = b.dataset;
+        const order = toolOrder(state.settings.toolOrder);
+        const i = order.indexOf(move); const j = i + Number(dir);
+        if (j < 0 || j >= order.length) return;
+        [order[i], order[j]] = [order[j], order[i]];
+        saveTools(order);
+        const again = tList.querySelector(`[data-move="${move}"][data-dir="${dir}"]:not([disabled])`) || tList.querySelector(`[data-move="${move}"]:not([disabled])`);
+        if (again) again.focus({ preventScroll: true });
+      };
+      root.querySelector('[data-x=toolorder]').onclick = () => saveTools(toolOrder());
       const dList = root.querySelector('.dash-order');
       const saveDash = (order) => { state.settings.dashOrder = order; save(); render(); dList.innerHTML = dashOrderRows(); };
       dList.onclick = (e) => {
@@ -3552,6 +3741,7 @@
         break;
       case 'calendar': calendarSheet(); break;
       case 'calculator': calculatorSheet(); break;
+      case 'timer': wodTimerSheet(); break;
       case 'week-day':
         ui.pick = ui.pick === b.dataset.d ? '' : b.dataset.d; render(); $(`[data-act=week-day][data-d="${b.dataset.d}"]`).focus({ preventScroll: true });
         break;

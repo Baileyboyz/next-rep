@@ -2,6 +2,11 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-24 — Step 2n: WOD timer and movable Home buttons (approved, published)
+- New timer button in "This week": For Time (optional time cap), AMRAP (round counter), EMOM (your interval and rounds) and Tabata (work, rest, rounds). 10-second countdown, beeps, large clock, pause and reset; settings remembered. Mid-workout Close and Reset need a second tap. Results are not saved to the WOD log yet.
+- Calendar, calculator and timer buttons can be moved left or right in Settings.
+- Today and the week arrows moved up beside the "This week" heading, leaving the row below free for more buttons.
+
 ## 2026-12-24 — Step 2m: Compact week at top and weight calculator (approved, published)
 
 ### Added
