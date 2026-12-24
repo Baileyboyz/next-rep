@@ -895,3 +895,30 @@ button.wk-day:disabled { opacity: .3; cursor: default; }
 
 /* Full machine names: never cut a long one off */
 .cap-name { -webkit-line-clamp: 4; }
+
+/* Appearance (Settings) */
+:root { color-scheme: dark; --series-5: #a99cff; --series-6: #7fe3a1; }
+.theme-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.theme-pick .btn { justify-content: center; }
+.theme-pick .btn.on { border: 2px solid var(--accent); font-weight: 700; }
+
+/* Light theme: highlight colours are deepened so they stay readable on white. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f4f5f0; --surface: #ffffff; --surface-2: #eef0ea; --surface-3: #e1e4dc; --border: #d3d7cd;
+  --text: #151816; --text-2: #474d46; --text-3: #6b716a;
+  --accent: #47700b; --accent-ink: #ffffff;
+  --danger: #bd2d22; --danger-dim: rgba(189, 45, 34, 0.1); --warn: #855d00;
+  --series-2: #0b7285; --series-3: #a85a08; --series-4: #a3327f; --series-5: #5b47c2; --series-6: #1d7a45;
+  --mm1: #e4481f; --mm2: #e0a100;
+}
+:root[data-theme="light"][data-accent="pink"] { --accent: #b81770; --accent-ink: #ffffff; --series-4: #47700b; }
+:root[data-theme="light"][data-accent="blue"] { --accent: #06699c; --accent-ink: #ffffff; --series-2: #47700b; }
+:root[data-theme="light"][data-accent="orange"] { --accent: #a84b08; --accent-ink: #ffffff; --series-3: #47700b; }
+:root[data-theme="light"] .topbar { background: rgba(244, 245, 240, 0.92); }
+:root[data-theme="light"] .cap-fill { background: color-mix(in srgb, var(--accent) 24%, #fff); }
+:root[data-theme="light"] .mm-side path:not(.m1):not(.m2) { fill: #c2c7bd; }
+:root[data-theme="light"] .calc-bar span { color: var(--accent-ink); }
+/* iPhone home screen: the status bar text is always white, so keep a dark strip behind it. */
+:root[data-theme="light"] body::before { content: ""; position: fixed; inset: 0 0 auto 0; height: var(--safe-top); background: #0e100f; z-index: 100; }
+.swatches + .sheet-sub { margin-top: 18px; }

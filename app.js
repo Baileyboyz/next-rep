@@ -68,7 +68,27 @@
   const DASH_SECTIONS = { prs: 'Recent PRs', milestones: 'Next milestones' };
   // The buttons in the “This week” card. New features get added to this list.
   const TOOLS = { calculator: ['Calculator', 'Weight calculator', 'calc'], timer: ['Timer', 'WOD timer', 'timer'] };
-  const accent = () => ACCENTS.find(([k]) => k === state.settings.accent) || ACCENTS[0];
+  // Light and Dark each keep their own colour: lightAccent for Light, accent for Dark.
+  const accentKey = () => (document.documentElement.dataset.theme === 'light' ? 'lightAccent' : 'accent');
+  const accent = () => ACCENTS.find(([k]) => k === state.settings[accentKey()]) || ACCENTS[0];
+  // Light, Dark, or Auto (follows the device). Dark unless chosen otherwise.
+  const THEMES = [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Auto']];
+  const themeChoice = () => (THEMES.some(([k]) => k === state.settings.theme) ? state.settings.theme : 'dark');
+  const deviceLight = window.matchMedia('(prefers-color-scheme: light)');
+  // Each colour has its own name and shade in Light. Shades match the Light rules in styles.css.
+  const LIGHT_ACCENTS = { lime: ['Matcha', '#47700b'], pink: ['Berry Kiss', '#b81770'], blue: ['Deep Sea', '#06699c'], orange: ['Campfire', '#a84b08'] };
+  const swatchRow = (key, title, looks) => {
+    const chosen = ACCENTS.some(([k]) => k === state.settings[key]) ? state.settings[key] : 'lime';
+    return `<h3 class="sheet-sub">${title}</h3>
+      <div class="swatches" role="group" aria-label="${title}">${looks.map(([k, name, colour]) => `<button type="button" class="swatch ${k === chosen ? 'on' : ''}" data-accent-pick="${k}" data-accent-for="${key}" aria-pressed="${k === chosen}"><i style="background:${colour}"></i><span>${name}</span></button>`).join('')}</div>`;
+  };
+  function applyTheme() {
+    const t = themeChoice() === 'auto' ? (deviceLight.matches ? 'light' : 'dark') : themeChoice();
+    document.documentElement.dataset.theme = t;
+    if (!locked) document.documentElement.dataset.accent = accent()[0];
+    document.querySelector('meta[name="theme-color"]').content = t === 'light' ? '#f4f5f0' : '#0e100f';
+    document.querySelector('meta[name="color-scheme"]').content = t;
+  }
   const unit = () => (state.settings.unit === 'lb' ? 'lb' : 'kg');
   const unitLabel = () => (unit() === 'lb' ? 'lbs' : 'kg');
   const kgToDisplay = (kg) => (unit() === 'lb' ? kg / KG_PER_LB : kg);
@@ -564,6 +584,8 @@
     };
     if (out.settings.unit !== 'lb') out.settings.unit = 'kg';
     if (!ACCENTS.some(([k]) => k === out.settings.accent)) out.settings.accent = 'lime';
+    // Before Light had its own colour, one choice covered both, so start from that.
+    if (!ACCENTS.some(([k]) => k === out.settings.lightAccent)) out.settings.lightAccent = out.settings.accent;
     if (out.settings.ratioBasis !== 'single') out.settings.ratioBasis = 'e1';
     if (!['home', 'skills', 'lifts', 'machines', 'body', 'ratios', 'wods', 'plan'].includes(out.settings.view)) out.settings.view = 'home';
     out.settings.tabOrder = tabOrder(out.settings.tabOrder);
@@ -753,8 +775,8 @@
   }
 
   function render() {
+    applyTheme();
     if (locked) { renderLocked(); return; }
-    document.documentElement.dataset.accent = accent()[0];
     renderUnitToggle();
     renderNav();
     const app = $('#app');
@@ -911,7 +933,7 @@
   }
 
   /* ---------- Best reps: chart + history ---------- */
-  const SERIES_COLORS = ['var(--accent)', 'var(--series-2)', 'var(--series-3)', 'var(--series-4)', '#a99cff', '#7fe3a1'];
+  const SERIES_COLORS = ['var(--accent)', 'var(--series-2)', 'var(--series-3)', 'var(--series-4)', 'var(--series-5)', 'var(--series-6)'];
 
   function renderReps(sk) {
     const ranked = rankedReps(sk);
@@ -3675,8 +3697,12 @@
     const last = state.settings.lastExportAt;
     openSheet(`
       <div class="sheet-head"><h2 id="sheetTitle">Settings</h2><button type="button" class="icon-btn" data-x="x" aria-label="Close">✕</button></div>
-      <h3 class="sheet-sub">Highlight colour</h3>
-      <div class="swatches" role="group" aria-label="Highlight colour">${ACCENTS.map(([k, l, c]) => `<button type="button" class="swatch ${k === accent()[0] ? 'on' : ''}" data-accent-pick="${k}" aria-pressed="${k === accent()[0]}"><i style="background:${c}"></i>${l}</button>`).join('')}</div>
+      <h3 class="sheet-sub">Appearance</h3>
+      <div class="theme-pick" role="group" aria-label="Appearance">${THEMES.map(([k, l]) => `<button type="button" class="btn ${k === themeChoice() ? 'on' : ''}" data-theme-pick="${k}" aria-pressed="${k === themeChoice()}">${l}</button>`).join('')}</div>
+      <p class="muted">Auto follows your device’s light or dark setting.</p>
+      <div class="divider"></div>
+      ${swatchRow('lightAccent', 'Light colour', ACCENTS.map(([k]) => [k, ...LIGHT_ACCENTS[k]]))}
+      ${swatchRow('accent', 'Dark colour', ACCENTS)}
       <div class="divider"></div>
       <h3 class="sheet-sub">Button order</h3>
       <p class="muted">The top of this list is the left-most button. Home is the house button beside kg/lbs.</p>
@@ -3712,10 +3738,16 @@
       <div class="divider"></div>
       <button class="btn ghost block" data-x="close">Close</button>
     `, (root) => {
+      root.querySelectorAll('[data-theme-pick]').forEach((b) => {
+        b.onclick = () => {
+          state.settings.theme = b.dataset.themePick; save(); render();
+          root.querySelectorAll('[data-theme-pick]').forEach((o) => { const on = o === b; o.classList.toggle('on', on); o.setAttribute('aria-pressed', on); });
+        };
+      });
       root.querySelectorAll('[data-accent-pick]').forEach((b) => {
         b.onclick = () => {
-          state.settings.accent = b.dataset.accentPick; save(); render();
-          root.querySelectorAll('[data-accent-pick]').forEach((o) => { const on = o === b; o.classList.toggle('on', on); o.setAttribute('aria-pressed', on); });
+          state.settings[b.dataset.accentFor] = b.dataset.accentPick; save(); render();
+          root.querySelectorAll(`[data-accent-for="${b.dataset.accentFor}"]`).forEach((o) => { const on = o === b; o.classList.toggle('on', on); o.setAttribute('aria-pressed', on); });
         };
       });
       const list = root.querySelector('.tab-order');
@@ -3928,6 +3960,7 @@
   });
 
   render();
+  deviceLight.addEventListener('change', applyTheme); // Auto switches while the app is open
   // Left open overnight: refresh the dates when the app is opened again.
   document.addEventListener('visibilitychange', () => { if (!document.hidden && ui.day !== todayISO() && $('#sheet').hidden) render(); });
 

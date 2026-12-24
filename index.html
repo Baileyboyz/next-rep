@@ -15,11 +15,18 @@
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="stylesheet" href="./styles.css">
+  <script>
+    // Set the theme before the page is drawn, so Light does not flash dark first.
+    try {
+      var t = (JSON.parse(localStorage.getItem('nextrep.v1') || '{}').settings || {}).theme;
+      if (t === 'light' || (t === 'auto' && matchMedia('(prefers-color-scheme: light)').matches)) document.documentElement.dataset.theme = 'light';
+    } catch (e) { /* storage unavailable: stay dark */ }
+  </script>
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <svg class="brand-mark" viewBox="9 12 102 93" aria-hidden="true"><g fill="#ecebe4"><rect x="38" y="78.75" width="44" height="6.5" rx="2"/><rect x="31.8" y="61" width="6.4" height="42" rx="2.4"/><rect x="23.8" y="65.5" width="6.4" height="33" rx="2.4"/><rect x="15.8" y="71" width="6.4" height="22" rx="2.4"/><circle cx="12.5" cy="82" r="2.4"/><rect x="81.8" y="61" width="6.4" height="42" rx="2.4"/><rect x="89.8" y="65.5" width="6.4" height="33" rx="2.4"/><rect x="97.8" y="71" width="6.4" height="22" rx="2.4"/><circle cx="107.5" cy="82" r="2.4"/></g><path d="M45 52L60 38L75 52M45 32L60 18L75 32" fill="none" style="stroke: var(--accent)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <svg class="brand-mark" viewBox="9 12 102 93" aria-hidden="true"><g fill="currentColor"><rect x="38" y="78.75" width="44" height="6.5" rx="2"/><rect x="31.8" y="61" width="6.4" height="42" rx="2.4"/><rect x="23.8" y="65.5" width="6.4" height="33" rx="2.4"/><rect x="15.8" y="71" width="6.4" height="22" rx="2.4"/><circle cx="12.5" cy="82" r="2.4"/><rect x="81.8" y="61" width="6.4" height="42" rx="2.4"/><rect x="89.8" y="65.5" width="6.4" height="33" rx="2.4"/><rect x="97.8" y="71" width="6.4" height="22" rx="2.4"/><circle cx="107.5" cy="82" r="2.4"/></g><path d="M45 52L60 38L75 52M45 32L60 18L75 32" fill="none" style="stroke: var(--accent)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <svg class="brand-word" viewBox="65 -688 4696 688" role="img" aria-label="Next Rep"><path d="M65 -660V-688H265L651 -29V0H452ZM461 -437V-688H651V-112ZM65 -577 255 -252V0H65ZM781 -688H981V0H781ZM1023 -688H1277V-535H1023ZM1023 -424H1230V-271H1023ZM1023 -153H1277V0H1023ZM1341 -688H1568L2005 0H1777ZM1707 -548 1783 -688H2002L1812 -382ZM1529 -312 1633 -147 1556 0H1337ZM2019 -688H2582V-528H2019ZM2200 -488H2400V0H2200ZM2916 -688H3116V0H2916ZM3198 -234H3158V-387H3192Q3223 -387 3239 -390Q3255 -392 3264 -399Q3272 -406 3275 -420Q3278 -434 3278 -461Q3278 -488 3275 -502Q3272 -517 3264 -524Q3256 -531 3240 -533Q3225 -535 3192 -535H3158V-688H3261Q3332 -688 3376 -674Q3420 -660 3444 -631Q3466 -604 3474 -564Q3481 -524 3481 -461Q3481 -380 3466 -336Q3445 -280 3392 -257L3496 0H3286ZM3590 -688H3790V0H3590ZM3832 -688H4086V-535H3832ZM3832 -424H4039V-271H3832ZM3832 -153H4086V0H3832ZM4206 -688H4406V0H4206ZM4448 -367H4472Q4504 -367 4520 -370Q4535 -372 4544 -381Q4553 -389 4556 -404Q4558 -420 4558 -451Q4558 -482 4556 -498Q4553 -513 4544 -522Q4535 -530 4519 -532Q4503 -535 4472 -535H4448V-688H4531Q4605 -688 4652 -674Q4698 -659 4722 -629Q4745 -601 4753 -558Q4761 -516 4761 -451Q4761 -389 4754 -348Q4746 -307 4724 -279Q4699 -247 4652 -230Q4606 -214 4531 -214H4448Z" fill="currentColor"/></svg>
     </div>
     <nav id="nav" class="topnav" aria-label="Sections"></nav>

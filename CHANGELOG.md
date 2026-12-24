@@ -2,6 +2,10 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-24 — Step 2u: Light theme (approved, published)
+- Added: Settings → Appearance: Light, Dark, Auto. Auto follows the device's light or dark setting, also while the app is open. Dark stays the default. Highlight colours, logo, muscle maps, charts and progress fills have light versions. In Light the highlight colours are named Matcha, Berry Kiss, Deep Sea and Campfire.
+- Added: Light and Dark each have their own highlight colour, chosen in two rows in Settings. Both start from the colour already in use.
+
 ## 2026-12-24 — Step 2t: athlete figures for all machines (approved, published)
 - Added: athlete figures for the other 24 machines, so all 28 common machines now have their own.
 
