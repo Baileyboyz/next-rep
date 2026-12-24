@@ -67,7 +67,7 @@
   const ACCENTS = [['lime', 'Lime', '#c8f04b'], ['pink', 'Neon pink', '#ff4fb8'], ['blue', 'Electric blue', '#4cc9ff'], ['orange', 'Orange', '#ff9a3c']];
   const DASH_SECTIONS = { prs: 'Recent PRs', milestones: 'Next milestones' };
   // The buttons in the “This week” card. New features get added to this list.
-  const TOOLS = { calendar: ['Calendar', 'Month calendar', 'cal'], calculator: ['Calculator', 'Weight calculator', 'calc'], timer: ['Timer', 'WOD timer', 'timer'] };
+  const TOOLS = { calculator: ['Calculator', 'Weight calculator', 'calc'], timer: ['Timer', 'WOD timer', 'timer'] };
   const accent = () => ACCENTS.find(([k]) => k === state.settings.accent) || ACCENTS[0];
   const unit = () => (state.settings.unit === 'lb' ? 'lb' : 'kg');
   const unitLabel = () => (unit() === 'lb' ? 'lbs' : 'kg');
@@ -2011,7 +2011,7 @@
     const kindsOf = (d) => Object.keys(KINDS).filter((k) => (log.get(d) || []).some((e) => e.kind === k));
     return `<section class="card dash-card wk-card" aria-labelledby="wk-t">
       <div class="dash-head wk-head"><div><h2 id="wk-t">${esc(title)}</h2><p>${trained.length ? `${trained.length} training day${trained.length === 1 ? '' : 's'}` : 'Nothing logged'}</p></div>
-        <span class="wk-nav"><button type="button" class="btn sm wk-today" data-act="week-today" ${ui.week === 0 ? 'disabled' : ''}>Today</button><button type="button" class="icon-btn prev" data-act="week" data-dir="-1" aria-label="Previous week">${I.chev}</button><button type="button" class="icon-btn next" data-act="week" data-dir="1" aria-label="Next week" ${ui.week === 0 ? 'disabled' : ''}>${I.chev}</button></span></div>
+        <span class="wk-nav"><button type="button" class="icon-btn" data-act="calendar" aria-label="Month calendar">${I.cal}</button><button type="button" class="btn sm wk-today" data-act="week-today" ${ui.week === 0 ? 'disabled' : ''}>Today</button><button type="button" class="icon-btn prev" data-act="week" data-dir="-1" aria-label="Previous week">${I.chev}</button><button type="button" class="icon-btn next" data-act="week" data-dir="1" aria-label="Next week" ${ui.week === 0 ? 'disabled' : ''}>${I.chev}</button></span></div>
       <div class="wk-tools">${toolOrder(state.settings.toolOrder).map((k) => `<button type="button" class="icon-btn wk-big" data-act="${k}" aria-label="${TOOLS[k][1]}">${I[TOOLS[k][2]]}</button>`).join('')}</div>
       <div class="wk-strip">${days.map((d, i) => `<button type="button" class="wk-day ${d === today ? 'today' : ''} ${log.has(d) ? 'on' : ''} ${d === pick ? 'sel' : ''}" data-act="week-day" data-d="${d}" ${d > today ? 'disabled' : ''} aria-expanded="${d === pick}" aria-label="${esc(fmtDate(d))}${kindsOf(d).length ? `: ${kindsOf(d).map((k) => KINDS[k][0]).join(', ')}` : ''}"><span>${WEEKDAYS[i]}</span><b>${Number(d.slice(8))}</b><em>${kindsOf(d).map(dot).join('')}</em></button>`).join('')}</div>
       ${pick ? `<div class="wk-picked"><h3 class="sheet-sub">${pick === today ? 'Today' : `${WEEKDAYS[weekdayOf(pick)]} ${esc(fmtDate(pick))}`}</h3>
