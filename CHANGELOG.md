@@ -2,6 +2,13 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-24 — Step 2v: bar movement videos (approved, published)
+- Removed: all 9 animated videos (kipping swing, kipping pull-up, kipping chest-to-bar, high pull-up, banded and full bar muscle-up, hanging knee raise, strict and kipping toes-to-bar). The user does not like the animated style. Those stages have no video for now. The animated videos were never in the live app.
+- Added: 5 realistic AI-generated demo videos in `app/videos/`: strict pull-up, weighted pull-up, strict chest-to-bar, false-grip hang, low-bar transition. Saved for offline use.
+- Removed from the live app: the 4 original videos (kipping swing, hanging knee raise, strict and kipping toes-to-bar), where the athlete swung sideways along the bar.
+- Added (work files, not part of the app): `video-work/kipping-pullup/` with two realistic side-on stills and instructions for a test kipping pull-up video. Not made yet.
+- Not added: butterfly pull-up and butterfly chest-to-bar. The generated clips did not show a true butterfly.
+
 ## 2026-12-24 — Step 2u: Light theme (approved, published)
 - Added: Settings → Appearance: Light, Dark, Auto. Auto follows the device's light or dark setting, also while the app is open. Dark stays the default. Highlight colours, logo, muscle maps, charts and progress fills have light versions. In Light the highlight colours are named Matcha, Berry Kiss, Deep Sea and Campfire.
 - Added: Light and Dark each have their own highlight colour, chosen in two rows in Settings. Both start from the colour already in use.

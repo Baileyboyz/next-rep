@@ -132,15 +132,18 @@
   /* Looping demo clips (AI-generated, reviewed for technique; stored in videos/ so they work offline).
    * stage.demo: null = use the built-in default for that stage, '' = no clip, or a clip key. */
   const DEMO_CLIPS = {
-    kip_swing: 'Kipping swing',
-    knee_raise: 'Hanging knee raise',
-    strict_t2b: 'Strict toes-to-bar',
-    kipping_t2b: 'Kipping toes-to-bar',
+    strict_pullup: 'Strict pull-up',
+    weighted_pullup: 'Weighted strict pull-up',
+    strict_c2b: 'Strict chest-to-bar',
+    false_grip: 'False-grip hang',
+    low_bar: 'Low-bar transition',
   };
   const DEMO_DEFAULTS = {
-    pullup: { 'kipping swing': 'kip_swing' },
-    t2b: { 'hanging knee raise': 'knee_raise', 'strict toes-to-bar': 'strict_t2b', 'kipping swing': 'kip_swing',
-      'kipping toes-to-bar': 'kipping_t2b', 'sets of 5': 'kipping_t2b', 'sets of 10+': 'kipping_t2b' },
+    bmu: { 'strict pull-up — 1 rep': 'strict_pullup', 'strict pull-up — 5 reps': 'strict_pullup', 'strict pull-up — 10 reps': 'strict_pullup',
+      'false-grip hang': 'false_grip', 'low-bar transition': 'low_bar' },
+    pullup: { 'strict pull-up — 1 rep': 'strict_pullup', 'strict pull-up — 5 reps': 'strict_pullup', 'strict pull-up — 10 reps': 'strict_pullup',
+      'weighted strict pull-up': 'weighted_pullup' },
+    c2b: { 'strict chest-to-bar': 'strict_c2b' },
   };
   const defaultDemo = (key, name) => ((DEMO_DEFAULTS[key] || {})[String(name || '').trim().toLowerCase()] || '');
   const demoOf = (sk, st) => {
