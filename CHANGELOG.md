@@ -2,8 +2,17 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-24 — Step 2y: kipping pull-up video (approved, published)
+- Added: a realistic side-on kipping pull-up video (`app/videos/kipping_pullup.mp4` and poster), saved for offline use. Shown on 4 stages: Kipping pull-up (Bar muscle-up), Kipping pull-up 10 reps and 20 reps (Pull-ups), Kipping pull-up 10 reps (Chest-to-bar).
+
+## 2026-12-24 — Step 2x: new low-bar transition video (approved, published)
+- Added: a new realistic side-on video for the Low-bar transition stage in Bar muscle-up (`app/videos/low_bar.mp4` and poster), saved for offline use. It replaces the faulty one removed in Step 2w. It ends in the dip; the final press is covered in the written instructions.
+- Added (work files, not part of the app): first kipping pull-up test video in `video-work/kipping-pullup/`, awaiting the user's opinion. Video set to be about two thirds men, one third women.
+- Added (work files, not part of the app): second kipping pull-up test video with a smaller kick and legs together, awaiting the user's opinion.
+
 ## 2026-12-24 — Step 2w: remove three faulty videos (approved, published)
 - Removed: false-grip hang video (hands and wrists look wrong) and low-bar transition video (athlete leans sideways along the bar, bar looks bent), and strict chest-to-bar video (legs drift sideways, chest contact not clear). All three stages keep their written instructions and have no video for now. Two videos remain: strict pull-up and weighted pull-up.
+- Added (work files, not part of the app): `video-work/low-bar-transition/` with side-on stills and a new test video, awaiting the user's opinion.
 
 ## 2026-12-24 — Step 2v: bar movement videos (approved, published)
 - Removed: all 9 animated videos (kipping swing, kipping pull-up, kipping chest-to-bar, high pull-up, banded and full bar muscle-up, hanging knee raise, strict and kipping toes-to-bar). The user does not like the animated style. Those stages have no video for now. The animated videos were never in the live app.
