@@ -681,6 +681,7 @@
     trash: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-8 0l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     pencil: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
     plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+    cal: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 10h16M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     chev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     note: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v12l-4 4H5z M15 20v-4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
   };
@@ -1966,11 +1967,62 @@
     const dot = (k) => `<i style="background:${KINDS[k][1]}"></i>`;
     return `<section class="card dash-card" aria-labelledby="wk-t">
       <div class="dash-head"><div><h2 id="wk-t">${esc(title)}</h2><p>${trained.length ? `${trained.length} training day${trained.length === 1 ? '' : 's'}` : 'Nothing logged'}</p></div>
-        <span class="wk-nav"><button type="button" class="icon-btn prev" data-act="week" data-dir="-1" aria-label="Previous week">${I.chev}</button><button type="button" class="icon-btn next" data-act="week" data-dir="1" aria-label="Next week" ${ui.week === 0 ? 'disabled' : ''}>${I.chev}</button></span></div>
+        <span class="wk-nav"><button type="button" class="btn sm wk-today" data-act="week-today" ${ui.week === 0 ? 'disabled' : ''}>Today</button><button type="button" class="icon-btn" data-act="calendar" aria-label="Month calendar">${I.cal}</button><button type="button" class="icon-btn prev" data-act="week" data-dir="-1" aria-label="Previous week">${I.chev}</button><button type="button" class="icon-btn next" data-act="week" data-dir="1" aria-label="Next week" ${ui.week === 0 ? 'disabled' : ''}>${I.chev}</button></span></div>
       <div class="wk-strip" aria-hidden="true">${days.map((d, i) => `<span class="wk-day ${d === today ? 'today' : ''} ${log.has(d) ? 'on' : ''}"><span>${WEEKDAYS[i]}</span><b>${Number(d.slice(8))}</b><em>${Object.keys(KINDS).filter((k) => (log.get(d) || []).some((e) => e.kind === k)).map(dot).join('')}</em></span>`).join('')}</div>
       ${trained.length ? `<ul class="wk-list">${trained.map((d) => `<li><span class="wk-d">${d === today ? 'Today' : `${WEEKDAYS[weekdayOf(d)]} ${Number(d.slice(8))}`}</span><span class="wk-items">${log.get(d).map(({ kind, x }) => `<button type="button" class="wk-chip" data-act="go" data-kind="${kind}" data-id="${x.id}" data-k="w-${d}-${x.id}">${dot(kind)}${esc(shortName(x))}</button>`).join('')}</span></li>`).join('')}</ul>
       <div class="legend wk-legend">${Object.keys(KINDS).map((k) => `<span class="lg">${dot(k)}${KINDS[k][0]}</span>`).join('')}</div>` : ui.week === 0 ? '<p class="dash-empty">Sessions, results and practice you log show up here.</p>' : ''}
     </section>`;
+  }
+
+  // Open a skill, lift or workout from the dashboard; its back button returns there.
+  function goFromHome(kind, id, tab, key) {
+    ui.homeY = window.scrollY; ui.homeKey = key; ui.fromHome = true;
+    ui.detail[kind] = id; if (kind === 'skills') { ui.tab[id] = tab || 'stages'; ui.editing[id] = false; }
+    state.settings.view = kind; save(); render(); window.scrollTo(0, 0); $('.back-btn').focus({ preventScroll: true });
+  }
+
+  // Month view of the training log. Opens on the month of the week being shown.
+  function calendarSheet() {
+    const today = todayISO(); const thisMonth = today.slice(0, 7);
+    const shown = ui.week === 0 ? today : addDays(today, ui.week * 7 - weekdayOf(today) + 6);
+    let month = shown.slice(0, 7); let sel = shown;
+    const stepMonth = (m, n) => { const d = new Date(m + '-01T12:00:00'); d.setMonth(d.getMonth() + n); return isoOf(d).slice(0, 7); };
+    const dot = (k) => `<i style="background:${KINDS[k][1]}"></i>`;
+    openSheet(`<div class="sheet-head"><h2 id="sheetTitle">Training calendar</h2><button type="button" class="icon-btn" data-x="close" aria-label="Close">✕</button></div><div id="cal"></div>`, (root) => {
+      const box = root.querySelector('#cal'); root.querySelector('[data-x=close]').onclick = closeSheet;
+      const draw = (focus) => {
+        const log = trainingByDay(); const first = `${month}-01`; const days = [];
+        for (let d = first; d.slice(0, 7) === month; d = addDays(d, 1)) days.push(d);
+        const trained = days.filter((d) => log.has(d)).length; const items = log.get(sel) || [];
+        const name = new Date(first + 'T12:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+        box.innerHTML = `<div class="dash-head cal-head"><div><h2>${esc(name)}</h2><p>${trained ? `${trained} training day${trained === 1 ? '' : 's'}` : 'Nothing logged'}</p></div>
+            <span class="wk-nav"><button type="button" class="btn sm wk-today" data-c="today" ${month === thisMonth && sel === today ? 'disabled' : ''}>Today</button><button type="button" class="icon-btn prev" data-c="prev" aria-label="Previous month">${I.chev}</button><button type="button" class="icon-btn next" data-c="next" aria-label="Next month" ${month >= thisMonth ? 'disabled' : ''}>${I.chev}</button></span></div>
+          <div class="cal-grid">${WEEKDAYS.map((w) => `<span class="cal-w" aria-hidden="true">${w}</span>`).join('')}${'<span></span>'.repeat(weekdayOf(first))}${days.map((d) => {
+            const kinds = Object.keys(KINDS).filter((k) => (log.get(d) || []).some((e) => e.kind === k));
+            return `<button type="button" class="wk-day ${log.has(d) ? 'on' : ''} ${d === today ? 'today' : ''} ${d === sel ? 'sel' : ''}" data-d="${d}" ${d > today ? 'disabled' : ''} aria-pressed="${d === sel}" aria-label="${esc(fmtDate(d))}${kinds.length ? `: ${kinds.map((k) => KINDS[k][0]).join(', ')}` : ''}"><b>${Number(d.slice(8))}</b><em>${kinds.map(dot).join('')}</em></button>`;
+          }).join('')}</div>
+          <div class="legend wk-legend">${Object.keys(KINDS).map((k) => `<span class="lg">${dot(k)}${KINDS[k][0]}</span>`).join('')}</div>
+          <div class="divider"></div>
+          <h3 class="sheet-sub">${sel === today ? 'Today' : `${WEEKDAYS[weekdayOf(sel)]} ${esc(fmtDate(sel))}`}</h3>
+          ${items.length ? `<div class="wk-items">${items.map(({ kind, x }) => `<button type="button" class="wk-chip" data-kind="${kind}" data-id="${x.id}">${dot(kind)}${esc(shortName(x))}</button>`).join('')}</div>` : '<p class="muted">Nothing logged on this day.</p>'}`;
+        if (focus) { const f = box.querySelector(`${focus}:not(:disabled)`) || box.querySelector('.cal-grid .sel, .cal-grid button'); if (f) f.focus({ preventScroll: true }); }
+      };
+      box.addEventListener('click', (e) => {
+        const b = e.target.closest('button'); if (!b || b.disabled) return;
+        if (b.dataset.kind) { closeSheet(); goFromHome(b.dataset.kind, b.dataset.id, '', ''); return; }
+        if (b.dataset.d) { sel = b.dataset.d; draw(`[data-d="${sel}"]`); return; }
+        const c = b.dataset.c;
+        if (c === 'today') { month = thisMonth; sel = today; }
+        else {
+          month = stepMonth(month, c === 'prev' ? -1 : 1);
+          // Select the latest trained day of that month, so its sessions show straight away.
+          const done = [...trainingByDay().keys()].filter((d) => d.slice(0, 7) === month && d <= today).sort();
+          sel = month === thisMonth ? today : done[done.length - 1] || `${month}-01`;
+        }
+        draw(`[data-c="${c}"]`);
+      });
+      draw();
+    });
   }
 
   function renderHomePRs() {
@@ -3331,13 +3383,11 @@
         break;
       case 'detail': ui.fromHome = false; ui.detail[b.dataset.kind] = b.dataset.id; ui.gridY = window.scrollY; render(); window.scrollTo(0, 0); $('.back-btn').focus({ preventScroll: true }); break;
       // From the dashboard: open a skill, lift or workout; its back button returns here.
-      case 'go': {
-        const { kind, id, tab } = b.dataset;
-        ui.homeY = window.scrollY; ui.homeKey = b.dataset.k; ui.fromHome = true;
-        ui.detail[kind] = id; if (kind === 'skills') { ui.tab[id] = tab || 'stages'; ui.editing[id] = false; }
-        state.settings.view = kind; save(); render(); window.scrollTo(0, 0); $('.back-btn').focus({ preventScroll: true });
+      case 'go': goFromHome(b.dataset.kind, b.dataset.id, b.dataset.tab, b.dataset.k); break;
+      case 'week-today':
+        ui.week = 0; render(); $('[data-act=calendar]').focus({ preventScroll: true });
         break;
-      }
+      case 'calendar': calendarSheet(); break;
       case 'week':
         ui.week = Math.min(0, ui.week + Number(b.dataset.dir)); render();
         { const f = document.querySelector(`[data-act=week][data-dir="${b.dataset.dir}"]:not(:disabled)`) || document.querySelector('[data-act=week]'); f.focus({ preventScroll: true }); }

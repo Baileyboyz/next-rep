@@ -789,3 +789,17 @@ i.k1 { background: var(--mm1); } i.k2 { background: var(--mm2); }
 .sheet-head { position: sticky; top: -8px; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 -18px 6px; padding: 10px 18px 6px; background: var(--surface); }
 .sheet-head h2 { margin: 0; }
 .sheet-head .icon-btn { flex: none; width: 44px; height: 44px; font-size: 18px; }
+
+/* Week card: Today + calendar, and the month view */
+.dash-head { flex-wrap: wrap; }
+.wk-nav { margin-left: auto; }
+.wk-today { min-height: 40px; }
+.wk-today:disabled { opacity: .35; }
+.cal-head h2 { font-size: 16px; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 12px; }
+.cal-w { text-align: center; font-size: 12px; color: var(--text-3); }
+button.wk-day { min-height: 46px; justify-content: center; background: none; font: inherit; font-size: 12px; cursor: pointer; }
+button.wk-day.on { background: var(--surface-2); }
+button.wk-day.today { border-color: var(--accent); }
+button.wk-day.sel { border-color: var(--text); }
+button.wk-day:disabled { opacity: .3; cursor: default; }

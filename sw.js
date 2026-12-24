@@ -1,5 +1,5 @@
 /* Next Rep service worker — caches the app shell so it works offline. */
-const CACHE = 'nextrep-shell-v35';
+const CACHE = 'nextrep-shell-v36';
 const SHELL = ['./', './index.html', './styles.css', './howto.js', './library.js', './liftguide.js', './anatomy.js', './app.js', './manifest.webmanifest',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/icon-maskable-512.png', './icons/wordmark.svg',
   './videos/kip_swing.mp4', './videos/kip_swing.jpg', './videos/knee_raise.mp4', './videos/knee_raise.jpg',

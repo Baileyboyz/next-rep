@@ -2,6 +2,15 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-23 — Step 2i: Today button and training calendar (approved, published)
+
+### Added
+- "Today" button on the dashboard week card, active after scrolling back.
+- Calendar button opening a month view with coloured dots for skills, lifts and WODs, a training-day count, and the sessions for a tapped day.
+
+### Modified
+- Offline cache is `nextrep-shell-v36`.
+
 ## 2026-12-23 — Step 2h: Close button in Settings (approved, published)
 
 ### Added
