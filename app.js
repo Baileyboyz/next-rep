@@ -549,6 +549,7 @@
     if (!ACCENTS.some(([k]) => k === out.settings.accent)) out.settings.accent = 'lime';
     if (out.settings.ratioBasis !== 'single') out.settings.ratioBasis = 'e1';
     if (!['home', 'skills', 'lifts', 'body', 'ratios', 'wods', 'plan'].includes(out.settings.view)) out.settings.view = 'home';
+    out.settings.tabOrder = tabOrder(out.settings.tabOrder);
     delete out.settings.weightUnit;
 
     out.skills = (Array.isArray(src.skills) ? src.skills : []).map((sk) => {
@@ -2008,9 +2009,25 @@
     ['ratios', 'Ratios', ''],
     ['wods', 'WODs', ''],
   ];
+  // Home always stays first; the other buttons follow the order chosen in Settings.
+  function tabOrder(saved) {
+    const keys = ['skills', 'lifts', 'body', 'ratios', 'wods'];
+    const picked = (Array.isArray(saved) ? saved : []).filter((k, i, a) => keys.includes(k) && a.indexOf(k) === i);
+    return picked.concat(keys.filter((k) => !picked.includes(k)));
+  }
+  function orderedViews() {
+    const home = VIEWS.filter(([k]) => k === 'home');
+    return home.concat(tabOrder(state.settings.tabOrder).map((k) => VIEWS.find((x) => x[0] === k)));
+  }
+  function tabOrderRows() {
+    const list = orderedViews().slice(1);
+    return list.map(([k, label], i) => `<li><span>${label}</span>
+      <button type="button" class="icon-btn" data-move="${k}" data-dir="-1" aria-label="Move ${label} left" ${i === 0 ? 'disabled' : ''}>↑</button>
+      <button type="button" class="icon-btn" data-move="${k}" data-dir="1" aria-label="Move ${label} right" ${i === list.length - 1 ? 'disabled' : ''}>↓</button></li>`).join('');
+  }
   function renderNav() {
     const v = state.settings.view;
-    $('#nav').innerHTML = VIEWS.map(([k, label, icon]) =>
+    $('#nav').innerHTML = orderedViews().map(([k, label, icon]) =>
       `<button type="button" data-act="nav" data-view="${k}" class="${v === k ? 'on' : ''}" aria-current="${v === k ? 'page' : 'false'}">${label}</button>`).join('');
     const nav = $('#nav'); const on = nav.querySelector('.on');
     if (on) { const l = on.offsetLeft - nav.offsetLeft; if (l < nav.scrollLeft || l + on.offsetWidth > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = l - 8; }
@@ -3213,6 +3230,11 @@
       <h3 class="sheet-sub">Highlight colour</h3>
       <div class="swatches" role="group" aria-label="Highlight colour">${ACCENTS.map(([k, l, c]) => `<button type="button" class="swatch ${k === accent()[0] ? 'on' : ''}" data-accent-pick="${k}" aria-pressed="${k === accent()[0]}"><i style="background:${c}"></i>${l}</button>`).join('')}</div>
       <div class="divider"></div>
+      <h3 class="sheet-sub">Button order</h3>
+      <p class="muted">Home stays first. The top of this list is the button next to it.</p>
+      <ol class="tab-order">${tabOrderRows()}</ol>
+      <button type="button" class="btn sm ghost block" data-x="taborder">Reset to original order</button>
+      <div class="divider"></div>
       <h3 class="sheet-sub">Backup &amp; data</h3>
       <p class="muted">Your data lives only in this browser. Export a JSON backup weekly so nothing is lost.</p>
       <div class="kv"><span>Last JSON export</span><b>${last ? esc(fmtDate(last)) : 'Never'}</b></div>
@@ -3238,6 +3260,20 @@
           root.querySelectorAll('[data-accent-pick]').forEach((o) => { const on = o === b; o.classList.toggle('on', on); o.setAttribute('aria-pressed', on); });
         };
       });
+      const list = root.querySelector('.tab-order');
+      const saveOrder = (order) => { state.settings.tabOrder = order; save(); render(); list.innerHTML = tabOrderRows(); };
+      list.onclick = (e) => {
+        const b = e.target.closest('[data-move]'); if (!b) return;
+        const { move, dir } = b.dataset;
+        const order = tabOrder(state.settings.tabOrder);
+        const i = order.indexOf(move); const j = i + Number(dir);
+        if (j < 0 || j >= order.length) return;
+        [order[i], order[j]] = [order[j], order[i]];
+        saveOrder(order);
+        const again = list.querySelector(`[data-move="${move}"][data-dir="${dir}"]:not([disabled])`) || list.querySelector(`[data-move="${move}"]:not([disabled])`);
+        if (again) again.focus({ preventScroll: true });
+      };
+      root.querySelector('[data-x=taborder]').onclick = () => saveOrder(tabOrder());
       root.querySelector('[data-x=json]').onclick = () => { closeSheet(); exportJSON(); };
       root.querySelector('[data-x=csv]').onclick = () => { closeSheet(); exportStagesCSV(); };
       root.querySelector('[data-x=csvr]').onclick = () => { closeSheet(); exportRepsCSV(); };

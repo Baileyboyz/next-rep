@@ -2,6 +2,14 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-23 — Step 2g: Button order (approved, published)
+
+### Added
+- "Button order" in Settings: move Skills, Lifts, Body, Ratios and WODs up or down, with a reset. Home stays first. The order is saved and included in JSON backups.
+
+### Modified
+- Offline cache is `nextrep-shell-v34`.
+
 ## 2026-12-23 — Step 2f: Stencil wordmark (approved, published)
 
 ### Modified
