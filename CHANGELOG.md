@@ -2,6 +2,14 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-23 — Step 2h: Close button in Settings (approved, published)
+
+### Added
+- An "X" at the top right of Settings that stays in view while scrolling. The bottom "Close" button remains.
+
+### Modified
+- Offline cache is `nextrep-shell-v35`.
+
 ## 2026-12-23 — Step 2g: Button order (approved, published)
 
 ### Added

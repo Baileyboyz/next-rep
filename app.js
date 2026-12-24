@@ -3226,7 +3226,7 @@
   function dataSheet() {
     const last = state.settings.lastExportAt;
     openSheet(`
-      <h2 id="sheetTitle">Settings</h2>
+      <div class="sheet-head"><h2 id="sheetTitle">Settings</h2><button type="button" class="icon-btn" data-x="x" aria-label="Close">✕</button></div>
       <h3 class="sheet-sub">Highlight colour</h3>
       <div class="swatches" role="group" aria-label="Highlight colour">${ACCENTS.map(([k, l, c]) => `<button type="button" class="swatch ${k === accent()[0] ? 'on' : ''}" data-accent-pick="${k}" aria-pressed="${k === accent()[0]}"><i style="background:${c}"></i>${l}</button>`).join('')}</div>
       <div class="divider"></div>
@@ -3283,6 +3283,7 @@
       root.querySelector('[data-x=csvw]').onclick = () => { closeSheet(); exportWodsCSV(); };
       root.querySelector('[data-x=import]').onclick = () => { closeSheet(); $('#importFile').value = ''; $('#importFile').click(); };
       root.querySelector('[data-x=close]').onclick = closeSheet;
+      root.querySelector('[data-x=x]').onclick = closeSheet;
     });
   }
 
