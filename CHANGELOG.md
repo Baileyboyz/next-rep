@@ -2,6 +2,9 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-24 — Step 2w: remove three faulty videos (approved, published)
+- Removed: false-grip hang video (hands and wrists look wrong) and low-bar transition video (athlete leans sideways along the bar, bar looks bent), and strict chest-to-bar video (legs drift sideways, chest contact not clear). All three stages keep their written instructions and have no video for now. Two videos remain: strict pull-up and weighted pull-up.
+
 ## 2026-12-24 — Step 2v: bar movement videos (approved, published)
 - Removed: all 9 animated videos (kipping swing, kipping pull-up, kipping chest-to-bar, high pull-up, banded and full bar muscle-up, hanging knee raise, strict and kipping toes-to-bar). The user does not like the animated style. Those stages have no video for now. The animated videos were never in the live app.
 - Added: 5 realistic AI-generated demo videos in `app/videos/`: strict pull-up, weighted pull-up, strict chest-to-bar, false-grip hang, low-bar transition. Saved for offline use.

@@ -134,16 +134,11 @@
   const DEMO_CLIPS = {
     strict_pullup: 'Strict pull-up',
     weighted_pullup: 'Weighted strict pull-up',
-    strict_c2b: 'Strict chest-to-bar',
-    false_grip: 'False-grip hang',
-    low_bar: 'Low-bar transition',
   };
   const DEMO_DEFAULTS = {
-    bmu: { 'strict pull-up — 1 rep': 'strict_pullup', 'strict pull-up — 5 reps': 'strict_pullup', 'strict pull-up — 10 reps': 'strict_pullup',
-      'false-grip hang': 'false_grip', 'low-bar transition': 'low_bar' },
+    bmu: { 'strict pull-up — 1 rep': 'strict_pullup', 'strict pull-up — 5 reps': 'strict_pullup', 'strict pull-up — 10 reps': 'strict_pullup' },
     pullup: { 'strict pull-up — 1 rep': 'strict_pullup', 'strict pull-up — 5 reps': 'strict_pullup', 'strict pull-up — 10 reps': 'strict_pullup',
       'weighted strict pull-up': 'weighted_pullup' },
-    c2b: { 'strict chest-to-bar': 'strict_c2b' },
   };
   const defaultDemo = (key, name) => ((DEMO_DEFAULTS[key] || {})[String(name || '').trim().toLowerCase()] || '');
   const demoOf = (sk, st) => {
