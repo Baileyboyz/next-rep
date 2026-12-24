@@ -2,6 +2,17 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-24 — Step 2m: Compact week at top and weight calculator (approved, published)
+
+### Added
+- Calculator button on the week card: percentages of a one-rep max (filled from the lift log, editable) and plates for each side, with adjustable bar weight and plate set, in kg or lbs.
+
+### Modified
+- "This week" is now above "Plan Today"; tap a day to see its sessions. Calendar button is larger.
+- Removed the "Dashboard" heading, date and large logo.
+- "Dashboard order" now covers Recent PRs and Next milestones.
+- Offline cache is `nextrep-shell-v40`.
+
 ## 2026-12-24 — Step 2l: Saved-data safeguard (approved, published)
 
 ### Added

@@ -815,3 +815,26 @@ button.wk-day:disabled { opacity: .3; cursor: default; }
 /* Saved data could not be read */
 .locked p { color: var(--text-2); margin: 10px 0 16px; }
 .topbar [hidden] { display: none !important; }
+
+/* Compact week at the top, and the calculator */
+.wk-card { margin-top: 0; margin-bottom: 12px; }
+.wk-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.wk-tools .wk-big { width: 48px; height: 48px; }
+.wk-tools .wk-big svg { width: 26px; height: 26px; }
+.wk-tools .wk-nav { gap: 4px; }
+.wk-tools .wk-today { padding: 0 9px; }
+.wk-picked { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+.wk-picked .muted { margin: 0; font-size: 14px; color: var(--text-2); }
+.calc-pct { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; }
+.calc-row { display: flex; justify-content: space-between; gap: 8px; min-height: 40px; align-items: center; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); color: var(--text); font: inherit; font-size: 14px; cursor: pointer; }
+.calc-row span { color: var(--text-2); }
+.calc-row b { font-family: var(--mono); }
+.calc-side { margin: 0 0 8px; font-size: 16px; }
+.calc-bar { display: flex; align-items: center; gap: 3px; min-height: 84px; margin-bottom: 12px; overflow-x: auto; }
+.calc-sleeve { flex: none; width: 36px; height: 10px; border-radius: 3px; background: var(--surface-3); }
+.calc-bar span { flex: none; min-width: 26px; padding: 0 3px; display: flex; align-items: center; justify-content: center; border-radius: 6px; background: var(--accent); color: #101210; font-size: 11px; font-weight: 700; }
+.calc-label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: var(--text-2); }
+.calc-plates { display: flex; flex-wrap: wrap; gap: 6px; }
+.calc-plates .btn { min-width: 48px; min-height: 40px; }
+.calc-plates .btn.on { border-color: var(--accent); }
+.calc-plates .btn.off { opacity: .4; text-decoration: line-through; }

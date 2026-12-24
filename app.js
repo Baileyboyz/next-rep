@@ -65,10 +65,8 @@
 
   /* ---------- Units: stored in kg, shown in kg or lb ---------- */
   const ACCENTS = [['lime', 'Lime', '#c8f04b'], ['pink', 'Neon pink', '#ff4fb8'], ['blue', 'Electric blue', '#4cc9ff'], ['orange', 'Orange', '#ff9a3c']];
-  const DASH_SECTIONS = { week: 'This week', prs: 'Recent PRs', milestones: 'Next milestones' };
+  const DASH_SECTIONS = { prs: 'Recent PRs', milestones: 'Next milestones' };
   const accent = () => ACCENTS.find(([k]) => k === state.settings.accent) || ACCENTS[0];
-  // Drawn inline (not loaded as a file) so it always shows and takes the highlight colour.
-  const WORDMARK = `<path transform="translate(8.62 31.00) scale(0.02129)" d="M65 -660V-688H265L651 -29V0H452ZM461 -437V-688H651V-112ZM65 -577 255 -252V0H65ZM781 -688H981V0H781ZM1023 -688H1277V-535H1023ZM1023 -424H1230V-271H1023ZM1023 -153H1277V0H1023ZM1341 -688H1568L2005 0H1777ZM1707 -548 1783 -688H2002L1812 -382ZM1529 -312 1633 -147 1556 0H1337ZM2019 -688H2582V-528H2019ZM2200 -488H2400V0H2200ZM2916 -688H3116V0H2916ZM3198 -234H3158V-387H3192Q3223 -387 3239 -390Q3255 -392 3264 -399Q3272 -406 3275 -420Q3278 -434 3278 -461Q3278 -488 3275 -502Q3272 -517 3264 -524Q3256 -531 3240 -533Q3225 -535 3192 -535H3158V-688H3261Q3332 -688 3376 -674Q3420 -660 3444 -631Q3466 -604 3474 -564Q3481 -524 3481 -461Q3481 -380 3466 -336Q3445 -280 3392 -257L3496 0H3286ZM3590 -688H3790V0H3590ZM3832 -688H4086V-535H3832ZM3832 -424H4039V-271H3832ZM3832 -153H4086V0H3832ZM4206 -688H4406V0H4206ZM4448 -367H4472Q4504 -367 4520 -370Q4535 -372 4544 -381Q4553 -389 4556 -404Q4558 -420 4558 -451Q4558 -482 4556 -498Q4553 -513 4544 -522Q4535 -530 4519 -532Q4503 -535 4472 -535H4448V-688H4531Q4605 -688 4652 -674Q4698 -659 4722 -629Q4745 -601 4753 -558Q4761 -516 4761 -451Q4761 -389 4754 -348Q4746 -307 4724 -279Q4699 -247 4652 -230Q4606 -214 4531 -214H4448Z" style="fill: var(--accent, #c8f04b)"/><g fill="#ecebe4"><rect x="38" y="61.75" width="44" height="6.5" rx="2"/><rect x="31.8" y="44" width="6.4" height="42" rx="2.4"/><rect x="23.8" y="48.5" width="6.4" height="33" rx="2.4"/><rect x="15.8" y="54" width="6.4" height="22" rx="2.4"/><circle cx="12.5" cy="65" r="2.4"/><rect x="81.8" y="44" width="6.4" height="42" rx="2.4"/><rect x="89.8" y="48.5" width="6.4" height="33" rx="2.4"/><rect x="97.8" y="54" width="6.4" height="22" rx="2.4"/><circle cx="107.5" cy="65" r="2.4"/></g>`;
   const unit = () => (state.settings.unit === 'lb' ? 'lb' : 'kg');
   const unitLabel = () => (unit() === 'lb' ? 'lbs' : 'kg');
   const kgToDisplay = (kg) => (unit() === 'lb' ? kg / KG_PER_LB : kg);
@@ -693,6 +691,7 @@
     plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
     eye: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     eyeOff: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 4l16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    calc: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 7h8M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     cal: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 10h16M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     chev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     note: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v12l-4 4H5z M15 20v-4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
@@ -1984,7 +1983,8 @@
     const exp = state.settings.lastExportAt; const due = exp ? daysBetween(exp, today) >= BACKUP_INTERVAL_DAYS : false;
     const tile = (attrs, lbl, val, sub, cls) => `<button type="button" class="card dash-tile" ${attrs}><span class="stat-l">${lbl}</span><span class="stat-v">${val}</span><span class="stat-s ${cls || ''}">${sub}</span></button>`;
     return `<div class="dash">
-      <div class="section-head"><div><h1 class="page-title">Dashboard</h1><p class="page-sub">${WEEKDAYS[weekdayOf(today)]} ${esc(fmtDate(today))}</p></div><svg class="wordmark" viewBox="8 2 104 86" width="116" height="96" role="img" aria-label="Next Rep">${WORDMARK}</svg></div>
+      <h1 class="sr">Dashboard</h1>
+      ${renderWeek(today)}
       <button type="button" class="btn primary block plan-cta" data-act="nav" data-view="plan">Plan Today${planCount() ? `<span>${planCount()} on the list</span>` : ''}</button>
       <div class="dash-tiles">
         <div class="bw-wrap">${!bw ? tile('data-act="nav" data-view="body"', 'Bodyweight', '—', 'Log your first weigh-in')
@@ -1994,21 +1994,25 @@
         ${tile('data-act="data"', 'Last backup', exp ? esc(fmtShort(exp)) : 'Never', exp ? `${esc(relDays(exp))}${due ? ' · due now' : ` · next ${esc(fmtShort(addDays(exp, BACKUP_INTERVAL_DAYS)))}`}` : 'Tap to export', due ? 'warn' : '')}
       </div>
       <button type="button" class="btn block export-now" data-act="export-json">Export now</button>
-      ${dashOrder(state.settings.dashOrder).map((k) => ({ week: renderWeek, prs: renderHomePRs, milestones: renderHomeSkills })[k](today)).join('')}
+      ${dashOrder(state.settings.dashOrder).map((k) => ({ prs: renderHomePRs, milestones: renderHomeSkills })[k](today)).join('')}
     </div>`;
   }
 
   function renderWeek(today) {
     const start = addDays(today, ui.week * 7 - weekdayOf(today)); const days = WEEKDAYS.map((_, i) => addDays(start, i));
-    const log = trainingByDay(); const trained = days.filter((d) => log.has(d)).reverse();
+    const log = trainingByDay(); const trained = days.filter((d) => log.has(d));
     const title = ui.week === 0 ? 'This week' : ui.week === -1 ? 'Last week' : `${fmtShort(days[0])} – ${fmtShort(days[6])}`;
     const dot = (k) => `<i style="background:${KINDS[k][1]}"></i>`;
-    return `<section class="card dash-card" aria-labelledby="wk-t">
-      <div class="dash-head"><div><h2 id="wk-t">${esc(title)}</h2><p>${trained.length ? `${trained.length} training day${trained.length === 1 ? '' : 's'}` : 'Nothing logged'}</p></div>
-        <span class="wk-nav"><button type="button" class="btn sm wk-today" data-act="week-today" ${ui.week === 0 ? 'disabled' : ''}>Today</button><button type="button" class="icon-btn" data-act="calendar" aria-label="Month calendar">${I.cal}</button><button type="button" class="icon-btn prev" data-act="week" data-dir="-1" aria-label="Previous week">${I.chev}</button><button type="button" class="icon-btn next" data-act="week" data-dir="1" aria-label="Next week" ${ui.week === 0 ? 'disabled' : ''}>${I.chev}</button></span></div>
-      <div class="wk-strip" aria-hidden="true">${days.map((d, i) => `<span class="wk-day ${d === today ? 'today' : ''} ${log.has(d) ? 'on' : ''}"><span>${WEEKDAYS[i]}</span><b>${Number(d.slice(8))}</b><em>${Object.keys(KINDS).filter((k) => (log.get(d) || []).some((e) => e.kind === k)).map(dot).join('')}</em></span>`).join('')}</div>
-      ${trained.length ? `<ul class="wk-list">${trained.map((d) => `<li><span class="wk-d">${d === today ? 'Today' : `${WEEKDAYS[weekdayOf(d)]} ${Number(d.slice(8))}`}</span><span class="wk-items">${log.get(d).map(({ kind, x }) => `<button type="button" class="wk-chip" data-act="go" data-kind="${kind}" data-id="${x.id}" data-k="w-${d}-${x.id}">${dot(kind)}${esc(shortName(x))}</button>`).join('')}</span></li>`).join('')}</ul>
-      <div class="legend wk-legend">${Object.keys(KINDS).map((k) => `<span class="lg">${dot(k)}${KINDS[k][0]}</span>`).join('')}</div>` : ui.week === 0 ? '<p class="dash-empty">Sessions, results and practice you log show up here.</p>' : ''}
+    const pick = days.includes(ui.pick) ? ui.pick : '';
+    const kindsOf = (d) => Object.keys(KINDS).filter((k) => (log.get(d) || []).some((e) => e.kind === k));
+    return `<section class="card dash-card wk-card" aria-labelledby="wk-t">
+      <div class="dash-head"><div><h2 id="wk-t">${esc(title)}</h2><p>${trained.length ? `${trained.length} training day${trained.length === 1 ? '' : 's'}` : 'Nothing logged'}</p></div></div>
+      <div class="wk-tools"><button type="button" class="icon-btn wk-big" data-act="calendar" aria-label="Month calendar">${I.cal}</button><button type="button" class="icon-btn wk-big" data-act="calculator" aria-label="Weight calculator">${I.calc}</button>
+        <span class="wk-nav"><button type="button" class="btn sm wk-today" data-act="week-today" ${ui.week === 0 ? 'disabled' : ''}>Today</button><button type="button" class="icon-btn prev" data-act="week" data-dir="-1" aria-label="Previous week">${I.chev}</button><button type="button" class="icon-btn next" data-act="week" data-dir="1" aria-label="Next week" ${ui.week === 0 ? 'disabled' : ''}>${I.chev}</button></span></div>
+      <div class="wk-strip">${days.map((d, i) => `<button type="button" class="wk-day ${d === today ? 'today' : ''} ${log.has(d) ? 'on' : ''} ${d === pick ? 'sel' : ''}" data-act="week-day" data-d="${d}" ${d > today ? 'disabled' : ''} aria-expanded="${d === pick}" aria-label="${esc(fmtDate(d))}${kindsOf(d).length ? `: ${kindsOf(d).map((k) => KINDS[k][0]).join(', ')}` : ''}"><span>${WEEKDAYS[i]}</span><b>${Number(d.slice(8))}</b><em>${kindsOf(d).map(dot).join('')}</em></button>`).join('')}</div>
+      ${pick ? `<div class="wk-picked"><h3 class="sheet-sub">${pick === today ? 'Today' : `${WEEKDAYS[weekdayOf(pick)]} ${esc(fmtDate(pick))}`}</h3>
+        ${log.has(pick) ? `<div class="wk-items">${log.get(pick).map(({ kind, x }) => `<button type="button" class="wk-chip" data-act="go" data-kind="${kind}" data-id="${x.id}" data-k="w-${pick}-${x.id}">${dot(kind)}${esc(shortName(x))}</button>`).join('')}</div>` : '<p class="muted">Nothing logged on this day.</p>'}</div>` : ''}
+      ${trained.length ? `<div class="legend wk-legend">${Object.keys(KINDS).map((k) => `<span class="lg">${dot(k)}${KINDS[k][0]}</span>`).join('')}</div>` : ''}
     </section>`;
   }
 
@@ -2017,6 +2021,91 @@
     ui.homeY = window.scrollY; ui.homeKey = key; ui.fromHome = true;
     ui.detail[kind] = id; if (kind === 'skills') { ui.tab[id] = tab || 'stages'; ui.editing[id] = false; }
     state.settings.view = kind; save(); render(); window.scrollTo(0, 0); $('.back-btn').focus({ preventScroll: true });
+  }
+
+  // Percentages of a one-rep max, and the plates for each side of the bar.
+  const PLATES = { kg: [25, 20, 15, 10, 5, 2.5, 1.25], lb: [45, 35, 25, 10, 5, 2.5] };
+  const BARS = { kg: [20, 15, 10], lb: [45, 35, 25] };
+  const PERCENTS = [100, 95, 90, 85, 80, 75, 70, 65, 60, 55, 50];
+  const STEP = 0.25; // every plate is a multiple of this, in kg or lb
+  // Fewest plates per side that reach the target, or the closest weight below it.
+  function loadPlates(perSide, plates) {
+    const goal = Math.max(0, Math.min(4000, Math.floor(perSide / STEP + 1e-6))); const units = plates.map((p) => Math.round(p / STEP));
+    const count = [0]; const last = [0]; let best = 0;
+    for (let n = 1; n <= goal; n++) {
+      count[n] = Infinity;
+      units.forEach((u) => { if (u <= n && count[n - u] + 1 < count[n]) { count[n] = count[n - u] + 1; last[n] = u; } });
+      if (count[n] < Infinity) best = n;
+    }
+    const used = []; for (let n = best; n > 0; n -= last[n]) used.push(last[n] * STEP);
+    return { side: best * STEP, used: used.sort((x, y) => y - x) };
+  }
+  function calculatorSheet() {
+    const u = unit(); const num = (v) => String(Math.round(v * 100) / 100);
+    const shown = (kg) => Math.round(kgToDisplay(kg) * 10) / 10;
+    const lifts = state.lifts.filter((l) => !l.perHand)
+      .map((l) => ({ l, max: Math.max(0, ...rankedSessions(l).map((s) => s.e1)) }))
+      .sort((a, b) => shortName(a.l).localeCompare(shortName(b.l)));
+    const start = lifts.find((x) => x.l.id === state.settings.calcLift) || (state.settings.calcLift === '' ? null : lifts.find((x) => x.max));
+    const barKg = (state.settings.calcBar || {})[u] || displayToKg(BARS[u][0]);
+    const off = new Set((state.settings.platesOff || {})[u] || []);
+    openSheet(`<div class="sheet-head"><h2 id="sheetTitle">Calculator</h2><button type="button" class="icon-btn" data-x="close" aria-label="Close">✕</button></div>
+      <h3 class="sheet-sub">Percentages</h3>
+      <label class="field"><span>Lift</span><select id="c-lift"><option value="">Other (type a max)</option>${lifts.map(({ l }) => `<option value="${l.id}" ${start && start.l.id === l.id ? 'selected' : ''}>${esc(shortName(l))}</option>`).join('')}</select></label>
+      <label class="field"><span>One-rep max (${unitLabel()})</span><input id="c-max" type="number" inputmode="decimal" min="0" step="any"></label>
+      <p class="hint-line" id="c-from"></p>
+      <p class="hint-line">Percentages are rounded to the nearest weight you can load. Tap one to see the plates.</p>
+      <div class="calc-pct" id="c-pct"></div>
+      <div class="divider"></div>
+      <h3 class="sheet-sub">Plate loading</h3>
+      <div class="row"><label class="field"><span>Total weight (${unitLabel()})</span><input id="c-total" type="number" inputmode="decimal" min="0" step="any"></label>
+        <label class="field"><span>Bar (${unitLabel()})</span><input id="c-bar" type="number" inputmode="decimal" min="0" step="any" value="${shown(barKg)}"></label></div>
+      <div id="c-load" aria-live="polite"></div>
+      <span class="calc-label">Plates you have (tap to turn off)</span>
+      <div class="calc-plates">${PLATES[u].map((v) => `<button type="button" class="btn sm ${off.has(v) ? 'off' : 'on'}" data-plate="${v}" aria-pressed="${!off.has(v)}">${num(v)}</button>`).join('')}</div>
+    `, (root) => {
+      const q = (s) => root.querySelector(s);
+      const read = (s) => { const v = parseFloat(q(s).value); return Number.isFinite(v) && v > 0 ? v : 0; };
+      const plates = () => PLATES[u].filter((v) => !off.has(v));
+      const nearest = (w) => { // nearest weight that can be loaded, up or down
+        const bar = read('#c-bar'); if (!plates().length || w <= bar) return bar;
+        const lo = bar + 2 * loadPlates((w - bar) / 2, plates()).side;
+        const hi = bar + 2 * loadPlates((w - bar) / 2 + Math.min(...plates()), plates()).side;
+        return hi - w < w - lo ? hi : lo;
+      };
+      const drawLoad = () => {
+        const total = read('#c-total'); const bar = read('#c-bar');
+        if (!total) { q('#c-load').innerHTML = '<p class="muted">Type a weight, or tap a percentage above.</p>'; return; }
+        if (total < bar) { q('#c-load').innerHTML = '<p class="muted">That’s lighter than the bar.</p>'; return; }
+        const r = loadPlates((total - bar) / 2, plates()); const got = bar + 2 * r.side;
+        q('#c-load').innerHTML = `<p class="calc-side">${r.used.length ? `Each side: <b>${r.used.map(num).join(' + ')}</b> ${unitLabel()}` : '<b>Empty bar</b>'}</p>
+          ${Math.abs(got - total) > 0.01 ? `<p class="muted">Closest you can load: ${num(got)} ${unitLabel()}</p>` : ''}
+          <div class="calc-bar" aria-hidden="true"><i class="calc-sleeve"></i>${r.used.map((v) => `<span style="height:${Math.round(34 + 46 * (v / PLATES[u][0]))}px">${num(v)}</span>`).join('')}</div>`;
+      };
+      const drawPct = () => {
+        const max = read('#c-max');
+        q('#c-pct').innerHTML = max ? PERCENTS.map((p) => { const w = nearest(max * p / 100); return `<button type="button" class="calc-row" data-w="${w}"><span>${p}%</span><b>${num(w)} ${unitLabel()}</b></button>`; }).join('') : '';
+      };
+      const fill = () => {
+        const x = lifts.find((y) => y.l.id === q('#c-lift').value);
+        q('#c-max').value = x && x.max ? shown(x.max) : '';
+        q('#c-from').textContent = x && x.max ? 'Estimated from your lift log. You can type over it.' : x ? 'Nothing logged for this lift yet. Type your max.' : 'Type any one-rep max.';
+        drawPct();
+      };
+      q('[data-x=close]').onclick = closeSheet;
+      q('#c-lift').onchange = () => { state.settings.calcLift = q('#c-lift').value; save(); fill(); };
+      q('#c-max').oninput = () => { q('#c-from').textContent = ''; drawPct(); };
+      q('#c-total').oninput = drawLoad;
+      q('#c-bar').oninput = () => { if (read('#c-bar')) { state.settings.calcBar = Object.assign({}, state.settings.calcBar, { [u]: displayToKg(read('#c-bar')) }); save(); } drawPct(); drawLoad(); };
+      q('#c-pct').onclick = (e) => { const b = e.target.closest('[data-w]'); if (!b) return; q('#c-total').value = num(Number(b.dataset.w)); drawLoad(); q('#c-load').scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+      q('.calc-plates').onclick = (e) => {
+        const b = e.target.closest('[data-plate]'); if (!b) return; const v = Number(b.dataset.plate);
+        if (off.has(v)) off.delete(v); else off.add(v);
+        b.className = `btn sm ${off.has(v) ? 'off' : 'on'}`; b.setAttribute('aria-pressed', !off.has(v));
+        state.settings.platesOff = Object.assign({}, state.settings.platesOff, { [u]: [...off] }); save(); drawPct(); drawLoad();
+      };
+      fill(); drawLoad();
+    });
   }
 
   // Month view of the training log. Opens on the month of the week being shown.
@@ -3343,7 +3432,7 @@
       <button type="button" class="btn sm ghost block" data-x="taborder">Reset to original order</button>
       <div class="divider"></div>
       <h3 class="sheet-sub">Dashboard order</h3>
-      <p class="muted">The sections under “Export now”.</p>
+      <p class="muted">The sections under “Export now”. “This week” stays at the top.</p>
       <ol class="tab-order dash-order">${dashOrderRows()}</ol>
       <button type="button" class="btn sm ghost block" data-x="dashorder">Reset to original order</button>
       <div class="divider"></div>
@@ -3462,6 +3551,10 @@
         ui.week = 0; render(); $('[data-act=calendar]').focus({ preventScroll: true });
         break;
       case 'calendar': calendarSheet(); break;
+      case 'calculator': calculatorSheet(); break;
+      case 'week-day':
+        ui.pick = ui.pick === b.dataset.d ? '' : b.dataset.d; render(); $(`[data-act=week-day][data-d="${b.dataset.d}"]`).focus({ preventScroll: true });
+        break;
       case 'toggle-bw': case 'toggle-milestones': case 'toggle-prs': {
         const key = { 'toggle-bw': 'hideBw', 'toggle-milestones': 'msClosed', 'toggle-prs': 'prsClosed' }[b.dataset.act];
         state.settings[key] = !state.settings[key]; save(); render();
