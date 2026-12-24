@@ -892,3 +892,6 @@ button.wk-day:disabled { opacity: .3; cursor: default; }
   .topbar #homeBtn, .topbar #dataBtn { width: 36px; min-width: 36px; }
   .topbar .unit-toggle button { padding-left: 8px; padding-right: 8px; min-width: 0; }
 }
+
+/* Full machine names: never cut a long one off */
+.cap-name { -webkit-line-clamp: 4; }

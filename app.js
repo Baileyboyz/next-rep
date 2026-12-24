@@ -512,6 +512,20 @@
     return f >= 1 - 1e-9 ? 100 : Math.floor(f * 100);
   }
 
+  // Common gym machines, put on the Machines tab once. Removed or deleted ones stay gone.
+  const machineList = () => (window.NEXTREP_LIBRARY || {}).MACHINES || [];
+  const seedMachine = ([key, name]) => blankLift({ key, name, machine: true });
+  function addMachines(src, out) {
+    out.seededMachineKeys = Array.isArray(src.seededMachineKeys) ? src.seededMachineKeys.slice() : [];
+    machineList().forEach((m) => {
+      const [key, name] = m;
+      if (out.seededMachineKeys.includes(key)) return;
+      out.seededMachineKeys.push(key);
+      // Already there under this key or name: leave it exactly where the user has it.
+      if (!out.lifts.some((l) => l.key === key || norm(l.name) === norm(name))) out.lifts.push(seedMachine(m));
+    });
+  }
+
   function freshState() {
     return {
       version: SCHEMA_VERSION,
@@ -521,7 +535,8 @@
       seededWodKeys: WOD_ORDER.slice(),
       settings: { lastExportAt: null, backupSnoozeUntil: null, unit: 'kg', view: 'home' },
       skills: SEED_ORDER.map(seedSkill),
-      lifts: LIFT_ORDER.map(seedLift),
+      seededMachineKeys: machineList().map((m) => m[0]),
+      lifts: LIFT_ORDER.map(seedLift).concat(machineList().map(seedMachine)),
       wods: WOD_ORDER.map((k) => WOD_SEEDS[k]()),
       body: { entries: [], strengthLift: 'total' },
       plan: { date: '', items: [] },
@@ -602,6 +617,7 @@
       if (own) { if (!own.key) own.key = key; } else out.skills.push(fresh); // one already added by hand is kept
     });
     normalizeLifts(src, out); // v2 → v3: lift log added
+    addMachines(src, out);
     normalizeBody(src, out); // v3 → v4: body metrics added
     normalizeWods(src, out); // v5 → v6: benchmark WODs added
     normalizePlan(src, out);
@@ -768,7 +784,7 @@
   }
 
   /* ---------- Capsule overview (Skills, Lifts and WODs) ---------- */
-  const FIGS = ['mlegpress', 'mpulldown', 'mchest', 'mlegext', 'bmu', 'pullup', 'c2b', 't2b', 'hspu', 'du', 'squat', 'deadlift', 'bench', 'ohp', 'clean', 'snatch', 'fran', 'cindy', 'murph',
+  const FIGS = ['mhack', 'mlegcurl', 'mlyingcurl', 'mcalf', 'mabduct', 'madduct', 'mkickback', 'mincline', 'mpecdeck', 'mcrossover', 'mrow', 'mmachinerow', 'mrevdeck', 'mbackext', 'mshoulder', 'mlateral', 'mcurl', 'mpreacher', 'mcablecurl', 'mpushdown', 'mabcrunch', 'mcablecrunch', 'msmithsq', 'msmithbench', 'mlegpress', 'mpulldown', 'mchest', 'mlegext', 'bmu', 'pullup', 'c2b', 't2b', 'hspu', 'du', 'squat', 'deadlift', 'bench', 'ohp', 'clean', 'snatch', 'fran', 'cindy', 'murph',
     'pushpress', 'curl', 'cj', 'dbcurl', 'dbbench', 'dbohp', 'fsquat', 'hpclean', 'ohsquat', 'pclean', 'psnatch', 'daniel',
     'rmu', 'ringdip', 'hswalk', 'pistol', 'rope', 'pushup', 'wallwalk',
     'ringrow', 'lpullup', 'skincat', 'bardip', 'hshold', 'kte', 'lsit', 'situp', 'ghdsu', 'backext', 'plank', 'hollow', 'airsquat', 'lunge', 'stepup', 'boxjump', 'burpee', 'bbjo', 'wallball', 'su', 'tu', 'zercher', 'boxsquat', 'goblet', 'dbfsquat', 'bulgarian', 'frlunge', 'dblunge', 'sumodl', 'rdl', 'trapdl', 'sdhp', 'goodmorning', 'hipthrust', 'pushjerk', 'splitjerk', 'incline', 'cgbench', 'dbpushpress', 'bbrow', 'dbrow', 'thruster', 'cluster', 'hclean', 'hpsnatch', 'hsnatch', 'snbalance', 'musclesn', 'dbsnatch', 'dbthruster', 'dbclean', 'kbswing', 'tgu', 'amanda', 'angie', 'annie', 'barbara', 'chelsea', 'diane', 'elizabeth', 'eva', 'grace', 'helen', 'isabel', 'jackie', 'karen', 'kelly', 'linda', 'mary', 'nancy', 'nastygirls', 'badger', 'dt', 'jt', 'michael', 'nate', 'randy', 'cftotal', 'fgb', 'filthy50', 'run400', 'run1mi', 'run5k', 'row500', 'row2k'];

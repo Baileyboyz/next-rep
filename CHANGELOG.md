@@ -2,6 +2,12 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-24 — Step 2t: athlete figures for all machines (approved, published)
+- Added: athlete figures for the other 24 machines, so all 28 common machines now have their own.
+
+## 2026-12-24 — Step 2s: common machines already on the Machines tab (approved, published)
+- Modified: the 28 common strength machines are now added to the Machines tab automatically, once. Removed or deleted machines do not come back. Existing lifts, machines and history are not changed.
+
 ## 2026-12-24 — Step 2r: machine checkbox in settings only (approved, published)
 - Modified: the "This is a machine" checkbox no longer appears when adding a new lift or machine; the new item goes to the tab it was added from. The checkbox stays in settings, to move an item between Lifts and Machines.
 
