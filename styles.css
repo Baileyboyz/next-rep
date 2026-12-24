@@ -803,3 +803,15 @@ button.wk-day.on { background: var(--surface-2); }
 button.wk-day.today { border-color: var(--accent); }
 button.wk-day.sel { border-color: var(--text); }
 button.wk-day:disabled { opacity: .3; cursor: default; }
+
+/* Dashboard: hide bodyweight, collapse milestones */
+.bw-wrap { position: relative; display: grid; min-width: 0; }
+.bw-eye { position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; background: none; color: var(--text-2); cursor: pointer; }
+.bw-eye svg { width: 20px; height: 20px; }
+.ms-head { flex-wrap: nowrap; }
+.ms-toggle { flex: none; }
+.ms-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+
+/* Saved data could not be read */
+.locked p { color: var(--text-2); margin: 10px 0 16px; }
+.topbar [hidden] { display: none !important; }

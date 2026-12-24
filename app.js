@@ -65,6 +65,7 @@
 
   /* ---------- Units: stored in kg, shown in kg or lb ---------- */
   const ACCENTS = [['lime', 'Lime', '#c8f04b'], ['pink', 'Neon pink', '#ff4fb8'], ['blue', 'Electric blue', '#4cc9ff'], ['orange', 'Orange', '#ff9a3c']];
+  const DASH_SECTIONS = { week: 'This week', prs: 'Recent PRs', milestones: 'Next milestones' };
   const accent = () => ACCENTS.find(([k]) => k === state.settings.accent) || ACCENTS[0];
   // Drawn inline (not loaded as a file) so it always shows and takes the highlight colour.
   const WORDMARK = `<path transform="translate(8.62 31.00) scale(0.02129)" d="M65 -660V-688H265L651 -29V0H452ZM461 -437V-688H651V-112ZM65 -577 255 -252V0H65ZM781 -688H981V0H781ZM1023 -688H1277V-535H1023ZM1023 -424H1230V-271H1023ZM1023 -153H1277V0H1023ZM1341 -688H1568L2005 0H1777ZM1707 -548 1783 -688H2002L1812 -382ZM1529 -312 1633 -147 1556 0H1337ZM2019 -688H2582V-528H2019ZM2200 -488H2400V0H2200ZM2916 -688H3116V0H2916ZM3198 -234H3158V-387H3192Q3223 -387 3239 -390Q3255 -392 3264 -399Q3272 -406 3275 -420Q3278 -434 3278 -461Q3278 -488 3275 -502Q3272 -517 3264 -524Q3256 -531 3240 -533Q3225 -535 3192 -535H3158V-688H3261Q3332 -688 3376 -674Q3420 -660 3444 -631Q3466 -604 3474 -564Q3481 -524 3481 -461Q3481 -380 3466 -336Q3445 -280 3392 -257L3496 0H3286ZM3590 -688H3790V0H3590ZM3832 -688H4086V-535H3832ZM3832 -424H4039V-271H3832ZM3832 -153H4086V0H3832ZM4206 -688H4406V0H4206ZM4448 -367H4472Q4504 -367 4520 -370Q4535 -372 4544 -381Q4553 -389 4556 -404Q4558 -420 4558 -451Q4558 -482 4556 -498Q4553 -513 4544 -522Q4535 -530 4519 -532Q4503 -535 4472 -535H4448V-688H4531Q4605 -688 4652 -674Q4698 -659 4722 -629Q4745 -601 4753 -558Q4761 -516 4761 -451Q4761 -389 4754 -348Q4746 -307 4724 -279Q4699 -247 4652 -230Q4606 -214 4531 -214H4448Z" style="fill: var(--accent, #c8f04b)"/><g fill="#ecebe4"><rect x="38" y="61.75" width="44" height="6.5" rx="2"/><rect x="31.8" y="44" width="6.4" height="42" rx="2.4"/><rect x="23.8" y="48.5" width="6.4" height="33" rx="2.4"/><rect x="15.8" y="54" width="6.4" height="22" rx="2.4"/><circle cx="12.5" cy="65" r="2.4"/><rect x="81.8" y="44" width="6.4" height="42" rx="2.4"/><rect x="89.8" y="48.5" width="6.4" height="33" rx="2.4"/><rect x="97.8" y="54" width="6.4" height="22" rx="2.4"/><circle cx="107.5" cy="65" r="2.4"/></g>`;
@@ -550,6 +551,7 @@
     if (out.settings.ratioBasis !== 'single') out.settings.ratioBasis = 'e1';
     if (!['home', 'skills', 'lifts', 'body', 'ratios', 'wods', 'plan'].includes(out.settings.view)) out.settings.view = 'home';
     out.settings.tabOrder = tabOrder(out.settings.tabOrder);
+    out.settings.dashOrder = dashOrder(out.settings.dashOrder);
     delete out.settings.weightUnit;
 
     out.skills = (Array.isArray(src.skills) ? src.skills : []).map((sk) => {
@@ -608,17 +610,25 @@
     return out;
   }
 
+  // Safeguard: if saved data exists but can't be read, nothing is written over it.
+  const UNREADABLE_KEY = 'nextrep.v1.unreadable';
+  let locked = null; // { raw } while saved data can't be read
   function load() {
+    let raw = null;
     try {
-      const raw = store.get(STORAGE_KEY) || store.get(LEGACY_STORAGE_KEY);
-      if (raw) return normalize(JSON.parse(raw));
-    } catch (e) { console.warn('Could not read saved data', e); }
+      raw = store.get(STORAGE_KEY) ?? store.get(LEGACY_STORAGE_KEY);
+      if (raw === null) return freshState(); // nothing saved yet
+      const data = JSON.parse(raw);
+      if (!data || !Array.isArray(data.skills)) throw new Error('Saved data is not in the expected form');
+      return normalize(data);
+    } catch (e) { console.warn('Could not read saved data', e); locked = { raw }; }
     return freshState();
   }
 
   let state = load();
   state.settings.view = 'home'; // the app always opens on the dashboard
   const save = () => {
+    if (locked) return;
     try { store.set(STORAGE_KEY, JSON.stringify(state)); }
     catch (e) { toast('Could not save — storage may be full'); }
   };
@@ -681,6 +691,8 @@
     trash: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-8 0l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     pencil: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
     plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+    eye: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    eyeOff: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 4l16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     cal: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 10h16M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     chev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     note: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v12l-4 4H5z M15 20v-4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
@@ -694,7 +706,33 @@
       `<button type="button" data-act="set-unit" data-unit="lb" aria-pressed="${u === 'lb'}" class="${u === 'lb' ? 'on' : ''}">lbs</button>`;
   }
 
+  // Shown instead of the app, so nothing new is entered that couldn't be saved.
+  function renderLocked() {
+    ['#nav', '#unitToggle', '#dataBtn', '#banner'].forEach((s) => { $(s).hidden = true; });
+    $('#app').innerHTML = `<section class="card dash-card locked" aria-labelledby="lk-t"><h1 id="lk-t" class="page-title">Your saved data couldn’t be read</h1>
+      <p>Nothing has been changed or deleted. Next Rep won’t save anything over it.</p>
+      <div class="stack">
+        <button type="button" class="btn primary block" data-lock="retry">Try again</button>
+        ${locked.raw === null ? '' : '<button type="button" class="btn block" data-lock="copy">Save a copy of my data</button>'}
+        <button type="button" class="btn block" data-lock="restore">Restore from a JSON backup</button>
+      </div></section>`;
+    $('#app').querySelector('[data-lock=retry]').onclick = () => location.reload();
+    $('#app').querySelector('[data-lock=restore]').onclick = () => { $('#importFile').value = ''; $('#importFile').click(); };
+    const copy = $('#app').querySelector('[data-lock=copy]');
+    if (copy) copy.onclick = () => deliverFile(`next-rep-recovered-${todayISO()}.json`, 'application/json', locked.raw);
+  }
+  // Only for a restore the user has confirmed. The unreadable data is set aside first.
+  function unlockForRestore() {
+    if (!locked) return true;
+    try { if (locked.raw !== null) store.set(UNREADABLE_KEY, locked.raw); }
+    catch (e) { toast('Not restored — there isn’t room to keep your old data safe'); return false; }
+    locked = null;
+    ['#nav', '#unitToggle', '#dataBtn'].forEach((s) => { $(s).hidden = false; });
+    return true;
+  }
+
   function render() {
+    if (locked) { renderLocked(); return; }
     document.documentElement.dataset.accent = accent()[0];
     renderUnitToggle();
     renderNav();
@@ -1949,14 +1987,14 @@
       <div class="section-head"><div><h1 class="page-title">Dashboard</h1><p class="page-sub">${WEEKDAYS[weekdayOf(today)]} ${esc(fmtDate(today))}</p></div><svg class="wordmark" viewBox="8 2 104 86" width="116" height="96" role="img" aria-label="Next Rep">${WORDMARK}</svg></div>
       <button type="button" class="btn primary block plan-cta" data-act="nav" data-view="plan">Plan Today${planCount() ? `<span>${planCount()} on the list</span>` : ''}</button>
       <div class="dash-tiles">
-        ${bw ? tile('data-act="nav" data-view="body"', 'Bodyweight', `${fmtNum(bw.kg)}<small>${unitLabel()}</small>`, `${esc(relDays(bw.date))} · 7-day avg ${fmtNum(bw.avg)}`)
-          : tile('data-act="nav" data-view="body"', 'Bodyweight', '—', 'Log your first weigh-in')}
+        <div class="bw-wrap">${!bw ? tile('data-act="nav" data-view="body"', 'Bodyweight', '—', 'Log your first weigh-in')
+          : state.settings.hideBw ? tile('data-act="nav" data-view="body"', 'Bodyweight', '•••', 'Hidden')
+          : tile('data-act="nav" data-view="body"', 'Bodyweight', `${fmtNum(bw.kg)}<small>${unitLabel()}</small>`, `${esc(relDays(bw.date))} · 7-day avg ${fmtNum(bw.avg)}`)}
+          ${bw ? `<button type="button" class="bw-eye" data-act="toggle-bw" aria-label="${state.settings.hideBw ? 'Show' : 'Hide'} bodyweight" aria-pressed="${!!state.settings.hideBw}">${state.settings.hideBw ? I.eyeOff : I.eye}</button>` : ''}</div>
         ${tile('data-act="data"', 'Last backup', exp ? esc(fmtShort(exp)) : 'Never', exp ? `${esc(relDays(exp))}${due ? ' · due now' : ` · next ${esc(fmtShort(addDays(exp, BACKUP_INTERVAL_DAYS)))}`}` : 'Tap to export', due ? 'warn' : '')}
       </div>
       <button type="button" class="btn block export-now" data-act="export-json">Export now</button>
-      ${renderWeek(today)}
-      ${renderHomePRs()}
-      ${renderHomeSkills(today)}
+      ${dashOrder(state.settings.dashOrder).map((k) => ({ week: renderWeek, prs: renderHomePRs, milestones: renderHomeSkills })[k](today)).join('')}
     </div>`;
   }
 
@@ -2027,10 +2065,12 @@
 
   function renderHomePRs() {
     const prs = allPRs().slice(0, 5);
-    return `<section class="card dash-card" aria-labelledby="pr-t"><div class="dash-head"><h2 id="pr-t">Recent PRs</h2></div>
+    return `<section class="card dash-card" aria-labelledby="pr-t"><div class="dash-head ms-head"><h2 id="pr-t">Recent PRs</h2><button type="button" class="icon-btn ms-toggle" data-act="toggle-prs" aria-label="${state.settings.prsClosed ? 'Show' : 'Hide'} recent PRs" aria-expanded="${!state.settings.prsClosed}" aria-controls="pr-body">${I.chev}</button></div>
+      <div id="pr-body" ${state.settings.prsClosed ? 'hidden' : ''}>
       ${prs.length ? `<ul class="dash-list">${prs.map((e, n) => `<li><button type="button" class="dash-row" data-act="go" data-kind="${e.kind}" data-id="${e.x.id}" data-tab="reps" data-k="p-${n}">
         <img src="${figOf(e.x)}" alt="" width="44" height="44"><span class="dash-main"><b>${esc(e.name)}</b><span class="dash-pr">${esc(e.val)}</span></span>
         <span class="dash-side">${esc(relDays(e.date))}</span></button></li>`).join('')}</ul>` : '<p class="dash-empty">No PRs yet. Your first log of anything sets the baseline, and the next best shows here.</p>'}
+      </div>
     </section>`;
   }
 
@@ -2038,7 +2078,8 @@
     const started = state.skills.filter((sk) => progressOf(sk).pct > 0 || lastPracticed(sk));
     const rest = started.length ? state.skills.length - started.length : 0; // nothing started yet: show them all
     const list = (started.length ? started : state.skills).slice().sort((a, b) => shortName(a).localeCompare(shortName(b), undefined, { sensitivity: 'base', numeric: true }));
-    return `<section class="card dash-card" aria-labelledby="ms-t"><div class="dash-head"><div><h2 id="ms-t">Next milestones</h2><p>With days since you last practiced</p></div></div>
+    return `<section class="card dash-card" aria-labelledby="ms-t"><div class="dash-head ms-head"><div><h2 id="ms-t">Next milestones</h2><p>With days since you last practiced</p></div><button type="button" class="icon-btn ms-toggle" data-act="toggle-milestones" aria-label="${state.settings.msClosed ? 'Show' : 'Hide'} next milestones" aria-expanded="${!state.settings.msClosed}" aria-controls="ms-body">${I.chev}</button></div>
+      <div id="ms-body" ${state.settings.msClosed ? 'hidden' : ''}>
       ${list.length ? `<ul class="dash-list">${list.map((sk) => {
         const p = progressOf(sk), nx = nextStage(sk), lp = lastPracticed(sk); const n = lp ? Math.max(0, daysBetween(lp, today)) : null;
         return `<li><button type="button" class="dash-row" data-act="go" data-kind="skills" data-id="${sk.id}" data-k="s-${sk.id}">
@@ -2048,6 +2089,7 @@
           <span class="dash-side days">${n === null ? 'Not yet' : n === 0 ? '<b>Today</b>' : `<b>${n}</b>day${n === 1 ? '' : 's'}`}</span></button></li>`;
       }).join('')}</ul>` : '<p class="dash-empty">No skills yet. Add one in the Skills tab.</p>'}
       ${rest ? `<button type="button" class="btn sm ghost block dash-more" data-act="nav" data-view="skills">${rest} not started · see all skills</button>` : ''}
+      </div>
     </section>`;
   }
 
@@ -2066,6 +2108,17 @@
     const keys = ['skills', 'lifts', 'body', 'ratios', 'wods'];
     const picked = (Array.isArray(saved) ? saved : []).filter((k, i, a) => keys.includes(k) && a.indexOf(k) === i);
     return picked.concat(keys.filter((k) => !picked.includes(k)));
+  }
+  function dashOrder(saved) {
+    const keys = Object.keys(DASH_SECTIONS);
+    const picked = (Array.isArray(saved) ? saved : []).filter((k, i, a) => keys.includes(k) && a.indexOf(k) === i);
+    return picked.concat(keys.filter((k) => !picked.includes(k)));
+  }
+  function dashOrderRows() {
+    const list = dashOrder(state.settings.dashOrder);
+    return list.map((k, i) => `<li><span>${DASH_SECTIONS[k]}</span>
+      <button type="button" class="icon-btn" data-move="${k}" data-dir="-1" aria-label="Move ${DASH_SECTIONS[k]} up" ${i === 0 ? 'disabled' : ''}>↑</button>
+      <button type="button" class="icon-btn" data-move="${k}" data-dir="1" aria-label="Move ${DASH_SECTIONS[k]} down" ${i === list.length - 1 ? 'disabled' : ''}>↓</button></li>`).join('');
   }
   function orderedViews() {
     const home = VIEWS.filter(([k]) => k === 'home');
@@ -3157,6 +3210,7 @@
       const text = String(reader.result || '');
       const isJSON = /\.json$/i.test(file.name) || /^\s*[{[]/.test(text);
       try {
+        if (locked && !isJSON) throw new Error('Choose a JSON backup file.');
         if (isJSON) {
           const data = JSON.parse(text);
           if (!data || !Array.isArray(data.skills)) throw new Error('This doesn’t look like a Next Rep backup.');
@@ -3170,9 +3224,10 @@
             body: `It contains ${incoming.skills.length} skills, ${stageCount} stages, ${repCount} logged reps, ${incoming.lifts.length} lifts with ${sesCount} sessions, ${incoming.body.entries.length} body-metric entries, and ${incoming.wods.reduce((n, w) => n + w.results.length, 0)} workout results. Everything currently in the app will be replaced.`,
             confirmLabel: 'Replace and restore', danger: true,
             onConfirm: () => {
+              const wasLocked = !!locked; if (!unlockForRestore()) return;
               const prev = state;
               state = incoming; save(); render();
-              toast('Backup restored', () => { state = prev; save(); render(); });
+              toast('Backup restored', wasLocked ? null : () => { state = prev; save(); render(); });
             },
           });
         } else {
@@ -3287,6 +3342,11 @@
       <ol class="tab-order">${tabOrderRows()}</ol>
       <button type="button" class="btn sm ghost block" data-x="taborder">Reset to original order</button>
       <div class="divider"></div>
+      <h3 class="sheet-sub">Dashboard order</h3>
+      <p class="muted">The sections under “Export now”.</p>
+      <ol class="tab-order dash-order">${dashOrderRows()}</ol>
+      <button type="button" class="btn sm ghost block" data-x="dashorder">Reset to original order</button>
+      <div class="divider"></div>
       <h3 class="sheet-sub">Backup &amp; data</h3>
       <p class="muted">Your data lives only in this browser. Export a JSON backup weekly so nothing is lost.</p>
       <div class="kv"><span>Last JSON export</span><b>${last ? esc(fmtDate(last)) : 'Never'}</b></div>
@@ -3326,6 +3386,20 @@
         if (again) again.focus({ preventScroll: true });
       };
       root.querySelector('[data-x=taborder]').onclick = () => saveOrder(tabOrder());
+      const dList = root.querySelector('.dash-order');
+      const saveDash = (order) => { state.settings.dashOrder = order; save(); render(); dList.innerHTML = dashOrderRows(); };
+      dList.onclick = (e) => {
+        const b = e.target.closest('[data-move]'); if (!b) return;
+        const { move, dir } = b.dataset;
+        const order = dashOrder(state.settings.dashOrder);
+        const i = order.indexOf(move); const j = i + Number(dir);
+        if (j < 0 || j >= order.length) return;
+        [order[i], order[j]] = [order[j], order[i]];
+        saveDash(order);
+        const again = dList.querySelector(`[data-move="${move}"][data-dir="${dir}"]:not([disabled])`) || dList.querySelector(`[data-move="${move}"]:not([disabled])`);
+        if (again) again.focus({ preventScroll: true });
+      };
+      root.querySelector('[data-x=dashorder]').onclick = () => saveDash(dashOrder());
       root.querySelector('[data-x=json]').onclick = () => { closeSheet(); exportJSON(); };
       root.querySelector('[data-x=csv]').onclick = () => { closeSheet(); exportStagesCSV(); };
       root.querySelector('[data-x=csvr]').onclick = () => { closeSheet(); exportRepsCSV(); };
@@ -3388,6 +3462,12 @@
         ui.week = 0; render(); $('[data-act=calendar]').focus({ preventScroll: true });
         break;
       case 'calendar': calendarSheet(); break;
+      case 'toggle-bw': case 'toggle-milestones': case 'toggle-prs': {
+        const key = { 'toggle-bw': 'hideBw', 'toggle-milestones': 'msClosed', 'toggle-prs': 'prsClosed' }[b.dataset.act];
+        state.settings[key] = !state.settings[key]; save(); render();
+        $(`[data-act=${b.dataset.act}]`).focus({ preventScroll: true });
+        break;
+      }
       case 'week':
         ui.week = Math.min(0, ui.week + Number(b.dataset.dir)); render();
         { const f = document.querySelector(`[data-act=week][data-dir="${b.dataset.dir}"]:not(:disabled)`) || document.querySelector('[data-act=week]'); f.focus({ preventScroll: true }); }

@@ -2,6 +2,36 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-24 — Step 2l: Saved-data safeguard (approved, published)
+
+### Added
+- If saved data cannot be read, the app now shows a recovery screen (try again, save a copy, restore a backup) and writes nothing over it. A confirmed restore first sets the unreadable data aside.
+
+### Modified
+- Offline cache is `nextrep-shell-v39`.
+
+## 2026-12-24 — Step 2k: Collapsible Recent PRs and dashboard order (approved, published)
+
+### Added
+- Arrow on "Recent PRs" to collapse or expand it; the choice is remembered.
+- "Dashboard order" in Settings to move This week, Recent PRs and Next milestones up or down, with a reset. Saved and included in JSON backups.
+
+### Fixed before publishing
+- A loading error in the first preview of this step left the app empty. Saved data from the live version is now tested as loading intact.
+
+### Modified
+- Offline cache is `nextrep-shell-v38`.
+
+## 2026-12-24 — Step 2j: Hide bodyweight and collapse milestones (approved, published)
+
+### Added
+- Eye button on the dashboard Bodyweight box to hide or show the weight and 7-day average.
+- Arrow on "Next milestones" to collapse or expand it.
+- Both choices are remembered.
+
+### Modified
+- Offline cache is `nextrep-shell-v37`.
+
 ## 2026-12-23 — Step 2i: Today button and training calendar (approved, published)
 
 ### Added
