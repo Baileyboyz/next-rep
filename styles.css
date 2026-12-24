@@ -859,3 +859,21 @@ button.wk-day:disabled { opacity: .3; cursor: default; }
 .tool-move .icon-btn { width: 44px; height: 44px; font-size: 18px; }
 .tool-move .icon-btn:disabled { opacity: .3; }
 #wod-sum { margin: 10px 0 12px; }
+
+/* Favourites in "Add to today" */
+.lib-row .fav-btn { flex: none; width: 40px; height: 40px; font-size: 20px; line-height: 1; color: var(--text-2); }
+.lib-row .fav-btn.on { color: var(--accent); border-color: var(--accent); }
+
+.fav-card { margin: 12px 0; }
+.fav-grid { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.fav-grid li { position: relative; display: flex; }
+.fav-add { width: 100%; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 72px; padding: 8px 26px 8px 8px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.fav-add img { flex: none; object-fit: contain; }
+.fav-add span { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.fav-add b { font-size: 13.5px; line-height: 1.15; overflow-wrap: break-word; }
+.fav-add small { display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: var(--accent); }
+.fav-add small svg { width: 13px; height: 13px; }
+.fav-add:disabled { opacity: .55; cursor: default; }
+.fav-remove { position: absolute; top: 0; right: 0; width: 34px; height: 34px; border: 0; background: none; color: var(--accent); font-size: 17px; cursor: pointer; }
+.plan-empty { margin-bottom: 12px; }
+.fav-card .hint-line { margin: 12px 0 0; }

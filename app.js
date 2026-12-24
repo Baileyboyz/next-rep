@@ -554,6 +554,7 @@
     out.settings.dashOrder = dashOrder(out.settings.dashOrder);
     out.settings.toolOrder = toolOrder(out.settings.toolOrder);
     delete out.settings.weightUnit;
+    out.settings.favs = (Array.isArray(out.settings.favs) ? out.settings.favs : []).filter((f, i, a) => typeof f === 'string' && a.indexOf(f) === i);
 
     out.skills = (Array.isArray(src.skills) ? src.skills : []).map((sk) => {
       let key = sk.key || '';
@@ -2941,45 +2942,90 @@
     const items = planToday().items.filter(planFind);
     return `<button type="button" class="back-btn" data-act="nav" data-view="home">${I.chev}<span>Home</span></button>
       <div class="section-head"><div><h1 class="page-title">Plan Today</h1><p class="page-sub">${WEEKDAYS[weekdayOf(todayISO())]} ${esc(fmtDate(todayISO()))}</p></div></div>
+      ${items.length ? '' : '<div class="card empty plan-empty">Add what’s on today’s board. You’ll see what you did last time and a target for each one.</div>'}
       <button type="button" class="btn primary block plan-add" data-act="plan-add">${I.plus} Add a movement</button>
-      ${items.length ? `<ul class="plan-list">${items.map(planCard).join('')}</ul><p class="footnote">Targets are starting points. Change them to match how you feel and what your coach says.</p>`
-      : '<div class="card empty">Add what’s on today’s board. You’ll see what you did last time and a target for each one.</div>'}`;
+      ${items.length ? `<ul class="plan-list">${items.map(planCard).join('')}</ul><p class="footnote">Targets are starting points. Change them to match how you feel and what your coach says.</p>` : ''}
+      ${renderFavs()}`;
   }
 
   // Search your own lifts, skills and workouts, plus the built-in library.
+  // Built-in movements are remembered by their library key, your own by their id.
+  const favId = (kind, x) => `${kind}:${x.key || x.id}`;
+  const KIND_LABEL = { lifts: 'Lifts', skills: 'Skills', wods: 'Workouts' };
+  // Starred movements, whether they are in your lists or still only in the library.
+  function favList() {
+    return (state.settings.favs || []).map((id) => {
+      const kind = id.split(':')[0]; if (!KIND_LABEL[kind]) return null;
+      const x = state[kind].find((y) => favId(kind, y) === id);
+      if (x) return { id, kind, x, name: shortName(x), fig: figOf(x), names: [x.name, ...((libItems[kind].find((i) => i.key === x.key) || {}).also || [])] };
+      const i = libItems[kind].find((y) => favId(kind, y) === id);
+      return i ? { id, kind, lib: i, name: i.name, fig: figOf(i), names: [i.name, ...(i.also || [])] } : null;
+    }).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
+  }
+  function addToPlan(kind, ref, key) {
+    if (key) {
+      const lib = libItems[kind].find((i) => i.key === key); const old = removedMatch(kind, key, [lib.name, ...lib.also]);
+      const item = old ? restoreItem(kind, old) : lib.make(); if (!old) state[kind].push(item); ref = item.id;
+    }
+    planToday().items.push({ id: uid(), kind, ref, sets: null, reps: null, movement: '', my: '', logged: '' });
+    save(); render(); toast(`Added ${esc(shortName(state[kind].find((x) => x.id === ref)))}`);
+  }
+  function renderFavs() {
+    const list = favList(); const closed = !!state.settings.favsClosed;
+    const chosen = new Set(planToday().items.map((x) => x.ref));
+    return `<section class="card dash-card fav-card" aria-labelledby="fav-t"><div class="dash-head ms-head"><div><h2 id="fav-t">★ Favourites</h2><p>${list.length ? `${list.length} saved · tap to add to today` : 'Nothing saved yet'}</p></div><button type="button" class="icon-btn ms-toggle" data-act="toggle-favs" aria-label="${closed ? 'Show' : 'Hide'} favourites" aria-expanded="${!closed}" aria-controls="fav-body">${I.chev}</button></div>
+      <div id="fav-body" ${closed ? 'hidden' : ''}>${list.length ? `<ul class="fav-grid">${list.map((f) => {
+        const added = !!f.x && chosen.has(f.x.id);
+        return `<li><button type="button" class="fav-add" data-act="fav-add" data-id="${esc(f.id)}" ${added ? 'disabled' : ''} aria-label="${added ? `${esc(f.name)} is in today’s plan` : `Add ${esc(f.name)} to today`}"><img src="${f.fig}" alt="" width="44" height="44"><span><b>${esc(f.name)}</b><small>${added ? `${I.check} Added` : `${I.plus} Add`}</small></span></button>
+          <button type="button" class="fav-remove" data-act="fav-remove" data-id="${esc(f.id)}" aria-label="Remove ${esc(f.name)} from Favourites">★</button></li>`;
+      }).join('')}</ul>` : '<p class="hint-line">Tap “Add a movement”, then the star beside any movement to keep it here.</p>'}</div>
+    </section>`;
+  }
   function planAddSheet() {
     openSheet(`<div class="lib-head"><h2 id="sheetTitle">Add to today</h2><button type="button" class="btn sm ghost" data-x="close">Done</button></div>
       <label class="field"><span class="sr">Search movements</span><input id="plan-q" type="search" placeholder="Search, e.g. bench or Fran" autocomplete="off" spellcheck="false"></label>
       <div id="plan-hits"></div>`, (root) => {
       const q = root.querySelector('#plan-q'); const hits = root.querySelector('#plan-hits');
-      const label = { lifts: 'Lifts', skills: 'Skills', wods: 'Workouts' };
+      const label = KIND_LABEL;
       const draw = () => {
         const words = canon(q.value).split(' ').filter(Boolean);
         const chosen = new Set(planToday().items.map((x) => x.ref));
-        const row = (name, fig, sub, attrs, added) => `<li class="lib-row"><span class="lib-info"><img src="${fig}" alt="" width="40" height="40" loading="lazy"><span class="lib-main"><b>${esc(name)}</b><span>${sub}</span></span></span>
+        const favs = new Set(state.settings.favs || []);
+        const row = (name, fig, sub, attrs, added, fav) => `<li class="lib-row"><span class="lib-info"><img src="${fig}" alt="" width="40" height="40" loading="lazy"><span class="lib-main"><b>${esc(name)}</b><span>${sub}</span></span></span>
+          <button type="button" class="icon-btn fav-btn ${favs.has(fav) ? 'on' : ''}" data-fav="${esc(fav)}" aria-pressed="${favs.has(fav)}" aria-label="${favs.has(fav) ? 'Remove' : 'Add'} ${esc(name)} ${favs.has(fav) ? 'from' : 'to'} Favourites">${favs.has(fav) ? '★' : '☆'}</button>
           <button type="button" class="btn sm" ${attrs} ${added ? 'disabled' : ''} aria-label="Add ${esc(name)}">${added ? `${I.check} Added` : `${I.plus} Add`}</button></li>`;
         const match = (names) => words.every((w) => ` ${canon(names.join(' '))}`.includes(` ${w}`));
         const group = (title, rows) => (rows.length ? `<h3 class="sheet-sub lib-g">${title}</h3><ul class="lib-list">${rows.join('')}</ul>` : '');
-        // Your own items first, then anything else from the built-in library.
+        // Favourites first, then your own items, then anything else from the built-in library.
+        const also = (kind, x) => [x.name, ...((libItems[kind].find((i) => i.key === x.key) || {}).also || [])];
+        const ownRow = (kind, x, sub) => row(shortName(x), figOf(x), sub, `data-kind="${kind}" data-ref="${x.id}"`, chosen.has(x.id), favId(kind, x));
+        const libRow = (kind, i) => row(i.name, figOf(i), label[kind], `data-kind="${kind}" data-key="${i.key}"`, false, favId(kind, i));
+        const starred = favList().filter((f) => match(f.names))
+          .map((f) => (f.x ? ownRow(f.kind, f.x, label[f.kind]) : libRow(f.kind, f.lib)));
+        const top = group('★ Favourites', starred);
         const mine = Object.keys(label).map((kind) => group(label[kind], state[kind]
-          .filter((x) => match([x.name, ...((libItems[kind].find((i) => i.key === x.key) || {}).also || [])]))
+          .filter((x) => !favs.has(favId(kind, x)) && match(also(kind, x)))
           .sort((a, b) => (b[PLAN_LOG[kind]].length > 0) - (a[PLAN_LOG[kind]].length > 0) || shortName(a).localeCompare(shortName(b)))
-          .map((x) => row(shortName(x), figOf(x), x[PLAN_LOG[kind]].length ? 'Has history' : 'Not logged yet', `data-kind="${kind}" data-ref="${x.id}"`, chosen.has(x.id))))).join('');
-        const lib = words.length ? group('From the library', Object.keys(label).flatMap((kind) => libSearch(kind, q.value).filter((i) => !libOwned(i))
-          .map((i) => row(i.name, figOf(i), label[kind], `data-kind="${kind}" data-key="${i.key}"`, false)))) : '';
-        hits.innerHTML = mine + lib || '<p class="muted">Nothing matches. You can create your own in the Lifts, Skills or WODs tab.</p>';
+          .map((x) => ownRow(kind, x, x[PLAN_LOG[kind]].length ? 'Has history' : 'Not logged yet')))).join('');
+        const lib = words.length ? group('From the library', Object.keys(label).flatMap((kind) => libSearch(kind, q.value)
+          .filter((i) => !libOwned(i) && !favs.has(favId(kind, i))).map((i) => libRow(kind, i)))) : '';
+        const hint = !favs.size && !words.length ? '<p class="hint-line">Tap a star to keep a movement at the top.</p>' : '';
+        hits.innerHTML = top + mine + lib ? hint + top + mine + lib : '<p class="muted">Nothing matches. You can create your own in the Lifts, Skills or WODs tab.</p>';
       };
       root.onclick = (e) => {
         const b = e.target.closest('button'); if (!b) return;
         if (b.dataset.x === 'close') { closeSheet(); return; }
-        const { kind, key } = b.dataset; let { ref } = b.dataset;
-        if (!kind) return;
-        if (key) {
-          const lib = libItems[kind].find((i) => i.key === key); const old = removedMatch(kind, key, [lib.name, ...lib.also]);
-          const item = old ? restoreItem(kind, old) : lib.make(); if (!old) state[kind].push(item); ref = item.id;
+        const { fav } = b.dataset;
+        if (fav) {
+          const list = state.settings.favs || []; const had = list.includes(fav);
+          state.settings.favs = had ? list.filter((x) => x !== fav) : list.concat(fav);
+          save(); render(); draw(); toast(had ? 'Removed from Favourites' : 'Added to Favourites');
+          const again = hits.querySelector(`[data-fav="${CSS.escape(fav)}"]`); if (again) again.focus({ preventScroll: true });
+          return;
         }
-        planToday().items.push({ id: uid(), kind, ref, sets: null, reps: null, movement: '', my: '', logged: '' });
-        save(); render(); toast(`Added ${esc(shortName(state[kind].find((x) => x.id === ref)))}`); draw();
+        const { kind, key, ref } = b.dataset;
+        if (!kind) return;
+        addToPlan(kind, ref, key); draw();
       };
       q.oninput = draw;
       draw();
@@ -3745,8 +3791,8 @@
       case 'week-day':
         ui.pick = ui.pick === b.dataset.d ? '' : b.dataset.d; render(); $(`[data-act=week-day][data-d="${b.dataset.d}"]`).focus({ preventScroll: true });
         break;
-      case 'toggle-bw': case 'toggle-milestones': case 'toggle-prs': {
-        const key = { 'toggle-bw': 'hideBw', 'toggle-milestones': 'msClosed', 'toggle-prs': 'prsClosed' }[b.dataset.act];
+      case 'toggle-bw': case 'toggle-milestones': case 'toggle-prs': case 'toggle-favs': {
+        const key = { 'toggle-bw': 'hideBw', 'toggle-milestones': 'msClosed', 'toggle-prs': 'prsClosed', 'toggle-favs': 'favsClosed' }[b.dataset.act];
         state.settings[key] = !state.settings[key]; save(); render();
         $(`[data-act=${b.dataset.act}]`).focus({ preventScroll: true });
         break;
@@ -3771,6 +3817,16 @@
         break;
       }
       case 'plan-add': planAddSheet(); break;
+      case 'fav-add': {
+        const f = favList().find((y) => y.id === b.dataset.id); if (f) addToPlan(f.kind, f.x && f.x.id, f.lib && f.lib.key);
+        break;
+      }
+      case 'fav-remove': {
+        const id = b.dataset.id; const before = state.settings.favs;
+        state.settings.favs = before.filter((x) => x !== id); save(); render();
+        toast('Removed from Favourites', () => { state.settings.favs = before; save(); render(); });
+        break;
+      }
       case 'plan-log': planLog(b.dataset.id); break;
       case 'plan-timer': startTimer(b.dataset.id); break;
       case 'plan-remove': {

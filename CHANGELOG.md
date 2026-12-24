@@ -2,6 +2,11 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-24 — Step 2p: Favourites in Plan Today (approved, published)
+- In "Add to today", every lift, skill, workout and library search result has a star. Starred movements appear in a "Favourites" group at the top. Tap the star again to remove it; history and lists are not affected. Saved with your data and included in JSON backups.
+- Plan Today now has its own collapsible "Favourites" section: tap a movement to add it to today, or tap its star to remove it (with Undo).
+- Plan Today order: the "Add what's on today's board" message (empty plan only), "Add a movement", today's movements, then Favourites.
+
 ## 2026-12-24 — Step 2o: Calendar button beside Today (approved, published)
 - The calendar button moved up to the "This week" row, left of Today. The row below holds the tools (calculator, timer), which can still be moved left or right in Settings.
 
