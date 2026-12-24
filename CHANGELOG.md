@@ -2,6 +2,9 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-24 — Step 2r: machine checkbox in settings only (approved, published)
+- Modified: the "This is a machine" checkbox no longer appears when adding a new lift or machine; the new item goes to the tab it was added from. The checkbox stays in settings, to move an item between Lifts and Machines.
+
 ## 2026-12-24 — Step 2q: Machines tab and Home button (approved, published)
 - New "Machines" tab. It starts empty; "+ Machine" offers 28 common strength machines or lets you create your own. Logging, PRs, charts, how-to and muscle map, Plan Today, Favourites and the calendar work as for lifts. No strength targets (not in Ratios, strength trend or calculator).
 - An existing lift can be moved to Machines from its settings.

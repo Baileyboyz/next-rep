@@ -1197,7 +1197,7 @@
       <label class="field"><span>Name</span><input id="l-name" value="${esc(l ? l.name : newName)}" placeholder="${asMachine ? 'e.g. Leg press' : 'e.g. Front squat'}" autocomplete="off"></label>
       <label class="field"><span>Notes (optional)</span><textarea id="l-notes" placeholder="e.g. Belt from 80% · high-bar · hook grip">${esc(l ? l.notes : '')}</textarea></label>
       <label class="check-row"><input id="l-hand" type="checkbox" ${l && l.perHand ? 'checked' : ''}><span>Log weight per hand (dumbbells)</span></label>
-      <label class="check-row"><input id="l-machine" type="checkbox" ${(l ? l.machine : asMachine) ? 'checked' : ''}><span>This is a machine (shows under Machines)</span></label>
+      ${isNew ? '' : `<label class="check-row"><input id="l-machine" type="checkbox" ${l.machine ? 'checked' : ''}><span>This is a machine (shows under Machines)</span></label>`}
       <div class="sheet-actions"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="save">${isNew ? (asMachine ? 'Add machine' : 'Add lift') : 'Save'}</button></div>
       ${isNew ? '' : `<div class="divider"></div><button class="btn danger block" data-x="delete">${I.trash} Delete ${l.machine ? 'machine' : 'lift'}</button>`}
     `, (root) => {
@@ -1207,7 +1207,8 @@
         if (!name) { root.querySelector('#l-name').focus(); return; }
         if (nameTaken('lifts', root.querySelector('#l-name'), l)) return;
         const notes = root.querySelector('#l-notes').value.trim(); const perHand = root.querySelector('#l-hand').checked;
-        const machine = root.querySelector('#l-machine').checked; const tab = machine ? 'machines' : 'lifts';
+        const machine = isNew ? asMachine : root.querySelector('#l-machine').checked; // new items follow the tab they were added from
+        const tab = machine ? 'machines' : 'lifts';
         if (isNew) {
           const nl = blankLift({ name, notes, perHand, machine }); state.lifts.push(nl); ui.detail[tab] = nl.id; state.settings.view = tab; ui.liftEditing = false;
           save(); closeSheet(); render(); toast(`Added ${esc(name)}`);
