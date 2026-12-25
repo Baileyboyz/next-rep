@@ -113,6 +113,18 @@
       })),
     };
   }
+  function normalizeRoutines(src, out) {
+    const secs = (v) => Math.max(0, Math.min(900, Math.round(Number(v) || 0)));
+    const count = (v, max) => Math.min(max, Math.max(0, Math.round(Number(v) || 0))) || null;
+    out.routines = (Array.isArray(src.routines) ? src.routines : []).filter(Boolean).map((r) => ({
+      id: r.id || uid(), name: String(r.name || ''), note: String(r.note || ''), lastStarted: String(r.lastStarted || '').slice(0, 10),
+      items: (Array.isArray(r.items) ? r.items : []).filter((x) => x && PLAN_LOG[x.kind] && x.ref).map((x) => ({
+        id: x.id || uid(), kind: x.kind, ref: String(x.ref), name: String(x.name || ''), sets: count(x.sets, 20), reps: count(x.reps, 999),
+        movement: String(x.movement || ''), build: !!x.build, every: secs(x.every), rest: secs(x.rest),
+      })),
+    }));
+  }
+
   /* ---------- Data model ----------
    * state = {
    *   version, createdAt, seededKeys: [skill keys already seeded],
@@ -592,6 +604,7 @@
       wods: WOD_ORDER.map((k) => WOD_SEEDS[k]()),
       body: { entries: [], strengthLift: 'total' },
       plan: { date: '', items: [] },
+      routines: [],
       removed: { skills: [], lifts: [], wods: [] },
     };
     addBodyExercises({}, st);
@@ -621,7 +634,7 @@
     // Before Light had its own colour, one choice covered both, so start from that.
     if (!ACCENTS.some(([k]) => k === out.settings.lightAccent)) out.settings.lightAccent = out.settings.accent;
     if (out.settings.ratioBasis !== 'single') out.settings.ratioBasis = 'e1';
-    if (!['home', 'skills', 'bodyweight', 'lifts', 'machines', 'body', 'ratios', 'wods', 'plan'].includes(out.settings.view)) out.settings.view = 'home';
+    if (!['home', 'routines', 'skills', 'bodyweight', 'lifts', 'machines', 'body', 'ratios', 'wods', 'plan'].includes(out.settings.view)) out.settings.view = 'home';
     out.settings.tabOrder = tabOrder(out.settings.tabOrder);
     out.settings.dashOrder = dashOrder(out.settings.dashOrder);
     out.settings.toolOrder = toolOrder(out.settings.toolOrder);
@@ -682,6 +695,7 @@
     normalizeBody(src, out); // v3 → v4: body metrics added
     normalizeWods(src, out); // v5 → v6: benchmark WODs added
     normalizePlan(src, out);
+    normalizeRoutines(src, out);
     out.removed = {};
     ['skills', 'lifts', 'wods'].forEach((k) => {
       out.removed[k] = out[k].filter((x) => gone.has(x.id));
@@ -715,7 +729,7 @@
   save();
 
   /* ---------- UI state (not saved) ---------- */
-  const ui = { editing: {}, tab: {}, liftEditing: false, gear: 'all', detail: { skills: null, bodyweight: null, lifts: null, machines: null, wods: null }, gridY: 0, fromHome: false, homeY: 0, week: 0, day: '' }; // per skill/lift id; tab: 'stages' | 'reps'
+  const ui = { editing: {}, tab: {}, liftEditing: false, gear: 'all', detail: { routines: null, skills: null, bodyweight: null, lifts: null, machines: null, wods: null }, gridY: 0, fromHome: false, homeY: 0, week: 0, day: '' }; // per skill/lift id; tab: 'stages' | 'reps'
 
   /* ---------- Derived ---------- */
   const progressOf = (sk) => {
@@ -823,6 +837,7 @@
     const app = $('#app');
     ui.day = todayISO();
     if (state.settings.view === 'home') { app.innerHTML = renderHome(); renderBanner(); return; }
+    if (state.settings.view === 'routines') { app.innerHTML = renderRoutinesPage(); renderBanner(); return; }
     if (state.settings.view === 'plan') { app.innerHTML = renderPlanPage(); renderBanner(); return; }
     if (state.settings.view === 'lifts' || state.settings.view === 'machines') { app.innerHTML = renderLiftsPage(); renderBanner(); return; }
     if (state.settings.view === 'body') { app.innerHTML = renderBodyPage(); renderBanner(); return; }
@@ -2292,6 +2307,7 @@
   // Sections shown as tabs in the top bar (new modules are added here). Icons kept for possible later use.
   const VIEWS = [
     ['home', 'Home', ''],
+    ['routines', 'Routines', ''],
     ['skills', 'Skills', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M12 8l-5 4M12 8l5 4M12 14l-4 3M12 14l4 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'],
     ['bodyweight', 'Body Exercises', ''],
     ['machines', 'Machines', ''],
@@ -2302,8 +2318,9 @@
   ];
   // Home always stays first; the other buttons follow the order chosen in Settings.
   function tabOrder(saved) {
-    const keys = ['skills', 'bodyweight', 'lifts', 'machines', 'body', 'ratios', 'wods'];
+    const keys = ['routines', 'skills', 'bodyweight', 'lifts', 'machines', 'body', 'ratios', 'wods'];
     const picked = (Array.isArray(saved) ? saved : []).filter((k, i, a) => keys.includes(k) && a.indexOf(k) === i);
+    if (picked.length && !picked.includes('routines')) picked.unshift('routines'); // an order saved before Routines existed
     // An order saved before Body Exercises existed: put it next to Skills.
     if (picked.includes('skills') && !picked.includes('bodyweight')) picked.splice(picked.indexOf('skills') + 1, 0, 'bodyweight');
     return picked.concat(keys.filter((k) => !picked.includes(k)));
@@ -2984,7 +3001,11 @@
     const top = mine.slice(-3).reduce((a, r) => (r.reps > a.reps ? r : a));
     const days = daysBetween(last.date, todayISO());
     out.addedKg = top.addedKg; out.boxIn = top.boxIn;
-    if (days > 42) { out.reps = Math.max(1, Math.round(top.reps * gapFactor(days))); out.why = `It has been ${days} days, so start a little under your recent ${top.reps} and build from there.`; }
+    if (it.sets > 1) {
+      // Several sets: leave some reps in the tank, measured against the best of the last year.
+      const base = Math.max(top.reps, ...mine.filter((r) => daysBetween(r.date, todayISO()) <= 365).map((r) => r.reps));
+      out.reps = Math.max(1, Math.round(base * 0.75 * gapFactor(days))); out.why = `About three quarters of your best of ${base}, so you can repeat it for ${it.sets} sets.`;
+    } else if (days > 42) { out.reps = Math.max(1, Math.round(top.reps * gapFactor(days))); out.why = `It has been ${days} days, so start a little under your recent ${top.reps} and build from there.`; }
     else if (last.feel === 'hard') { out.reps = top.reps; out.why = 'Last time felt hard, so match your recent best with clean reps.'; }
     else { const up = last.feel === 'easy' ? 2 : 1; out.reps = top.reps + up; out.why = `${up === 2 ? 'Two' : 'One'} more than your recent best of ${top.reps}${last.feel === 'easy' ? ', since it felt easy' : ''}.`; }
     return out;
@@ -3059,10 +3080,13 @@
     } else if (it.kind === 'skills') {
       p = skillPlan(x, it);
       const list = skillMovements(x); if (!list.includes(p.movement)) list.unshift(p.movement);
-      controls = `<div class="row"><label class="field"><span>Movement</span><select data-plan="movement" data-id="${it.id}">${list.map((m) => `<option ${m === p.movement ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></label>
-        <label class="field plan-small"><span>Target reps</span><input type="number" inputmode="numeric" min="1" step="1" data-plan="my" data-id="${it.id}" value="${it.my || p.reps || ''}" placeholder="–"></label></div>`;
+      controls = `<label class="field"><span>Movement</span><select data-plan="movement" data-id="${it.id}">${list.map((m) => `<option ${m === p.movement ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></label>
+        <div class="row">${planNum(it, 'sets', it.sets || 1, 'Sets')}<label class="field"><span>Target reps</span><input type="number" inputmode="numeric" min="1" step="1" data-plan="my" data-id="${it.id}" value="${it.my || p.reps || ''}" placeholder="–"></label></div>
+        <div class="row">${timeSelect(it, 'every', 'Interval: every', INTERVALS)}${timeSelect(it, 'rest', 'Rest timer', RESTS)}</div>`;
+      if (it.every) controls += `<button type="button" class="btn block timer-start" data-act="plan-timer" data-id="${it.id}">Start timer · every ${clock(it.every)}</button>`;
+      if (it.rest) controls += `<button type="button" class="btn block timer-start" data-act="plan-timer" data-id="${it.id}">Start rest timer · ${clock(it.rest)}</button>`;
       const reps = Number(it.my) || p.reps;
-      target = reps ? `${reps} reps${fmtExtra(p)}` : (p.stage ? esc(p.stage.name) : 'Set a baseline');
+      target = reps ? `${it.sets > 1 ? `${it.sets} × ` : ''}${reps} reps${fmtExtra(p)}` : `${it.sets > 1 ? `${it.sets} sets · ` : ''}${p.stage ? esc(p.stage.name) : 'Set a baseline'}`;
     } else {
       p = wodPlan(x, it);
       controls = `<label class="field"><span>Your own target (optional)</span><input data-plan="my" data-id="${it.id}" value="${esc(it.my)}" placeholder="e.g. under 6:00" autocomplete="off"></label>`;
@@ -3089,7 +3113,8 @@
       <div class="section-head"><div><h1 class="page-title">Plan Today</h1><p class="page-sub">${WEEKDAYS[weekdayOf(todayISO())]} ${esc(fmtDate(todayISO()))}</p></div></div>
       ${items.length ? '' : '<div class="card empty plan-empty">Add what’s on today’s board. You’ll see what you did last time and a target for each one.</div>'}
       <button type="button" class="btn primary block plan-add" data-act="plan-add">${I.plus} Add a movement</button>
-      ${items.length ? `<ul class="plan-list">${items.map(planCard).join('')}</ul><p class="footnote">Targets are starting points. Change them to match how you feel and what your coach says.</p>` : ''}
+      ${items.length || !state.routines.length ? '' : '<button type="button" class="btn block rt-save" data-act="nav" data-view="routines">Choose a routine</button>'}
+      ${items.length ? `<ul class="plan-list">${items.map(planCard).join('')}</ul><button type="button" class="btn block rt-save" data-act="plan-to-routine">Save as a routine</button><p class="footnote">Targets are starting points. Change them to match how you feel and what your coach says.</p>` : ''}
       ${renderFavs()}`;
   }
 
@@ -3120,12 +3145,14 @@
       return i ? { id, kind, lib: i, machine: !!i.machine, name: i.name, fig: figOf(i), names: [i.name, ...(i.also || [])] } : null;
     }).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
   }
-  function addToPlan(kind, ref, key) {
+  // Adds to today's plan, or to a routine when one is given.
+  function addToPlan(kind, ref, key, routine) {
     if (key) {
       const lib = libItems[kind].find((i) => i.key === key); const old = removedMatch(kind, key, [lib.name, ...lib.also]);
       const item = old ? restoreItem(kind, old) : lib.make(); if (!old) state[kind].push(item); ref = item.id;
     }
-    planToday().items.push({ id: uid(), kind, ref, sets: null, reps: null, movement: '', my: '', logged: '' });
+    if (routine) routine.items.push(newRoutineItem(kind, state[kind].find((x) => x.id === ref)));
+    else planToday().items.push({ id: uid(), kind, ref, sets: null, reps: null, movement: '', my: '', logged: '' });
     save(); render(); toast(`Added ${esc(shortName(state[kind].find((x) => x.id === ref)))}`);
   }
   function renderFavs() {
@@ -3139,8 +3166,8 @@
       }).join('')}</ul>` : '<p class="hint-line">Tap the star on any exercise to keep it here.</p>'}</div>
     </section>`;
   }
-  function planAddSheet() {
-    openSheet(`<div class="lib-head"><h2 id="sheetTitle">Add to today</h2><button type="button" class="btn sm ghost" data-x="close">Done</button></div>
+  function planAddSheet(routine) {
+    openSheet(`<div class="lib-head"><h2 id="sheetTitle">${routine ? `Add to ${routine.name ? esc(routine.name) : 'your routine'}` : 'Add to today'}</h2><button type="button" class="btn sm ghost" data-x="close">Done</button></div>
       <label class="field"><span class="sr">Search movements</span><input id="plan-q" type="search" placeholder="Search, e.g. bench or Fran" autocomplete="off" spellcheck="false"></label>
       <div id="plan-hits"></div>`, (root) => {
       const q = root.querySelector('#plan-q'); const hits = root.querySelector('#plan-hits');
@@ -3148,7 +3175,7 @@
       const tabName = (kind, x) => (x.machine ? 'Machines' : kind === 'skills' && isBodySkill(x) ? 'Body Exercises' : label[kind]);
       const draw = () => {
         const words = canon(q.value).split(' ').filter(Boolean);
-        const chosen = new Set(planToday().items.map((x) => x.ref));
+        const chosen = new Set((routine || planToday()).items.map((x) => x.ref));
         const favs = new Set(state.settings.favs || []);
         const row = (name, fig, sub, attrs, added, fav) => `<li class="lib-row"><span class="lib-info"><img src="${fig}" alt="" width="40" height="40" loading="lazy"><span class="lib-main"><b>${esc(name)}</b><span>${sub}</span></span></span>
           ${favBtn(fav, name)}
@@ -3181,11 +3208,152 @@
         }
         const { kind, key, ref } = b.dataset;
         if (!kind) return;
-        addToPlan(kind, ref, key); draw();
+        addToPlan(kind, ref, key, routine); draw();
       };
       q.oninput = draw;
       draw();
     });
+  }
+
+  /* ---------- Routines: saved workouts that load into Plan Today ---------- */
+  // A name is optional and can come last; until then the routine shows as "Untitled routine".
+  const rtName = (r) => r.name || 'Untitled routine';
+  const findRoutine = (id) => state.routines.find((r) => r.id === id);
+  // sets/reps null = Plan Today suggests them.
+  function routineSummary(it) {
+    if (it.kind === 'wods') return 'Workout';
+    const bits = [it.sets && it.reps ? `${it.sets} × ${it.reps}` : it.sets ? `${it.sets} set${it.sets === 1 ? '' : 's'}, suggested reps` : it.reps ? `${it.reps} rep${it.reps === 1 ? '' : 's'}` : 'Suggested target'];
+    if (it.movement) bits.unshift(it.movement);
+    if (it.build) bits.push('build up');
+    if (it.every) bits.push(`every ${clock(it.every)}`);
+    if (it.rest) bits.push(`rest ${clock(it.rest)}`);
+    return bits.join(' · ');
+  }
+  const routineName = (it) => { const x = planFind(it) || state.removed[it.kind].find((y) => y.id === it.ref); return x ? shortName(x) : it.name || 'Deleted exercise'; };
+  const exCount = (n) => `${n} exercise${n === 1 ? '' : 's'}`;
+  function renderRoutinesPage() {
+    const r = findRoutine(ui.detail.routines);
+    if (r) return renderRoutine(r);
+    // Drop new routines that were left with nothing in them.
+    if (state.routines.some((x) => !x.name && !x.note && !x.items.length)) { state.routines = state.routines.filter((x) => x.name || x.note || x.items.length); save(); }
+    const list = state.routines;
+    return `<div class="section-head"><div><h1 class="page-title">My Routines</h1><p class="page-sub">${list.length ? `${list.length} saved · tap one to change it` : 'Your own workouts, ready to start'}</p></div>
+        ${list.length ? `<button type="button" class="btn sm" data-act="routine-new">${I.plus} Routine</button>` : ''}</div>
+      ${list.length ? `<ul class="rt-list">${list.map((x) => `<li class="card rt-card">
+        <button type="button" class="rt-open" data-act="routine-open" data-id="${x.id}"><b>${esc(rtName(x))}</b>
+          <small>${exCount(x.items.length)}${x.lastStarted ? ` · last started ${esc(relDays(x.lastStarted))}` : ''}</small>
+          ${x.items.length ? `<span class="rt-figs">${x.items.slice(0, 6).map((it) => `<img src="${figOf(planFind(it) || {})}" alt="" width="38" height="38">`).join('')}${x.items.length > 6 ? `<em>+${x.items.length - 6}</em>` : ''}</span><span class="rt-names">${esc(x.items.map(routineName).join(', '))}</span>` : ''}</button>
+        <button type="button" class="btn primary block" data-act="routine-start" data-id="${x.id}" ${x.items.some(planFind) ? '' : 'disabled'} aria-label="Start ${esc(rtName(x))}">Start</button></li>`).join('')}</ul>`
+      : `<div class="card empty">Build a workout from any of your skills, exercises, lifts, machines or WODs. Tap Start to load it into Plan Today with your targets.
+        <button type="button" class="btn primary block rt-first" data-act="routine-new">${I.plus} Create a routine</button></div>
+        <p class="footnote">You can also save a day you liked from Plan Today.</p>`}`;
+  }
+  function renderRoutine(r) {
+    const n = r.items.length;
+    return `<div class="back-row"><button type="button" class="back-btn" data-act="overview">${I.chev}<span>My Routines</span></button></div>
+      <div class="section-head"><div><h1 class="page-title">${r.name ? esc(r.name) : 'New routine'}</h1><p class="page-sub">${exCount(n)}${r.lastStarted ? ` · last started ${esc(relDays(r.lastStarted))}` : ''}</p></div>
+        <button type="button" class="btn sm" data-act="routine-edit" data-id="${r.id}">Settings</button></div>
+      ${r.note ? `<p class="lift-notes rt-note">${I.note}<span>${esc(r.note)}</span></p>` : ''}
+      <button type="button" class="btn primary block rt-start" data-act="routine-start" data-id="${r.id}" ${r.items.some(planFind) ? '' : 'disabled'}>Start</button>
+      ${n ? `<ol class="rt-items">${r.items.map((it, i) => { const x = planFind(it); const name = routineName(it); return `<li class="${x ? '' : 'gone'}">
+        <button type="button" class="rt-item" data-act="routine-item" data-id="${it.id}" aria-label="Change ${esc(name)}"><img src="${figOf(x || {})}" alt="" width="44" height="44"><span><b>${esc(name)}</b><small>${x ? esc(routineSummary(it)) : 'Not in your lists, so it will be skipped'}</small></span></button>
+        <button type="button" class="icon-btn" data-act="routine-move" data-id="${it.id}" data-dir="-1" aria-label="Move ${esc(name)} up" ${i === 0 ? 'disabled' : ''}>↑</button>
+        <button type="button" class="icon-btn" data-act="routine-move" data-id="${it.id}" data-dir="1" aria-label="Move ${esc(name)} down" ${i === n - 1 ? 'disabled' : ''}>↓</button></li>`; }).join('')}</ol>` : '<div class="card empty plan-empty">Nothing here yet. Add your first exercise.</div>'}
+      <button type="button" class="btn block" data-act="routine-add" data-id="${r.id}">${I.plus} Add an exercise</button>
+      ${n && !r.name ? `<div class="card rt-namer"><label class="field"><span>Name this routine (optional)</span><input id="rt-inline" data-id="${r.id}" maxlength="60" placeholder="e.g. Upper body day" autocomplete="off" enterkeyhint="done"></label>
+        <button type="button" class="btn primary block" data-act="routine-name">Save name</button></div>` : ''}
+      ${n ? '<p class="footnote">Tap an exercise to set its sets, reps and rest. Leave them blank and Plan Today suggests a target from your log.</p>' : ''}`;
+  }
+  // Keep the name as it is typed, so tapping Start or going back never loses it.
+  document.addEventListener('input', (e) => { if (e.target.id === 'rt-inline') { const x = findRoutine(e.target.dataset.id); if (x) { x.name = e.target.value.trim(); save(); } } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'rt-inline') { e.preventDefault(); $('[data-act="routine-name"]').click(); } });
+  const newRoutineItem = (kind, x, over) => Object.assign({ id: uid(), kind, ref: x.id, name: shortName(x), sets: null, reps: null, movement: '', build: false, every: 0, rest: 0 }, over);
+  // Name and note; also used to save today's plan (items given).
+  function routineSheet(id, items) {
+    const r = id ? findRoutine(id) : null;
+    openSheet(`<h2 id="sheetTitle">${r ? 'Routine settings' : 'Save as a routine'}</h2>
+      ${!r ? `<p class="muted">${exCount(items.length)} from today’s plan</p>` : ''}
+      <label class="field" style="margin-top:12px"><span>Name (optional)</span><input id="rt-name" maxlength="60" value="${esc(r ? r.name : '')}" placeholder="e.g. Upper body day" autocomplete="off"></label>
+      <label class="field"><span>Note (optional)</span><input id="rt-note" value="${esc(r ? r.note : '')}" placeholder="e.g. 45 minutes, home gym" autocomplete="off"></label>
+      <div class="sheet-actions"><button type="button" class="btn" data-x="cancel">Cancel</button><button type="button" class="btn primary" data-x="save">Save</button></div>
+      ${r ? `<div class="divider"></div><button type="button" class="btn block rt-copy" data-x="copy">Make a copy</button>
+        <button type="button" class="btn danger block" data-x="delete">${I.trash} Delete routine</button>` : ''}`, (root) => {
+      const name = root.querySelector('#rt-name');
+      const open = (x) => { ui.detail.routines = x.id; state.settings.view = 'routines'; save(); closeSheet(); render(); window.scrollTo(0, 0); };
+      root.querySelector('[data-x=cancel]').onclick = closeSheet;
+      root.querySelector('[data-x=save]').onclick = () => {
+        const n = name.value.trim();
+        const note = root.querySelector('#rt-note').value.trim();
+        if (r) { r.name = n; r.note = note; save(); closeSheet(); render(); return; }
+        const x = { id: uid(), name: n, note, lastStarted: '', items };
+        state.routines.push(x); open(x); toast('Routine saved');
+      };
+      if (r) {
+        root.querySelector('[data-x=copy]').onclick = () => {
+          const names = state.routines.map((y) => y.name); let n = `${rtName(r)} copy`; for (let i = 2; names.includes(n); i += 1) n = `${rtName(r)} copy ${i}`;
+          const x = Object.assign(JSON.parse(JSON.stringify(r)), { id: uid(), name: n, lastStarted: '' }); x.items.forEach((it) => { it.id = uid(); });
+          state.routines.splice(state.routines.indexOf(r) + 1, 0, x); open(x); toast('Copied');
+        };
+        root.querySelector('[data-x=delete]').onclick = () => confirmSheet({ title: 'Delete this routine?', body: `“${esc(rtName(r))}” will be deleted. Your exercises and their history stay.`, confirmLabel: 'Delete', danger: true, onConfirm: () => {
+          const i = state.routines.indexOf(r); state.routines.splice(i, 1); ui.detail.routines = null; save(); render(); window.scrollTo(0, 0);
+          toast('Routine deleted', () => { state.routines.splice(i, 0, r); save(); render(); });
+        } });
+      } else setTimeout(() => name.focus(), 50);
+    });
+  }
+  function routineItemSheet(r, it) {
+    const x = planFind(it); const old = !x && state.removed[it.kind].find((y) => y.id === it.ref);
+    const num = (id, label, v) => `<label class="field"><span>${label}</span><input id="${id}" type="number" inputmode="numeric" min="1" max="999" step="1" value="${v || ''}" placeholder="Suggested"></label>`;
+    const time = (id, label, list, v) => `<label class="field"><span>${label}</span><select id="${id}"><option value="0">Off</option>${[...new Set(list.concat(v || []))].sort((a, b) => a - b).map((n) => `<option value="${n}" ${n === v ? 'selected' : ''}>${clock(n)}</option>`).join('')}</select></label>`;
+    const moves = x && it.kind === 'skills' ? [...new Set(skillMovements(x).concat(it.movement || []))] : [];
+    openSheet(`<h2 id="sheetTitle">${esc(routineName(it))}</h2>
+      ${!x ? `<p class="muted">This isn’t in your lists now, so it’s skipped when you start the routine.</p>${old ? '<button type="button" class="btn block" data-x="restore">Add it back to my lists</button>' : ''}`
+      : it.kind === 'wods' ? `<p class="wod-desc">${esc(x.workout || 'No description yet.')}</p>`
+      : `${moves.length > 1 ? `<label class="field"><span>Movement</span><select id="ri-mov"><option value="">Last one I logged</option>${moves.map((m) => `<option ${m === it.movement ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></label>` : ''}
+        <div class="row">${num('ri-sets', 'Sets', it.sets)}${num('ri-reps', 'Reps', it.reps)}</div>
+        ${it.kind === 'lifts' ? `<label class="field"><span>Weights</span><select id="ri-build"><option value="">Same every set</option><option value="1" ${it.build ? 'selected' : ''}>Build up</option></select></label>` : ''}
+        <div class="row">${time('ri-every', 'Interval: every', INTERVALS, it.every)}${time('ri-rest', 'Rest timer', RESTS, it.rest)}</div>
+        <p class="hint-line">Use an interval or a rest timer, not both.${it.kind === 'lifts' ? ' Plan Today suggests the weight from your log.' : ''}</p>`}
+      <div class="sheet-actions"><button type="button" class="btn" data-x="cancel">${x && it.kind !== 'wods' ? 'Cancel' : 'Close'}</button>${x && it.kind !== 'wods' ? '<button type="button" class="btn primary" data-x="save">Save</button>' : ''}</div>
+      <div class="divider"></div><button type="button" class="btn danger block" data-x="remove">${I.trash} Remove from routine</button>`, (root) => {
+      const q = (s) => root.querySelector(s);
+      q('[data-x=cancel]').onclick = closeSheet;
+      if (q('[data-x=restore]')) q('[data-x=restore]').onclick = () => { restoreItem(it.kind, old); save(); closeSheet(); render(); toast(`Added ${esc(shortName(old))} back`); };
+      if (q('#ri-every')) {
+        q('#ri-every').onchange = () => { if (q('#ri-every').value !== '0') q('#ri-rest').value = '0'; };
+        q('#ri-rest').onchange = () => { if (q('#ri-rest').value !== '0') q('#ri-every').value = '0'; };
+        q('[data-x=save]').onclick = () => {
+          const n = (s, max) => Math.min(max, Math.max(0, Math.round(Number(q(s).value) || 0))) || null;
+          Object.assign(it, { sets: n('#ri-sets', 20), reps: n('#ri-reps', 999), every: Number(q('#ri-every').value), rest: Number(q('#ri-rest').value), build: !!(q('#ri-build') && q('#ri-build').value), movement: q('#ri-mov') ? q('#ri-mov').value : it.movement });
+          save(); closeSheet(); render();
+        };
+      }
+      q('[data-x=remove]').onclick = () => {
+        const i = r.items.indexOf(it); r.items.splice(i, 1); save(); closeSheet(); render();
+        toast('Removed from routine', () => { r.items.splice(i, 0, it); save(); render(); });
+      };
+    });
+  }
+  // Add the routine to today's plan. Anything already on it stays as it is.
+  function startRoutine(id) {
+    const r = findRoutine(id); if (!r) return;
+    const plan = planToday(); const before = plan.items.slice(); const prev = r.lastStarted;
+    const have = new Set(before.map((x) => x.ref)); let gone = 0; let dup = 0;
+    r.items.forEach((it) => {
+      if (!planFind(it)) { gone += 1; return; }
+      if (have.has(it.ref)) { dup += 1; return; }
+      have.add(it.ref);
+      plan.items.push({ id: uid(), kind: it.kind, ref: it.ref, sets: it.sets, reps: it.kind === 'lifts' ? it.reps : null, movement: it.movement, my: it.kind === 'skills' && it.reps ? String(it.reps) : '', logged: '', build: it.build, start: '', every: it.every, rest: it.rest, loads: [] });
+    });
+    const n = plan.items.length - before.length; r.lastStarted = todayISO();
+    state.settings.view = 'plan'; save(); render(); window.scrollTo(0, 0);
+    const extra = [dup ? `${dup} already there` : '', gone ? `${gone} skipped` : ''].filter(Boolean).join(', ');
+    toast(`${n ? `Added ${exCount(n)}` : 'Nothing new to add'}${extra ? ` (${extra})` : ''}`, n ? () => { plan.items = before; r.lastStarted = prev; save(); render(); } : null);
+  }
+  function planToRoutine() {
+    const items = planToday().items.filter(planFind).map((it) => { const x = planFind(it); const p = it.kind === 'lifts' ? liftPlan(x, it) : null;
+      return newRoutineItem(it.kind, x, { sets: p ? p.sets : it.sets || null, reps: p ? p.reps : it.kind === 'skills' ? Number(it.my) || null : null, movement: it.movement || '', build: !!it.build, every: it.every || 0, rest: it.rest || 0 }); });
+    if (items.length) routineSheet(null, items);
   }
 
   // Open the usual logging screen, filled in with the plan, and link the saved entry to the card.
@@ -3371,19 +3539,22 @@
   async function keepAwake() {
     try { if (timer && navigator.wakeLock) timer.lock = await navigator.wakeLock.request('screen'); } catch (e) { /* not supported */ }
   }
+  // Skills have no weights: every set shows its reps instead.
+  const timerLoads = (it, p) => (it.kind === 'lifts' ? planLoads(it, p) : Array(Math.max(1, Math.min(20, it.sets || 1))).fill(null));
+  const setText = (it, p, w) => (it.kind === 'lifts' ? `${p.reps} × ${w === null ? '–' : fmtW(w)}` : Number(it.my) || p.reps ? `${Number(it.my) || p.reps} reps` : 'Your set');
   function startTimer(id) {
     const it = planItem(id); const x = it && planFind(it); if (!x || !(it.every || it.rest) || timer) return;
-    const p = liftPlan(x, it);
+    const p = it.kind === 'lifts' ? liftPlan(x, it) : skillPlan(x, it);
     let audio = null;
     try { const AC = window.AudioContext || window.webkitAudioContext; audio = new AC(); audio.resume(); } catch (e) { /* silent */ }
     const el = document.createElement('div');
     el.className = 'timer'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Interval timer');
     el.innerHTML = `<p class="timer-name">${esc(shortName(x))}</p><p class="timer-set" aria-live="polite"></p><p class="timer-clock"></p><p class="timer-sub"></p>
-      <div class="timer-load"><button type="button" class="btn" data-t="down" aria-label="Lighter">−</button><strong></strong><button type="button" class="btn" data-t="up" aria-label="Heavier">+</button></div>
+      <div class="timer-load"><button type="button" class="btn" data-t="down" aria-label="Lighter" ${it.kind === 'lifts' ? '' : 'hidden'}>−</button><strong></strong><button type="button" class="btn" data-t="up" aria-label="Heavier" ${it.kind === 'lifts' ? '' : 'hidden'}>+</button></div>
       <p class="timer-next"></p>
       <button type="button" class="btn primary block" data-t="set" hidden></button>
       <div class="timer-actions"><button type="button" class="btn" data-t="pause">Pause</button><button type="button" class="btn" data-t="skip">${it.rest ? 'Skip rest' : 'Skip ahead'}</button><button type="button" class="btn" data-t="end">Close</button></div>
-      <button type="button" class="btn primary block" data-t="log">Log these sets</button>`;
+      <button type="button" class="btn primary block" data-t="log">${it.kind === 'lifts' ? 'Log these sets' : 'Log your best set'}</button>`;
     document.body.appendChild(el); document.body.style.overflow = 'hidden';
     timer = { el, it, p, audio, every: it.every, rest: it.rest, start: Date.now() + LEAD * 1000, paused: 0, seen: '', lock: null, set: 0, until: 0 };
     if (timer.rest) el.querySelector('[data-t=log]').classList.remove('primary');
@@ -3395,7 +3566,7 @@
       else if (t === 'set') {
         // Rest mode: a set is finished, so start the rest before the next one.
         timer.set += 1; timer.paused = 0; el.querySelector('[data-t=pause]').textContent = 'Pause';
-        timer.until = timer.set < planLoads(it, p).length ? Date.now() + timer.rest * 1000 : 0;
+        timer.until = timer.set < timerLoads(it, p).length ? Date.now() + timer.rest * 1000 : 0;
         if (timer.audio) timer.audio.resume();
         tick();
       } else if (t === 'pause') {
@@ -3423,7 +3594,7 @@
     if (!timer) return;
     if (timer.rest) { restTick(); return; }
     const { el, it, p, every } = timer;
-    const loads = planLoads(it, p); const n = loads.length;
+    const loads = timerLoads(it, p); const n = loads.length;
     const into = ((timer.paused || Date.now()) - timer.start) / 1000;
     const lead = into < 0;
     const done = into >= n * every;
@@ -3436,7 +3607,7 @@
     text(q('.timer-set'), done ? 'All sets done' : lead ? `Get ready · set 1 of ${n}` : `Set ${i + 1} of ${n}`);
     text(q('.timer-clock'), clock(left));
     text(q('.timer-sub'), done ? 'Nice work. Log your sets below.' : lead ? 'until the first set' : i === n - 1 ? 'left in the last set' : `until set ${i + 2}`);
-    text(q('.timer-load strong'), `${p.reps} × ${loads[i] === null ? '–' : fmtW(loads[i])}`);
+    text(q('.timer-load strong'), setText(it, p, loads[i]));
     text(q('.timer-next'), done || i === n - 1 || loads[i + 1] === null ? '' : lead ? `Then ${fmtW(loads[i + 1])}` : `Next: ${p.reps} × ${fmtW(loads[i + 1])}`);
     q('.timer-load').hidden = done; q('[data-t=pause]').hidden = done; q('[data-t=skip]').hidden = done;
     const phase = done ? 'done' : lead ? 'lead' : String(i);
@@ -3450,7 +3621,7 @@
   // Rest mode counts down only between sets; you tap when each set is done.
   function restTick() {
     const { el, it, p, rest, set } = timer;
-    const loads = planLoads(it, p); const n = loads.length;
+    const loads = timerLoads(it, p); const n = loads.length;
     const done = set >= n;
     const i = Math.min(set, n - 1);
     const left = done || !timer.until ? 0 : Math.max(0, Math.ceil((timer.until - (timer.paused || Date.now())) / 1000));
@@ -3461,8 +3632,8 @@
     const text = (node, v) => { if (node.textContent !== v) node.textContent = v; };
     text(q('.timer-set'), done ? 'All sets done' : resting ? `Rest · next is set ${i + 1} of ${n}` : `Set ${i + 1} of ${n}`);
     text(q('.timer-clock'), clock(done ? 0 : resting ? left : set === 0 ? rest : 0));
-    text(q('.timer-sub'), done ? 'Nice work. Log your sets below.' : resting ? 'rest left' : set === 0 ? `Lift, then tap below to start your ${clock(rest)} rest` : 'Rest over. Go.');
-    text(q('.timer-load strong'), `${p.reps} × ${loads[i] === null ? '–' : fmtW(loads[i])}`);
+    text(q('.timer-sub'), done ? 'Nice work. Log your sets below.' : resting ? 'rest left' : set === 0 ? `Do your set, then tap below to start your ${clock(rest)} rest` : 'Rest over. Go.');
+    text(q('.timer-load strong'), setText(it, p, loads[i]));
     text(q('.timer-next'), done || resting || i === n - 1 || loads[i + 1] === null ? '' : `Next: ${p.reps} × ${fmtW(loads[i + 1])}`);
     text(q('[data-t=set]'), `Done set ${i + 1}`);
     q('[data-t=set]').hidden = done || resting;
@@ -3682,7 +3853,7 @@
           const sesCount = incoming.lifts.reduce((n, l) => n + l.sessions.length, 0);
           confirmSheet({
             title: 'Restore this backup?',
-            body: `It contains ${incoming.skills.length} skills, ${stageCount} stages, ${repCount} logged reps, ${incoming.lifts.length} lifts with ${sesCount} sessions, ${incoming.body.entries.length} body-metric entries, and ${incoming.wods.reduce((n, w) => n + w.results.length, 0)} workout results. Everything currently in the app will be replaced.`,
+            body: `It contains ${incoming.skills.length} skills, ${stageCount} stages, ${repCount} logged reps, ${incoming.lifts.length} lifts with ${sesCount} sessions, ${incoming.body.entries.length} body-metric entries, ${incoming.wods.reduce((n, w) => n + w.results.length, 0)} workout results, and ${incoming.routines.length} routine${incoming.routines.length === 1 ? "" : "s"}. Everything currently in the app will be replaced.`,
             confirmLabel: 'Replace and restore', danger: true,
             onConfirm: () => {
               const wasLocked = !!locked; if (!unlockForRestore()) return;
@@ -3914,7 +4085,7 @@
     if (f) {
       const it = planItem(f.dataset.id); if (!it) return;
       const k = f.dataset.plan; const v = f.value.trim();
-      if (k === 'sets' || k === 'reps') { it[k] = Math.min(999, Math.max(0, Math.round(Number(v) || 0))) || null; it.my = ''; it.loads = []; }
+      if (k === 'sets' || k === 'reps') { it[k] = Math.min(999, Math.max(0, Math.round(Number(v) || 0))) || null; if (it.kind === 'lifts') it.my = ''; it.loads = []; }
       else if (k === 'build') { it.build = v === '1'; it.loads = []; }
       else if (k === 'every') { it.every = Number(v) || 0; if (it.every) it.rest = 0; }
       else if (k === 'rest') { it.rest = Number(v) || 0; if (it.rest) it.every = 0; }
@@ -3983,6 +4154,31 @@
         break;
       }
       case 'plan-add': planAddSheet(); break;
+      case 'plan-to-routine': planToRoutine(); break;
+      case 'routine-new': {
+        const x = { id: uid(), name: '', note: '', lastStarted: '', items: [] };
+        state.routines.push(x); ui.fromHome = false; ui.gridY = window.scrollY; ui.detail.routines = x.id; save(); render(); window.scrollTo(0, 0); planAddSheet(x);
+        break;
+      }
+      case 'routine-name': {
+        const x = findRoutine(ui.detail.routines); const n = $('#rt-inline').value.trim(); if (!x) break;
+        if (!n) { $('#rt-inline').focus(); break; }
+        x.name = n; save(); render(); window.scrollTo(0, 0); toast('Name saved');
+        break;
+      }
+      case 'routine-open': ui.fromHome = false; ui.gridY = window.scrollY; ui.detail.routines = b.dataset.id; render(); window.scrollTo(0, 0); $('.back-btn').focus({ preventScroll: true }); break;
+      case 'routine-edit': routineSheet(b.dataset.id); break;
+      case 'routine-add': planAddSheet(findRoutine(b.dataset.id)); break;
+      case 'routine-start': startRoutine(b.dataset.id); break;
+      case 'routine-item': case 'routine-move': {
+        const r = findRoutine(ui.detail.routines); const i = r ? r.items.findIndex((x) => x.id === b.dataset.id) : -1; if (i < 0) break;
+        if (act === 'routine-item') { routineItemSheet(r, r.items[i]); break; }
+        const d = b.dataset.dir; const j = i + Number(d); if (j < 0 || j >= r.items.length) break;
+        [r.items[i], r.items[j]] = [r.items[j], r.items[i]]; save(); render();
+        const find = (dir) => document.querySelector(`[data-act="routine-move"][data-id="${CSS.escape(b.dataset.id)}"][data-dir="${dir}"]`);
+        const again = find(d); (again && !again.disabled ? again : find(-Number(d))).focus({ preventScroll: true });
+        break;
+      }
       case 'fav': toggleFav(b.dataset.fav, $('#app')); break;
       case 'fav-add': {
         const f = favList().find((y) => y.id === b.dataset.id); if (f) addToPlan(f.kind, f.x && f.x.id, f.lib && f.lib.key);
@@ -4009,7 +4205,7 @@
           break;
         }
         const id = ui.detail[state.settings.view]; ui.detail[state.settings.view] = null; render(); window.scrollTo(0, ui.gridY || 0);
-        const c = document.querySelector(`.cap[data-id="${CSS.escape(id)}"]`); if (c) c.focus({ preventScroll: true });
+        const c = document.querySelector(`.cap[data-id="${CSS.escape(id)}"], .rt-open[data-id="${CSS.escape(id)}"]`); if (c) c.focus({ preventScroll: true });
         break;
       }
       case 'add-wod': librarySheet('wods'); break;

@@ -2,6 +2,22 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-25 — Step 4c: one create button (approved, published)
+- Changed: an empty My Routines page shows only the large "Create a routine" button. The small "+ Routine" button at the top right appears once a routine is saved.
+- Technical: offline cache is v71.
+
+## 2026-12-25 — Step 4b: name a routine last (approved, published)
+- Changed: "+ Routine" opens the exercise picker straight away. The name field now comes after the exercises, is optional and saves as it is typed. Unnamed routines show as "Untitled routine" and can be named later in Settings.
+- Changed: saving today's plan as a routine no longer requires a name. A new routine left empty is discarded.
+- Technical: offline cache is v70.
+
+## 2026-12-25 — Step 4a: My Routines (approved, published)
+- Added: a Routines tab, first in the row, holding the user's own named workouts. A routine can mix skills, body exercises, lifts, machines and WODs, each with optional sets, reps, and an interval or rest timer. Exercises can be reordered or removed; routines can be renamed, given a note, copied or deleted (with Undo).
+- Added: Start loads a routine into Plan Today. It adds to what is already there, skips exercises already on the plan or no longer in the lists, and has Undo. Blank sets or reps get Plan Today's suggestion; weights always come from Plan Today.
+- Added: "Save as a routine" on Plan Today, and "Choose a routine" when the plan is empty.
+- Changed: skills and body exercises in Plan Today now have Sets, Interval and Rest timer, like lifts. With more than one set, the suggested reps are about three quarters of the best from the last year.
+- Technical: saved in `routines`, included in JSON backups; older backups still restore. Existing saved tab orders get Routines added first. Offline cache is v69.
+
 ## 2026-12-25 — Step 3e: star on every exercise (approved, published)
 - Added: the Favourites star on every open skill, body exercise, lift, machine and workout page, on the library's description pages, and on each Plan Today card. Before, it was only in the Plan Today picker.
 - Changed: the hint in an empty Favourites list now says to tap the star on any exercise.
