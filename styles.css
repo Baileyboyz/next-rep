@@ -967,3 +967,18 @@ button.wk-day:disabled { opacity: .3; cursor: default; }
 .rt-items .icon-btn:disabled { opacity: .3; }
 .rt-namer { padding: 14px; margin-top: 14px; }
 .rt-namer .btn { min-height: 48px; }
+
+/* Recommended */
+.rec-title { margin: 0; font-size: 18px; }
+.rec-why { margin: 4px 0 8px; font-size: 14px; line-height: 1.4; color: var(--text-2); }
+.rec-items { list-style: none; margin: 0 0 14px; padding: 0; }
+.rec-items li { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 7px 0; border-bottom: 1px solid var(--border); }
+.rec-items li:last-child { border-bottom: 0; }
+.rec-items img { flex: none; object-fit: contain; }
+.rec-items span { flex: 1; min-width: 0; }
+.rec-items b { display: block; font-size: 15px; line-height: 1.25; }
+.rec-items small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.35; color: var(--text-2); }
+.rec-items .btn { flex: none; min-height: 40px; }
+.rec-actions { display: flex; gap: 10px; }
+.rec-actions .btn { flex: 1; }
+.rec-actions .primary { flex: 2; }

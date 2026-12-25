@@ -2,6 +2,19 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-25 — Step 5b: Swap on every recommendation (approved, published)
+- Changed: every recommended exercise now has a Swap button. It was hidden when the rules had no second choice. Swap now also offers exercises not tried yet, after the better matches, and exercises of another movement type when there are few matches. It is hidden only if the lists hold nothing else to offer.
+- Changed: swapping one exercise no longer affects the others in the same workout.
+- Changed: "Benchmark to repeat" is now "Benchmark workout", since Swap can also offer one not logged yet.
+- Technical: offline cache is v73.
+
+## 2026-12-25 — Step 5a: Recommended routines (approved, published)
+- Added: a My Routines / Recommended switch in the Routines tab. Recommended shows up to five workouts: What you've trained least, Strength, Next skills, No equipment, and Benchmark to repeat (only when a logged workout is at least four weeks old).
+- Added: each exercise shows why it was picked and has a Swap button for the next best choice. Start loads the workout into Plan Today; Save copies it to My Routines, where it can be edited.
+- How it picks: fixed rules in the app, offline, no AI. It uses time since each kind of movement was last logged (including movements inside logged workouts), how the last session felt, stages, history and favourites. Only exercises already in the user's lists are used. Unlogged advanced exercises are left out unless starred or started; Next skills can include one, showing its next stage. No recovery or sleep data is used.
+- Changed: the page title is replaced by the switch, so it isn't shown twice.
+- Technical: nothing new is saved; picks are worked out each time the page opens. Offline cache is v72.
+
 ## 2026-12-25 — Step 4c: one create button (approved, published)
 - Changed: an empty My Routines page shows only the large "Create a routine" button. The small "+ Routine" button at the top right appears once a routine is saved.
 - Technical: offline cache is v71.

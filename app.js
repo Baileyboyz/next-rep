@@ -729,7 +729,7 @@
   save();
 
   /* ---------- UI state (not saved) ---------- */
-  const ui = { editing: {}, tab: {}, liftEditing: false, gear: 'all', detail: { routines: null, skills: null, bodyweight: null, lifts: null, machines: null, wods: null }, gridY: 0, fromHome: false, homeY: 0, week: 0, day: '' }; // per skill/lift id; tab: 'stages' | 'reps'
+  const ui = { rtab: 'mine', recSwap: {}, editing: {}, tab: {}, liftEditing: false, gear: 'all', detail: { routines: null, skills: null, bodyweight: null, lifts: null, machines: null, wods: null }, gridY: 0, fromHome: false, homeY: 0, week: 0, day: '' }; // per skill/lift id; tab: 'stages' | 'reps'
 
   /* ---------- Derived ---------- */
   const progressOf = (sk) => {
@@ -3236,8 +3236,10 @@
     if (r) return renderRoutine(r);
     // Drop new routines that were left with nothing in them.
     if (state.routines.some((x) => !x.name && !x.note && !x.items.length)) { state.routines = state.routines.filter((x) => x.name || x.note || x.items.length); save(); }
+    const tabs = `<div class="seg page-gear" role="group" aria-label="Routines">${[['mine', 'My Routines'], ['rec', 'Recommended']].map(([k, l]) => `<button type="button" data-act="rtab" data-rtab="${k}" class="${ui.rtab === k ? 'on' : ''}" aria-pressed="${ui.rtab === k}">${l}</button>`).join('')}</div>`;
+    if (ui.rtab === 'rec') return tabs + renderRecommended();
     const list = state.routines;
-    return `<div class="section-head"><div><h1 class="page-title">My Routines</h1><p class="page-sub">${list.length ? `${list.length} saved · tap one to change it` : 'Your own workouts, ready to start'}</p></div>
+    return `${tabs}<div class="section-head"><div><h1 class="sr">My Routines</h1><p class="page-sub">${list.length ? `${list.length} saved · tap one to change it` : 'Your own workouts, ready to start'}</p></div>
         ${list.length ? `<button type="button" class="btn sm" data-act="routine-new">${I.plus} Routine</button>` : ''}</div>
       ${list.length ? `<ul class="rt-list">${list.map((x) => `<li class="card rt-card">
         <button type="button" class="rt-open" data-act="routine-open" data-id="${x.id}"><b>${esc(rtName(x))}</b>
@@ -3334,9 +3336,114 @@
       };
     });
   }
+  /* ---------- Recommended: workouts picked by fixed rules from the log (offline, nothing is sent anywhere) ---------- */
+  const PATTERNS = { pull: 'pulling', push: 'pressing', squat: 'squats and legs', hinge: 'hinges and hips', core: 'core', cond: 'conditioning' };
+  const GROUP_PATTERN = { Pulling: 'pull', Rows: 'pull', 'Back machines': 'pull', Pressing: 'push', Presses: 'push', 'Chest machines': 'push', 'Shoulder machines': 'push', Legs: 'squat', Squats: 'squat', 'Leg machines': 'squat', 'Smith machine': 'squat', 'Deadlifts and hinges': 'hinge', 'Olympic lifts and complexes': 'hinge', 'Dumbbell and kettlebell': 'hinge', Core: 'core', 'Core machines': 'core', 'Jumping and conditioning': 'cond' };
+  // Exceptions to the library group. '' = a small isolation exercise, never picked.
+  const KEY_PATTERN = { glutebridge: 'hinge', nordic: 'hinge', mlegcurl: 'hinge', mlyingcurl: 'hinge', mkickback: 'hinge', mbackext: 'hinge', backext: 'hinge', superman: 'hinge', thruster: 'squat', cluster: 'squat', dbthruster: 'squat', msmithbench: 'push', shouldertap: 'core', mountainclimber: 'cond', curl: '', dbcurl: '', mcurl: '', mpreacher: '', mcablecurl: '', mpushdown: '', calfraise: '', mcalf: '', mabduct: '', madduct: '', mlateral: '', tgu: 'core' };
+  // Good first picks when nothing in a group has been logged yet.
+  const FIRST_PICKS = ['ringrow', 'scappullup', 'mpulldown', 'mrow', 'pushup', 'mchest', 'bench', 'ohp', 'airsquat', 'lunge', 'squat', 'goblet', 'glutebridge', 'superman', 'deadlift', 'plank', 'deadbug', 'hollow', 'situp', 'jumpingjack', 'highknees', 'mountainclimber', 'boxjump', 'su', 'pullup', 'du', 't2b'];
+  const NAME_PATTERN = [['pull', /pull-?\s?up|chin-?\s?up|muscle-?\s?up|\brows?\b(?! \()|pulldown|rope climb/i], ['push', /push-?\s?up|press|\bdips?\b|handstand|jerk/i], ['squat', /squat|lunge|thruster|wall-?\s?ball|pistol|step-?\s?up/i], ['hinge', /deadlift|clean|snatch|swing|hip thrust|good ?morning/i], ['core', /sit-?\s?up|toes-to|plank|hollow|crunch|\bv-?up/i], ['cond', /\brun|burpee|double-under|jump|-meter row|\bbike|\bski/i]];
+  function patternOf(kind, x) {
+    if (x.key in KEY_PATTERN) return KEY_PATTERN[x.key];
+    const lib = x.key && libItems[kind].find((i) => i.key === x.key);
+    return (lib && GROUP_PATTERN[lib.group]) || (NAME_PATTERN.find(([, re]) => re.test(x.name)) || [''])[0];
+  }
+  const latest = (dates) => dates.filter(Boolean).reduce((a, d) => (d.slice(0, 10) > a ? d.slice(0, 10) : a), '');
+  function lastTrained(kind, x) {
+    if (kind !== 'skills') return latest(x[PLAN_LOG[kind]].map((e) => e.date));
+    return latest([...x.bestReps.map((r) => r.date), ...x.stages.filter((s) => s.done).map((s) => s.completedAt), ...(x.practiceLog || []).map((d) => (typeof d === 'string' ? d : d && d.date))]);
+  }
+  const lastFeel = (kind, x) => { const e = x[PLAN_LOG[kind]].slice().sort((a, b) => a.date.localeCompare(b.date)).pop(); return e ? e.feel : ''; };
+  // Days since each kind of movement was logged; benchmark workouts count for the movements they contain.
+  function patternDays() {
+    const last = Object.fromEntries(Object.keys(PATTERNS).map((k) => [k, '']));
+    const add = (k, d) => { if (k && d > last[k]) last[k] = d; };
+    ['skills', 'lifts'].forEach((kind) => state[kind].concat(state.removed[kind]).forEach((x) => add(patternOf(kind, x), lastTrained(kind, x))));
+    state.wods.concat(state.removed.wods).forEach((w) => { const d = lastTrained('wods', w); if (!d) return; add('cond', d); NAME_PATTERN.forEach(([k, re]) => { if (re.test(w.workout)) add(k, d); }); });
+    return Object.fromEntries(Object.entries(last).map(([k, d]) => [k, d ? Math.max(0, daysBetween(d, todayISO())) : null]));
+  }
+  // Every exercise in the lists, best first. `extra` = not logged, started, starred or a sensible first pick:
+  // never picked by itself, only offered by Swap after the better choices.
+  function recPool() {
+    const favs = new Set(state.settings.favs || []); const pool = [];
+    ['skills', 'lifts'].forEach((kind) => state[kind].forEach((x, i) => {
+      const pattern = patternOf(kind, x); if (!pattern) return;
+      const last = lastTrained(kind, x); const days = last ? Math.max(0, daysBetween(last, todayISO())) : null;
+      const fav = favs.has(favId(kind, x)); const first = FIRST_PICKS.indexOf(x.key); const done = kind === 'skills' ? progressOf(x).done : 0;
+      const extra = days === null && !fav && !done && first < 0;
+      const feel = lastFeel(kind, x); const n = x[PLAN_LOG[kind]].length;
+      let score = (days === null ? 0 : 2 + Math.min(days, 28) / 7) + Math.min(n, 4) * 0.5 + (fav ? 2 : 0) + (done ? 1 : 0) - (first < 0 ? 0 : first / 100) - i / 10000;
+      if (days !== null && days <= 1) score -= 8;
+      if (feel === 'hard' && days <= 3) score -= 4;
+      if (feel === 'easy') score += 1;
+      pool.push({ kind, x, pattern, days, fav, feel, score, extra, stage: kind === 'skills' ? nextStage(x) : null });
+    }));
+    return pool.sort((a, b) => a.extra - b.extra || b.score - a.score);
+  }
+  const agoTxt = (n) => (n === 0 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`);
+  function recWhy(c, wantStage) {
+    const bits = [];
+    if (wantStage && c.stage) bits.push(`Next stage: ${c.stage.name}`);
+    bits.push(c.days === null ? 'Not logged yet' : `Last done ${agoTxt(c.days)}`);
+    if (c.feel === 'easy') bits.push('felt easy'); else if (c.feel === 'hard') bits.push('felt hard');
+    if (c.fav) bits.push('a favourite');
+    return bits.join(' · ');
+  }
+  // Each workout is a list of slots: [who can be picked, who else Swap may offer when there are few of those].
+  // ui.recSwap remembers the exercise chosen for a slot; swapping one never changes the others.
+  function recommended() {
+    const pool = recPool(); const days = patternDays();
+    const due = (list) => list.slice().sort((a, b) => (days[b] === null ? 999 : days[b]) - (days[a] === null ? 999 : days[a]));
+    const build = (id, title, why, slots, over, wantStage, from = pool) => {
+      const picks = []; const taken = (c, n) => picks.some((o, i) => i !== n && o && o.x.id === c.x.id);
+      slots.forEach(([ok], n) => { picks[n] = from.find((c) => !c.extra && ok(c) && !taken(c, n)) || null; });
+      const rings = slots.map(([ok, also, wide]) => { const near = from.filter((c) => ok(c) || (also && also(c))); return near.length > 2 || !wide ? near : near.concat(from.filter((c) => wide(c) && !near.includes(c))); });
+      slots.forEach((_, n) => { const c = picks[n] && rings[n].find((o) => o.x.id === ui.recSwap[`${id}:${n}`]); if (c && !taken(c, n)) picks[n] = c; });
+      const items = picks.map((c, n) => {
+        if (!c) return null;
+        const ring = rings[n]; const at = ring.indexOf(c); const next = ring.slice(at + 1).concat(ring.slice(0, at)).find((o) => !taken(o, n));
+        return { ...c, slot: n, next: next ? next.x.id : '', why: c.why || recWhy(c, wantStage) };
+      }).filter(Boolean);
+      return { id, title, why, items, over };
+    };
+    const main = due(['pull', 'push', 'squat', 'hinge']).slice(0, 3); const end = due(['core', 'cond'])[0];
+    const gap = main[0]; const g = days[gap];
+    const dueWhy = g === null ? `You have no ${PATTERNS[gap]} logged yet, so it comes first.` : g <= 1 ? 'You have covered everything lately, so this is an even mix.' : `Your longest gap is ${PATTERNS[gap]}: last logged ${agoTxt(g)}.`;
+    const out = [build('due', 'What you’ve trained least', dueWhy, main.concat(end).map((p) => [(c) => c.pattern === p, null, () => true]), { sets: 3, rest: 90 })];
+    // Ordered by when each kind was last lifted. Machines count once they have been used or starred.
+    const isLift = (c) => c.kind === 'lifts' && (!c.x.machine || c.days !== null || c.fav);
+    const lifted = (p) => Math.min(...pool.filter((c) => isLift(c) && c.pattern === p).map((c) => (c.days === null ? 999 : c.days)));
+    const lp = ['squat', 'push', 'hinge', 'pull'].filter((p) => pool.some((c) => isLift(c) && c.pattern === p)).sort((a, b) => lifted(b) - lifted(a)).slice(0, 3);
+    out.push(build('strength', 'Strength', 'The lifts you are most due for, with weights suggested from your log.', lp.map((p) => [(c) => isLift(c) && c.pattern === p, (c) => c.kind === 'lifts' && c.pattern === p, (c) => c.kind === 'lifts']), { rest: 120 }));
+    // Skills: the best candidate from three different kinds of movement.
+    const isNext = (c) => c.kind === 'skills' && !isBodySkill(c.x) && !!c.stage;
+    const sp = [...new Set(pool.filter((c) => isNext(c) && !c.extra).map((c) => c.pattern))].slice(0, 3);
+    out.push(build('skills', 'Next skills', 'Skills you’re working on, with the next stage for each.', sp.map((p) => [(c) => isNext(c) && c.pattern === p, null, isNext]), { sets: 3, rest: 90 }, true));
+    const noGear = (c) => c.kind === 'skills' && bodyKeys().includes(c.x.key) && !needsGear(c.x);
+    out.push(build('none', 'No equipment', 'Works at home or when you travel.', due(['push', 'squat', 'hinge', 'core', 'cond']).map((p) => [(c) => noGear(c) && c.pattern === p, null, noGear]), { sets: 3, rest: 60 }));
+    // A benchmark to repeat, once it has been four weeks. Swap goes through the other logged ones, then new ones.
+    const wods = state.wods.map((x) => { const last = lastTrained('wods', x); const n = last ? daysBetween(last, todayISO()) : null; const e = rankedResults(x).pop();
+      return { kind: 'wods', x, last, extra: n === null || n < 28, why: e ? `${fmtScore(x, e, true)} · last done ${agoTxt(Math.max(0, n))}` : 'Not logged yet' }; })
+      .sort((a, b) => a.extra - b.extra || !a.last - !b.last || a.last.localeCompare(b.last));
+    const wod = build('wod', 'Benchmark workout', '', [[() => true]], {}, false, wods);
+    if (wod.items.length) { wod.why = wod.items[0].last ? 'Repeat it and try to beat your last result.' : 'A new one, to set your first result.'; out.push(wod); }
+    return out.filter((r) => r.items.length);
+  }
+  const recItems = (r) => r.items.map((c) => newRoutineItem(c.kind, c.x, r.over));
+  function renderRecommended() {
+    const list = recommended();
+    const logged = ['skills', 'lifts', 'wods'].some((k) => state[k].some((x) => lastTrained(k, x)));
+    return `<div class="section-head"><div><h1 class="sr">Recommended</h1><p class="page-sub">${logged ? 'Picked from your log, and updated as you train' : 'Starting points until you log some training'}</p></div></div>
+      ${list.length ? `<ul class="rt-list">${list.map((r) => `<li class="card rt-card" aria-labelledby="rec-${r.id}"><h2 class="rec-title" id="rec-${r.id}">${esc(r.title)}</h2><p class="rec-why">${esc(r.why)}</p>
+        <ul class="rec-items">${r.items.map((c) => `<li><img src="${figOf(c.x)}" alt="" width="44" height="44"><span><b>${esc(shortName(c.x))}</b><small>${esc(c.why)}</small></span>${c.next ? `<button type="button" class="btn sm" data-act="rec-swap" data-id="${r.id}:${c.slot}" data-next="${c.next}" aria-label="Swap ${esc(shortName(c.x))} for another">Swap</button>` : ''}</li>`).join('')}</ul>
+        <div class="rec-actions">${r.id === 'wod' ? '' : `<button type="button" class="btn" data-act="rec-save" data-id="${r.id}" aria-label="Save ${esc(r.title)} to My Routines">Save</button>`}<button type="button" class="btn primary" data-act="rec-start" data-id="${r.id}" aria-label="Start ${esc(r.title)}">Start</button></div></li>`).join('')}</ul>
+        <p class="footnote">Suggestions only. They use simple rules built into the app: how long since you trained each movement, how it felt, your next stages and your favourites. Save one to change its sets, reps and rest.</p>`
+      : '<div class="card empty">Add some skills, body exercises or lifts to your lists to get recommendations.</div>'}`;
+  }
   // Add the routine to today's plan. Anything already on it stays as it is.
-  function startRoutine(id) {
-    const r = findRoutine(id); if (!r) return;
+  function startRoutine(r) {
+    if (!r) return;
     const plan = planToday(); const before = plan.items.slice(); const prev = r.lastStarted;
     const have = new Set(before.map((x) => x.ref)); let gone = 0; let dup = 0;
     r.items.forEach((it) => {
@@ -4155,6 +4262,20 @@
       }
       case 'plan-add': planAddSheet(); break;
       case 'plan-to-routine': planToRoutine(); break;
+      case 'rtab': ui.rtab = b.dataset.rtab; render(); window.scrollTo(0, 0); $(`[data-act=rtab][data-rtab=${ui.rtab}]`).focus({ preventScroll: true }); break;
+      case 'rec-swap': {
+        const { id } = b.dataset; ui.recSwap[id] = b.dataset.next; render();
+        const again = document.querySelector(`[data-act="rec-swap"][data-id="${id}"]`); if (again) again.focus({ preventScroll: true });
+        break;
+      }
+      case 'rec-start': case 'rec-save': {
+        const rec = recommended().find((x) => x.id === b.dataset.id); if (!rec) break;
+        if (act === 'rec-start') { startRoutine({ items: recItems(rec) }); break; }
+        const x = { id: uid(), name: rec.title, note: '', lastStarted: '', items: recItems(rec) };
+        state.routines.push(x); ui.rtab = 'mine'; ui.detail.routines = x.id; save(); render(); window.scrollTo(0, 0);
+        toast('Saved to My Routines', () => { state.routines = state.routines.filter((y) => y !== x); ui.detail.routines = null; ui.rtab = 'rec'; save(); render(); });
+        break;
+      }
       case 'routine-new': {
         const x = { id: uid(), name: '', note: '', lastStarted: '', items: [] };
         state.routines.push(x); ui.fromHome = false; ui.gridY = window.scrollY; ui.detail.routines = x.id; save(); render(); window.scrollTo(0, 0); planAddSheet(x);
@@ -4169,7 +4290,7 @@
       case 'routine-open': ui.fromHome = false; ui.gridY = window.scrollY; ui.detail.routines = b.dataset.id; render(); window.scrollTo(0, 0); $('.back-btn').focus({ preventScroll: true }); break;
       case 'routine-edit': routineSheet(b.dataset.id); break;
       case 'routine-add': planAddSheet(findRoutine(b.dataset.id)); break;
-      case 'routine-start': startRoutine(b.dataset.id); break;
+      case 'routine-start': startRoutine(findRoutine(b.dataset.id)); break;
       case 'routine-item': case 'routine-move': {
         const r = findRoutine(ui.detail.routines); const i = r ? r.items.findIndex((x) => x.id === b.dataset.id) : -1; if (i < 0) break;
         if (act === 'routine-item') { routineItemSheet(r, r.items[i]); break; }
