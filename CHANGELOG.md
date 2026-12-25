@@ -2,6 +2,16 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-25 — Step 6b: quick remove on Lifts, Machines and WODs (approved, published)
+- Added: the same Edit button and red minus buttons on Lifts, Machines and WODs, with Undo. History is kept.
+- Changed: "Edit list" on Lifts and Machines is now "Edit", to the right of the + button. The older list for renaming, reordering and permanently deleting opens from "Rename, reorder or delete" at the bottom while editing. It now closes when changing tabs.
+- Technical: one shared set of helpers (`listEditing`, `editBtn`, `minusCapsule`). Offline cache is v75.
+
+## 2026-12-25 — Step 6a: quick remove (approved, published)
+- Added: an Edit button to the right of "+ Skill" on Movement progressions and "+ Exercise" on Body Exercises. While it is on, each item shows a red minus button that takes it off the list straight away, with Undo. Done turns it off, and so does changing tabs.
+- Same as before: removing keeps all history, and the item can be added back from the + button. The Remove button inside each item still works.
+- Technical: offline cache is v74.
+
 ## 2026-12-25 — Step 5b: Swap on every recommendation (approved, published)
 - Changed: every recommended exercise now has a Swap button. It was hidden when the rules had no second choice. Swap now also offers exercises not tried yet, after the better matches, and exercises of another movement type when there are few matches. It is hidden only if the lists hold nothing else to offer.
 - Changed: swapping one exercise no longer affects the others in the same workout.

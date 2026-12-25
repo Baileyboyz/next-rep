@@ -729,7 +729,7 @@
   save();
 
   /* ---------- UI state (not saved) ---------- */
-  const ui = { rtab: 'mine', recSwap: {}, editing: {}, tab: {}, liftEditing: false, gear: 'all', detail: { routines: null, skills: null, bodyweight: null, lifts: null, machines: null, wods: null }, gridY: 0, fromHome: false, homeY: 0, week: 0, day: '' }; // per skill/lift id; tab: 'stages' | 'reps'
+  const ui = { listEdit: '', rtab: 'mine', recSwap: {}, editing: {}, tab: {}, liftEditing: false, gear: 'all', detail: { routines: null, skills: null, bodyweight: null, lifts: null, machines: null, wods: null }, gridY: 0, fromHome: false, homeY: 0, week: 0, day: '' }; // per skill/lift id; tab: 'stages' | 'reps'
 
   /* ---------- Derived ---------- */
   const progressOf = (sk) => {
@@ -849,6 +849,7 @@
     if (shown) { app.innerHTML = backRow(bw ? 'All body exercises' : 'All skills', 'skills', shown) + renderSkill(shown) + removedRow('skills', shown); renderBanner(); return; }
     // Your own exercises have no equipment information, so they show only under All.
     const list = bw && ui.gear !== 'all' ? mine.filter((x) => (ui.gear === 'needs' ? needsGear(x) : bodyKeys().includes(x.key) && !needsGear(x))) : mine;
+    const quick = listEditing(mine.length);
     const all = list.map((sk) => progressOf(sk));
     const doneAll = all.reduce((n, p) => n + p.done, 0);
     const totalAll = all.reduce((n, p) => n + p.total, 0);
@@ -858,10 +859,12 @@
           <h1 class="page-title">${bw ? 'Body Exercises' : 'Movement progressions'}</h1>
           <p class="page-sub">${list.length} ${bw ? 'exercise' : 'skill'}${list.length === 1 ? '' : 's'} · ${doneAll} of ${totalAll} stages complete</p>
         </div>
-        <button class="btn sm" data-act="add-skill">${I.plus} ${bw ? 'Exercise' : 'Skill'}</button>
+        <div class="head-actions"><button class="btn sm" data-act="add-skill">${I.plus} ${bw ? 'Exercise' : 'Skill'}</button>
+          ${editBtn(mine.length, quick)}</div>
       </div>
       ${bw ? `<div class="seg page-gear" role="group" aria-label="Equipment">${GEAR.map(([k, l]) => `<button type="button" data-act="gear" data-gear="${k}" class="${ui.gear === k ? 'on' : ''}" aria-pressed="${ui.gear === k}">${l}</button>`).join('')}</div>` : ''}
-      ${capsuleGrid(list, skillCapsule) || `<div class="card empty">${!bw ? 'No skills yet. Add one to start.' : mine.length ? 'None of your exercises are in this group.' : 'No exercises yet. Add one to start.'}</div>`}
+      ${quick ? editHint : ''}
+      ${capsuleGrid(list, quick ? minusCapsule('skills', skillCapsule) : skillCapsule) || `<div class="card empty">${!bw ? 'No skills yet. Add one to start.' : mine.length ? 'None of your exercises are in this group.' : 'No exercises yet. Add one to start.'}</div>`}
       <p class="footnote">Saved on this device${store.persistent ? '' : ' (temporarily)'} · weights shown in ${unitLabel()}, stored in kg</p>`;
     renderBanner();
   }
@@ -889,6 +892,11 @@
       <span class="cap-text"><span class="cap-name">${esc(capName(x))}</span><span class="cap-val ${pct === null ? 'none' : ''}">${esc(value)}${pr ? '<span class="pr-badge">PR</span>' : ''}</span></span>
     </button>`;
   }
+  // Editing a list: every capsule gets a minus button and stops opening. Used by Skills, Body Exercises, Lifts, Machines and WODs.
+  const listEditing = (n) => { if (!n) ui.listEdit = ''; return ui.listEdit === state.settings.view; };
+  const editBtn = (n, on) => (n ? `<button type="button" class="btn sm list-edit ${on ? 'primary' : ''}" data-act="list-edit" aria-pressed="${on}">${on ? 'Done' : 'Edit'}</button>` : '');
+  const editHint = '<p class="hint-line">Tap − to take one off your list. Its history is saved, and you can add it back from the + button.</p>';
+  const minusCapsule = (kind, toCapsule) => (x) => `<div inert>${toCapsule(x)}</div><button type="button" class="cap-minus" data-act="quick-remove" data-kind="${kind}" data-id="${x.id}" aria-label="Remove ${esc(shortName(x))}"><span aria-hidden="true"></span></button>`;
   function skillCapsule(sk) {
     const p = progressOf(sk);
     return p.total ? capsule(sk, 'skills', p.pct, `${p.pct}%`, `${p.pct} percent, ${p.done} of ${p.total} stages`, recentPR(sk))
@@ -1068,7 +1076,7 @@
     const shown = findLift(ui.detail[mach ? 'machines' : 'lifts']);
     if (shown && !!shown.machine === mach) return backRow(mach ? 'All machines' : 'All lifts', 'lifts', shown) + renderLift(shown) + removedRow('lifts', shown);
     const editing = !!ui.liftEditing;
-    const list = pageLifts();
+    const list = pageLifts(); const quick = listEditing(list.length);
     const sessions = list.reduce((n, l) => n + l.sessions.length, 0);
     const one = mach ? 'machine' : 'lift';
     return `
@@ -1078,11 +1086,12 @@
           <p class="page-sub">${list.length} ${one}${list.length === 1 ? '' : 's'} · ${sessions} session${sessions === 1 ? '' : 's'} logged</p>
         </div>
         <div class="head-actions">
-          <button class="btn sm ${editing ? 'primary' : ''}" data-act="lift-edit-mode">${editing ? 'Done' : I.pencil + ' Edit list'}</button>
-          ${editing ? '' : `<button class="btn sm" data-act="add-lift">${I.plus} ${mach ? 'Machine' : 'Lift'}</button>`}
+          ${editing ? '<button type="button" class="btn sm primary" data-act="lift-edit-mode">Done</button>' : `<button class="btn sm" data-act="add-lift">${I.plus} ${mach ? 'Machine' : 'Lift'}</button>${editBtn(list.length, quick)}`}
         </div>
       </div>
-      ${editing ? renderLiftEditList() : (capsuleGrid(list, liftCapsule) || `<div class="card empty">${mach ? 'No machines yet. Tap “+ Machine” and add the ones your gym has.' : 'No lifts yet. Add one to start.'}</div>`)}
+      ${quick && !editing ? editHint : ''}
+      ${editing ? renderLiftEditList() : (capsuleGrid(list, quick ? minusCapsule('lifts', liftCapsule) : liftCapsule) || `<div class="card empty">${mach ? 'No machines yet. Tap “+ Machine” and add the ones your gym has.' : 'No lifts yet. Add one to start.'}</div>`)}
+      ${quick && !editing ? '<button type="button" class="btn block lift-more" data-act="lift-edit-mode">Rename, reorder or delete</button>' : ''}
       <p class="footnote">${mach ? `Weights on different brands of machine don’t compare, so machines have no strength targets · estimated 1RM uses the Epley formula · weights shown in ${unitLabel()}, stored in kg` : `Lift percentages show progress to your target in the Ratios tab · estimated 1RM uses the Epley formula (most reliable at 10 reps or fewer) · weights shown in ${unitLabel()}, stored in kg`}</p>`;
   }
 
@@ -1875,13 +1884,15 @@
   function renderWodsPage() {
     const shown = findWod(ui.detail.wods);
     if (shown) return backRow('All WODs', 'wods', shown) + renderWod(shown) + removedRow('wods', shown);
-    const n = state.wods.reduce((a, w) => a + w.results.length, 0);
+    const n = state.wods.reduce((a, w) => a + w.results.length, 0); const quick = listEditing(state.wods.length);
     return `<div class="section-head">
         <div><h1 class="page-title">Benchmark WODs</h1>
           <p class="page-sub">${state.wods.length} workout${state.wods.length === 1 ? '' : 's'} · ${n} result${n === 1 ? '' : 's'} logged</p></div>
-        <button class="btn sm" data-act="add-wod">${I.plus} Workout</button>
+        <div class="head-actions"><button class="btn sm" data-act="add-wod">${I.plus} Workout</button>
+          ${editBtn(state.wods.length, quick)}</div>
       </div>
-      ${capsuleGrid(state.wods, wodCapsule) || '<div class="card empty">No workouts yet. Add one to start.</div>'}
+      ${quick ? editHint : ''}
+      ${capsuleGrid(state.wods, quick ? minusCapsule('wods', wodCapsule) : wodCapsule) || '<div class="card empty">No workouts yet. Add one to start.</div>'}
       <p class="footnote">Capsules show your best score and fill toward your target once you set one · weights shown in ${unitLabel()}, stored in kg</p>`;
   }
 
@@ -4220,7 +4231,7 @@
     const { act, skill, stage, lift } = b.dataset;
     switch (act) {
       case 'nav':
-        ui.fromHome = false;
+        ui.fromHome = false; ui.listEdit = ''; ui.liftEditing = false;
         if (state.settings.view !== b.dataset.view || ui.detail[b.dataset.view]) { ui.detail[b.dataset.view] = null; state.settings.view = b.dataset.view; save(); render(); window.scrollTo(0, 0); }
         break;
       case 'detail': ui.fromHome = false; ui.detail[viewOf(b.dataset.kind, b.dataset.id)] = b.dataset.id; ui.gridY = window.scrollY; render(); window.scrollTo(0, 0); $('.back-btn').focus({ preventScroll: true }); break;
@@ -4246,6 +4257,16 @@
         { const f = document.querySelector(`[data-act=week][data-dir="${b.dataset.dir}"]:not(:disabled)`) || document.querySelector('[data-act=week]'); f.focus({ preventScroll: true }); }
         break;
       case 'data': dataSheet(); break;
+      case 'list-edit': ui.listEdit = ui.listEdit ? '' : state.settings.view; render(); $('[data-act=list-edit]').focus({ preventScroll: true }); break;
+      // The minus button while editing the list: no question asked, because the history is kept and Undo is offered.
+      case 'quick-remove': {
+        const { kind } = b.dataset; const x = state[kind].find((y) => y.id === b.dataset.id); if (!x) break;
+        const at = state[kind].indexOf(x); const n = [...document.querySelectorAll('.cap-minus')].indexOf(b);
+        removeItem(kind, x.id); save(); render();
+        const left = document.querySelectorAll('.cap-minus'); if (left.length) left[Math.min(n, left.length - 1)].focus({ preventScroll: true });
+        toast(`Removed ${esc(shortName(x))}`, () => { restoreItem(kind, x, at); save(); render(); });
+        break;
+      }
       case 'remove-item': {
         const { kind, id } = b.dataset; const x = state[kind].find((y) => y.id === id); if (!x) break;
         confirmSheet({
@@ -4340,7 +4361,7 @@
       case 'bm-range': ui.bmRange = b.dataset.range; render(); break;
       case 'bm-aux': ui.bmAux = b.dataset.aux; render(); break;
       case 'bm-all': ui.bmAll = true; render(); break;
-      case 'lift-edit-mode': ui.liftEditing = !ui.liftEditing; render(); break;
+      case 'lift-edit-mode': ui.liftEditing = !ui.liftEditing; ui.listEdit = ''; render(); window.scrollTo(0, 0); $('[data-act=lift-edit-mode], [data-act=list-edit]').focus({ preventScroll: true }); break;
       case 'add-lift': librarySheet('lifts', onMachines()); break;
       case 'edit-lift': liftSheet(lift); break;
       case 'lift-tab': { ui.tab[lift] = b.dataset.tab; render(); const t = document.querySelector(`[data-act=lift-tab][data-tab=${b.dataset.tab}]`); if (t) t.focus({ preventScroll: true }); break; }
