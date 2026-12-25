@@ -2,8 +2,12 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-24 — Step 2z: kipping swing video (approved, published)
+- Added: a realistic kipping swing video (`app/videos/kipping_swing.mp4` and poster), saved for offline use. Shown on the Kipping swing stages in Pull-ups and Toes-to-bar.
+
 ## 2026-12-24 — Step 2y: kipping pull-up video (approved, published)
 - Added: a realistic side-on kipping pull-up video (`app/videos/kipping_pullup.mp4` and poster), saved for offline use. Shown on 4 stages: Kipping pull-up (Bar muscle-up), Kipping pull-up 10 reps and 20 reps (Pull-ups), Kipping pull-up 10 reps (Chest-to-bar).
+- Added (work files, not part of the app): kipping swing test videos in `video-work/kipping-swing/`. The first was rejected (arm crossed his head, so it looked split); the second uses a slightly turned camera and is awaiting the user's opinion.
 
 ## 2026-12-24 — Step 2x: new low-bar transition video (approved, published)
 - Added: a new realistic side-on video for the Low-bar transition stage in Bar muscle-up (`app/videos/low_bar.mp4` and poster), saved for offline use. It replaces the faulty one removed in Step 2w. It ends in the dip; the final press is covered in the written instructions.

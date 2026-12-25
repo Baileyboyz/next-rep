@@ -134,6 +134,7 @@
   const DEMO_CLIPS = {
     strict_pullup: 'Strict pull-up',
     weighted_pullup: 'Weighted strict pull-up',
+    kipping_swing: 'Kipping swing',
     kipping_pullup: 'Kipping pull-up',
     low_bar: 'Low-bar transition',
   };
@@ -141,8 +142,9 @@
     bmu: { 'strict pull-up — 1 rep': 'strict_pullup', 'strict pull-up — 5 reps': 'strict_pullup', 'strict pull-up — 10 reps': 'strict_pullup',
       'kipping pull-up': 'kipping_pullup', 'low-bar transition': 'low_bar' },
     pullup: { 'strict pull-up — 1 rep': 'strict_pullup', 'strict pull-up — 5 reps': 'strict_pullup', 'strict pull-up — 10 reps': 'strict_pullup',
-      'kipping pull-up — 10 reps': 'kipping_pullup', 'kipping pull-up — 20 reps': 'kipping_pullup', 'weighted strict pull-up': 'weighted_pullup' },
+      'kipping swing': 'kipping_swing', 'kipping pull-up — 10 reps': 'kipping_pullup', 'kipping pull-up — 20 reps': 'kipping_pullup', 'weighted strict pull-up': 'weighted_pullup' },
     c2b: { 'kipping pull-up — 10 reps': 'kipping_pullup' },
+    t2b: { 'kipping swing': 'kipping_swing' },
   };
   const defaultDemo = (key, name) => ((DEMO_DEFAULTS[key] || {})[String(name || '').trim().toLowerCase()] || '');
   const demoOf = (sk, st) => {
