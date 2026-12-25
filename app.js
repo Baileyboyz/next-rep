@@ -121,7 +121,7 @@
    *     id, key, name, description,
    *     movements: [string]                   // suggestions for the best-reps log
    *     stages: [{ id, group, name, criterion, done, completedAt, notes, howTo }],
-   *     bestReps: [{ id, date, movement, reps, addedKg, note }],   // weights always kg
+   *     bestReps: [{ id, date, movement, reps, addedKg, boxIn, note }],   // weights always kg, box height always inches
    *     practiceLog: ['YYYY-MM-DD'],          // auto-filled; used by the dashboard
    *     focus: { stageId, drills, weeklyVolume }   // reserved
    *   }]
@@ -550,8 +550,36 @@
     });
   }
 
+  // Exercises that log a box height, in inches. null = not recorded.
+  // The settings checkboxes (sk.logBox, sk.lowerBox) override these lists.
+  const BOX_KEYS = ['boxjump', 'boxjumpover', 'bbjo', 'stepup', 'declinepu', 'pikepu', 'pistol'];
+  const LOWER_KEYS = ['pistol', 'airsquat', 'pushup']; // a lower box is harder: squatting to it, or hands on it
+  const BOX_SIZES = [20, 24, 30];
+  const usesBox = (sk) => (typeof sk.logBox === 'boolean' ? sk.logBox : BOX_KEYS.includes(sk.key));
+  const lowerBox = (sk) => (typeof sk.lowerBox === 'boolean' ? sk.lowerBox : LOWER_KEYS.includes(sk.key));
+  function boxNum(v) { const n = Math.round(Number(v) * 10) / 10; return n > 0 && n <= 80 ? n : null; }
+  const fmtExtra = (r) => fmtAdded(r.addedKg) + (r.boxIn ? ` · ${r.boxIn}\u00a0in box` : '');
+  const repKey = (r) => `${norm(r.movement)}|${r.boxIn || ''}`; // bests are kept per movement and box height
+
+  // Body Exercises: skills that live on their own tab. The library decides, unless the user has moved one.
+  const bodyKeys = () => (window.NEXTREP_LIBRARY || {}).BODYWEIGHT || [];
+  const isBodySkill = (sk) => (typeof sk.bodyweight === 'boolean' ? sk.bodyweight : bodyKeys().includes(sk.key));
+  const needsGear = (x) => ((window.NEXTREP_LIBRARY || {}).EQUIPMENT || []).includes(x.key);
+  // The common ones are put on the tab once. Removed or deleted ones stay gone.
+  function addBodyExercises(src, out) {
+    out.seededBodyKeys = Array.isArray(src.seededBodyKeys) ? src.seededBodyKeys.slice() : [];
+    ((window.NEXTREP_LIBRARY || {}).SKILLS || []).forEach(([key, name, , also, description, movements, stages, howTo]) => {
+      if (!bodyKeys().includes(key) || out.seededBodyKeys.includes(key)) return;
+      out.seededBodyKeys.push(key);
+      const names = [name, ...also].map(norm);
+      const own = out.skills.find((x) => x.key === key || names.includes(norm(x.name)));
+      if (own) { if (typeof own.bodyweight !== 'boolean') own.bodyweight = true; return; } // keep the user's own version
+      out.skills.push(blankSkill({ key, name, description, movements: movements.slice(), stages: stages.map(([g, n, c]) => Object.assign(S(g, n, c), { howTo })) }));
+    });
+  }
+
   function freshState() {
-    return {
+    const st = {
       version: SCHEMA_VERSION,
       createdAt: new Date().toISOString(),
       seededKeys: SEED_ORDER.slice(),
@@ -566,6 +594,8 @@
       plan: { date: '', items: [] },
       removed: { skills: [], lifts: [], wods: [] },
     };
+    addBodyExercises({}, st);
+    return st;
   }
 
   // Fill in missing fields, migrate older data, and add new built-in skills once.
@@ -591,7 +621,7 @@
     // Before Light had its own colour, one choice covered both, so start from that.
     if (!ACCENTS.some(([k]) => k === out.settings.lightAccent)) out.settings.lightAccent = out.settings.accent;
     if (out.settings.ratioBasis !== 'single') out.settings.ratioBasis = 'e1';
-    if (!['home', 'skills', 'lifts', 'machines', 'body', 'ratios', 'wods', 'plan'].includes(out.settings.view)) out.settings.view = 'home';
+    if (!['home', 'skills', 'bodyweight', 'lifts', 'machines', 'body', 'ratios', 'wods', 'plan'].includes(out.settings.view)) out.settings.view = 'home';
     out.settings.tabOrder = tabOrder(out.settings.tabOrder);
     out.settings.dashOrder = dashOrder(out.settings.dashOrder);
     out.settings.toolOrder = toolOrder(out.settings.toolOrder);
@@ -605,6 +635,9 @@
         id: sk.id || uid(),
         key,
         name: String(sk.name || 'Untitled skill'),
+        ...(typeof sk.bodyweight === 'boolean' ? { bodyweight: sk.bodyweight } : {}), // which tab the user chose; absent = the library decides
+        ...(typeof sk.logBox === 'boolean' ? { logBox: sk.logBox } : {}),
+        ...(typeof sk.lowerBox === 'boolean' ? { lowerBox: sk.lowerBox } : {}),
         description: String(sk.description || ''),
         movements: Array.isArray(sk.movements) ? sk.movements.map(String)
           : (SEEDS[key] ? SEEDS[key]().movements : []),
@@ -626,6 +659,7 @@
           movement: String(r.movement || sk.name || ''),
           reps: Math.max(0, Math.round(Number(r.reps) || 0)),
           addedKg: Math.max(0, Number(r.addedKg) || 0),
+          boxIn: boxNum(r.boxIn),
           note: String(r.note || ''),
           feel: feelOf(r.feel),
         })),
@@ -644,6 +678,7 @@
     });
     normalizeLifts(src, out); // v2 → v3: lift log added
     addMachines(src, out);
+    addBodyExercises(src, out);
     normalizeBody(src, out); // v3 → v4: body metrics added
     normalizeWods(src, out); // v5 → v6: benchmark WODs added
     normalizePlan(src, out);
@@ -680,7 +715,7 @@
   save();
 
   /* ---------- UI state (not saved) ---------- */
-  const ui = { editing: {}, tab: {}, liftEditing: false, detail: { skills: null, lifts: null, machines: null, wods: null }, gridY: 0, fromHome: false, homeY: 0, week: 0, day: '' }; // per skill/lift id; tab: 'stages' | 'reps'
+  const ui = { editing: {}, tab: {}, liftEditing: false, gear: 'all', detail: { skills: null, bodyweight: null, lifts: null, machines: null, wods: null }, gridY: 0, fromHome: false, homeY: 0, week: 0, day: '' }; // per skill/lift id; tab: 'stages' | 'reps'
 
   /* ---------- Derived ---------- */
   const progressOf = (sk) => {
@@ -695,26 +730,27 @@
   };
 
   // Chronological entries with PR status. An entry is a PR when no earlier entry
-  // for the same movement had at least as many reps at at least as much added weight.
+  // for the same movement had at least as many reps at at least as much added weight
+  // on a box at least as hard (height is ignored when either entry has none).
   function rankedReps(sk) {
     const list = sk.bestReps.map((r, i) => ({ r, i }))
       .sort((a, b) => a.r.date.localeCompare(b.r.date) || a.i - b.i);
-    const seen = {};
+    const seen = {}; const low = lowerBox(sk);
     return list.map(({ r }) => {
       const k = norm(r.movement);
       const prior = seen[k] || [];
       let status = 'none';
       if (!prior.length) status = 'first';
-      else if (!prior.some((p) => p.addedKg >= r.addedKg && p.reps >= r.reps)) status = 'pr';
+      else if (!prior.some((p) => p.addedKg >= r.addedKg && p.reps >= r.reps && (!p.boxIn || !r.boxIn || (low ? p.boxIn <= r.boxIn : p.boxIn >= r.boxIn)))) status = 'pr';
       seen[k] = prior.concat([r]);
       return { ...r, status };
     });
   }
-  // Best per movement (most reps; ties broken by heavier added weight).
+  // Best per movement and box height (most reps; ties broken by heavier added weight).
   function bestByMovement(sk) {
     const map = new Map();
     sk.bestReps.forEach((r) => {
-      const k = norm(r.movement);
+      const k = repKey(r);
       const cur = map.get(k);
       if (!cur || r.reps > cur.reps || (r.reps === cur.reps && r.addedKg > cur.addedKg)) map.set(k, r);
     });
@@ -778,6 +814,7 @@
     return true;
   }
 
+  const GEAR = [['all', 'All'], ['none', 'No equipment'], ['needs', 'Equipment']];
   function render() {
     applyTheme();
     if (locked) { renderLocked(); return; }
@@ -791,20 +828,25 @@
     if (state.settings.view === 'body') { app.innerHTML = renderBodyPage(); renderBanner(); return; }
     if (state.settings.view === 'ratios') { app.innerHTML = renderRatiosPage(); renderBanner(); return; }
     if (state.settings.view === 'wods') { app.innerHTML = renderWodsPage(); renderBanner(); return; }
-    const shown = state.skills.find((x) => x.id === ui.detail.skills);
-    if (shown) { app.innerHTML = backRow('All skills') + renderSkill(shown) + removedRow('skills', shown); renderBanner(); return; }
-    const all = state.skills.map((sk) => progressOf(sk));
+    const bw = state.settings.view === 'bodyweight';
+    const mine = state.skills.filter((x) => isBodySkill(x) === bw);
+    const shown = mine.find((x) => x.id === ui.detail[bw ? 'bodyweight' : 'skills']);
+    if (shown) { app.innerHTML = backRow(bw ? 'All body exercises' : 'All skills', 'skills', shown) + renderSkill(shown) + removedRow('skills', shown); renderBanner(); return; }
+    // Your own exercises have no equipment information, so they show only under All.
+    const list = bw && ui.gear !== 'all' ? mine.filter((x) => (ui.gear === 'needs' ? needsGear(x) : bodyKeys().includes(x.key) && !needsGear(x))) : mine;
+    const all = list.map((sk) => progressOf(sk));
     const doneAll = all.reduce((n, p) => n + p.done, 0);
     const totalAll = all.reduce((n, p) => n + p.total, 0);
     app.innerHTML = `
       <div class="section-head">
         <div>
-          <h1 class="page-title">Movement progressions</h1>
-          <p class="page-sub">${state.skills.length} skills · ${doneAll} of ${totalAll} stages complete</p>
+          <h1 class="page-title">${bw ? 'Body Exercises' : 'Movement progressions'}</h1>
+          <p class="page-sub">${list.length} ${bw ? 'exercise' : 'skill'}${list.length === 1 ? '' : 's'} · ${doneAll} of ${totalAll} stages complete</p>
         </div>
-        <button class="btn sm" data-act="add-skill">${I.plus} Skill</button>
+        <button class="btn sm" data-act="add-skill">${I.plus} ${bw ? 'Exercise' : 'Skill'}</button>
       </div>
-      ${capsuleGrid(state.skills, skillCapsule) || '<div class="card empty">No skills yet. Add one to start.</div>'}
+      ${bw ? `<div class="seg page-gear" role="group" aria-label="Equipment">${GEAR.map(([k, l]) => `<button type="button" data-act="gear" data-gear="${k}" class="${ui.gear === k ? 'on' : ''}" aria-pressed="${ui.gear === k}">${l}</button>`).join('')}</div>` : ''}
+      ${capsuleGrid(list, skillCapsule) || `<div class="card empty">${!bw ? 'No skills yet. Add one to start.' : mine.length ? 'None of your exercises are in this group.' : 'No exercises yet. Add one to start.'}</div>`}
       <p class="footnote">Saved on this device${store.persistent ? '' : ' (temporarily)'} · weights shown in ${unitLabel()}, stored in kg</p>`;
     renderBanner();
   }
@@ -814,12 +856,14 @@
     'pushpress', 'curl', 'cj', 'dbcurl', 'dbbench', 'dbohp', 'fsquat', 'hpclean', 'ohsquat', 'pclean', 'psnatch', 'daniel',
     'rmu', 'ringdip', 'hswalk', 'pistol', 'rope', 'pushup', 'wallwalk',
     'ringrow', 'lpullup', 'skincat', 'bardip', 'hshold', 'kte', 'lsit', 'situp', 'ghdsu', 'backext', 'plank', 'hollow', 'airsquat', 'lunge', 'stepup', 'boxjump', 'burpee', 'bbjo', 'wallball', 'su', 'tu', 'zercher', 'boxsquat', 'goblet', 'dbfsquat', 'bulgarian', 'frlunge', 'dblunge', 'sumodl', 'rdl', 'trapdl', 'sdhp', 'goodmorning', 'hipthrust', 'pushjerk', 'splitjerk', 'incline', 'cgbench', 'dbpushpress', 'bbrow', 'dbrow', 'thruster', 'cluster', 'hclean', 'hpsnatch', 'hsnatch', 'snbalance', 'musclesn', 'dbsnatch', 'dbthruster', 'dbclean', 'kbswing', 'tgu', 'amanda', 'angie', 'annie', 'barbara', 'chelsea', 'diane', 'elizabeth', 'eva', 'grace', 'helen', 'isabel', 'jackie', 'karen', 'kelly', 'linda', 'mary', 'nancy', 'nastygirls', 'badger', 'dt', 'jt', 'michael', 'nate', 'randy', 'cftotal', 'fgb', 'filthy50', 'run400', 'run1mi', 'run5k', 'row500', 'row2k'];
-  const figOf = (x) => `./figs/${FIGS.includes(x.key) ? x.key : 'generic'}.webp`;
+  // Bodyweight variations without their own figure borrow the closest one.
+  const FIG_LIKE = { chinup: 'pullup', deadhang: 'pullup', scappullup: 'pullup', burpeepu: 'burpee', handrelease: 'pushup', diamondpu: 'pushup', declinepu: 'pushup', ringpu: 'pushup', shouldertap: 'plank', mountainclimber: 'plank', vup: 'situp', bicycle: 'situp', russiantwist: 'situp', legraise: 'hollow', flutter: 'hollow', deadbug: 'hollow', hanginglsit: 'lpullup', windshield: 't2b', revlunge: 'lunge', splitsquat: 'lunge', jumplunge: 'lunge', cossack: 'airsquat', jumpsquat: 'airsquat', wallsit: 'airsquat', updown: 'burpee', broadjump: 'boxjump', boxjumpover: 'boxjump', tuckjump: 'boxjump', boxdip: 'bardip', pikepu: 'hspu' };
+  const figOf = (x) => `./figs/${FIGS.includes(x.key) ? x.key : FIG_LIKE[x.key] || 'generic'}.webp`;
   // "Pull-up → Bar muscle-up" shows and sorts as "Bar muscle-up".
   const shortName = (x) => x.name.split('→').pop().trim() || x.name;
   // Names with spaces wrap at the space, not at a hyphen.
   const capName = (x) => { const n = shortName(x); return n.includes(' ') ? n.replace(/-/g, '\u2011') : n; };
-  const backRow = (label) => `<button type="button" class="back-btn" data-act="overview">${I.chev}<span>${ui.fromHome ? 'Home' : label}</span></button>`;
+  const backRow = (label, kind, x) => `<div class="back-row"><button type="button" class="back-btn" data-act="overview">${I.chev}<span>${ui.fromHome ? 'Home' : label}</span></button>${favBtn(favId(kind, x), shortName(x), 'fav')}</div>`;
   const capsuleGrid = (items, toCapsule) => (items.length ? `<ul class="caps">${items.slice()
     .sort((a, b) => shortName(a).localeCompare(shortName(b), undefined, { sensitivity: 'base', numeric: true }))
     .map((x) => `<li>${toCapsule(x)}</li>`).join('')}</ul>` : '');
@@ -872,7 +916,7 @@
           <span class="next">${nx ? 'Next: <b>' + esc(nx.name) + '</b>' : (p.total ? '<b>All stages complete</b>' : 'No stages yet')}</span>
         </span>
         <span class="card-foot">
-          <span>${best.length ? 'Best: ' + best.map((b) => `<b>${b.reps}</b> ${esc(b.movement)}${esc(fmtAdded(b.addedKg))}`).join(' · ') : 'No reps logged yet'}</span>
+          <span>${best.length ? 'Best: ' + best.map((b) => `<b>${b.reps}</b> ${esc(b.movement)}${esc(fmtExtra(b))}`).join(' · ') : 'No reps logged yet'}</span>
         </span>
       </div>
       ${renderBody(sk, tab, lp)}
@@ -889,7 +933,7 @@
       <div class="card-toolbar">
         ${tab === 'stages'
           ? `<button class="btn sm ${editing ? 'primary' : ''}" data-act="toggle-edit" data-skill="${sk.id}">${editing ? 'Done editing' : I.pencil + ' Edit stages'}</button>
-             ${editing ? `<button class="btn sm" data-act="edit-skill" data-skill="${sk.id}">Skill settings</button><span class="edit-hint">Tap a stage to rename it, change its criterion or add notes.</span>` : ''}`
+             ${editing ? `<button class="btn sm" data-act="edit-skill" data-skill="${sk.id}">${isBodySkill(sk) ? 'Exercise' : 'Skill'} settings</button><span class="edit-hint">Tap a stage to rename it, change its criterion or add notes.</span>` : ''}`
           : `<button class="btn sm primary" data-act="log-reps" data-skill="${sk.id}">${I.plus} Log reps</button>`}
         <button class="btn sm ghost push" data-act="trained-today" data-skill="${sk.id}">${lp === todayISO() ? '✓ Trained today' : 'Trained today'}</button>
       </div>
@@ -947,14 +991,14 @@
     const best = bestByMovement(sk).sort((a, b) => b.reps - a.reps);
     const hist = ranked.slice().reverse();
     return `<div class="reps-wrap">
-      <div class="best-chips">${best.map((b) => `<div class="best-chip"><span class="n">${b.reps}</span><span class="m">${esc(b.movement)}${esc(fmtAdded(b.addedKg))}</span></div>`).join('')}</div>
+      <div class="best-chips">${best.map((b) => `<div class="best-chip"><span class="n">${b.reps}</span><span class="m">${esc(b.movement)}${esc(fmtExtra(b))}</span></div>`).join('')}</div>
       ${renderChart(ranked)}
       <h3 class="sub-h">History</h3>
       <ul class="rep-list">${hist.map((e) => `<li>
           <button class="rep-row" data-act="edit-reps" data-skill="${sk.id}" data-rep="${e.id}">
             <span class="rep-n">${e.reps}</span>
             <span class="rep-text">
-              <span class="rep-m">${esc(e.movement)}${esc(fmtAdded(e.addedKg))}
+              <span class="rep-m">${esc(e.movement)}${esc(fmtExtra(e))}
                 ${e.status === 'pr' ? '<span class="pr-badge">PR</span>' : e.status === 'first' ? '<span class="first-badge">First log</span>' : ''}</span>
               <span class="rep-d">${esc(fmtDate(e.date))}${e.note ? ' · ' + esc(e.note) : ''}</span>
             </span>
@@ -967,8 +1011,8 @@
     const W = 600, H = 220, L = 34, R = 14, T = 14, B = 28;
     const groups = new Map();
     ranked.forEach((e) => {
-      const k = norm(e.movement);
-      if (!groups.has(k)) groups.set(k, { name: e.movement, pts: [] });
+      const k = repKey(e);
+      if (!groups.has(k)) groups.set(k, { name: e.movement + (e.boxIn ? ` · ${e.boxIn} in` : ''), pts: [] });
       groups.get(k).pts.push(e);
     });
     const series = [...groups.values()].map((g, gi) => {
@@ -1007,7 +1051,7 @@
   function renderLiftsPage() {
     const mach = onMachines();
     const shown = findLift(ui.detail[mach ? 'machines' : 'lifts']);
-    if (shown && !!shown.machine === mach) return backRow(mach ? 'All machines' : 'All lifts') + renderLift(shown) + removedRow('lifts', shown);
+    if (shown && !!shown.machine === mach) return backRow(mach ? 'All machines' : 'All lifts', 'lifts', shown) + renderLift(shown) + removedRow('lifts', shown);
     const editing = !!ui.liftEditing;
     const list = pageLifts();
     const sessions = list.reduce((n, l) => n + l.sessions.length, 0);
@@ -1207,8 +1251,8 @@
   const findLift = (id) => state.lifts.find((l) => l.id === id);
   const onMachines = () => state.settings.view === 'machines';
   const pageLifts = () => state.lifts.filter((l) => !!l.machine === onMachines());
-  // Which tab an item lives under: machines are stored with the lifts.
-  const viewOf = (kind, id) => (kind === 'lifts' && (findLift(id) || {}).machine ? 'machines' : kind);
+  // Which tab an item lives under: machines are stored with the lifts, body exercises with the skills.
+  const viewOf = (kind, id) => (kind === 'lifts' && (findLift(id) || {}).machine ? 'machines' : kind === 'skills' && isBodySkill(findSkill(id) || {}) ? 'bodyweight' : kind);
 
   function moveLift(id, dir) {
     const list = pageLifts(); const at = list.findIndex((l) => l.id === id); const other = list[at + dir];
@@ -1713,7 +1757,7 @@
     if (!bw) {
       return `${head}<div class="card"><div class="empty-reps" style="border-top:0">
         <p><b>Log your bodyweight first.</b></p>
-        <p>Ratios divide each lift by your 7-day average bodyweight from the Body tab.</p>
+        <p>Ratios divide each lift by your 7-day average bodyweight from the Metrics tab.</p>
         <p style="margin-top:12px"><button class="btn sm primary" data-act="bm-log">${I.plus} Log bodyweight</button></p></div></div>`;
     }
     const seg = `<div class="seg" role="group" aria-label="Lift value used">${RATIO_BASES.map(([k, l]) =>
@@ -1815,7 +1859,7 @@
 
   function renderWodsPage() {
     const shown = findWod(ui.detail.wods);
-    if (shown) return backRow('All WODs') + renderWod(shown) + removedRow('wods', shown);
+    if (shown) return backRow('All WODs', 'wods', shown) + renderWod(shown) + removedRow('wods', shown);
     const n = state.wods.reduce((a, w) => a + w.results.length, 0);
     return `<div class="section-head">
         <div><h1 class="page-title">Benchmark WODs</h1>
@@ -2028,7 +2072,7 @@
   // PRs from all three logs, newest first. First logs are baselines, not PRs.
   function allPRs() {
     const out = [];
-    state.skills.forEach((sk) => rankedReps(sk).forEach((e, i) => { if (e.status === 'pr') out.push({ i, kind: 'skills', x: sk, date: e.date, name: e.movement, val: `${e.reps} rep${e.reps === 1 ? '' : 's'}${fmtAdded(e.addedKg)}` }); }));
+    state.skills.forEach((sk) => rankedReps(sk).forEach((e, i) => { if (e.status === 'pr') out.push({ i, kind: 'skills', x: sk, date: e.date, name: e.movement, val: `${e.reps} rep${e.reps === 1 ? '' : 's'}${fmtExtra(e)}` }); }));
     state.lifts.forEach((l) => rankedSessions(l).forEach((e, i) => {
       if (e.status !== 'pr' && !e.repPRs.length) return;
       const reps = e.repPRs.map((n) => `${n}RM ${fmtW(Math.max(...e.sets.filter((q) => q.reps === n).map((q) => q.kg)))}`).join(' · ');
@@ -2226,8 +2270,9 @@
 
   function renderHomeSkills(today) {
     const started = state.skills.filter((sk) => progressOf(sk).pct > 0 || lastPracticed(sk));
-    const rest = started.length ? state.skills.length - started.length : 0; // nothing started yet: show them all
-    const list = (started.length ? started : state.skills).slice().sort((a, b) => shortName(a).localeCompare(shortName(b), undefined, { sensitivity: 'base', numeric: true }));
+    const main = state.skills.filter((sk) => !isBodySkill(sk)); // body exercises appear here once started
+    const rest = started.length ? main.filter((sk) => !started.includes(sk)).length : 0; // nothing started yet: show them all
+    const list = (started.length ? started : main).slice().sort((a, b) => shortName(a).localeCompare(shortName(b), undefined, { sensitivity: 'base', numeric: true }));
     return `<section class="card dash-card" aria-labelledby="ms-t"><div class="dash-head ms-head"><div><h2 id="ms-t">Next milestones</h2><p>With days since you last practiced</p></div><button type="button" class="icon-btn ms-toggle" data-act="toggle-milestones" aria-label="${state.settings.msClosed ? 'Show' : 'Hide'} next milestones" aria-expanded="${!state.settings.msClosed}" aria-controls="ms-body">${I.chev}</button></div>
       <div id="ms-body" ${state.settings.msClosed ? 'hidden' : ''}>
       ${list.length ? `<ul class="dash-list">${list.map((sk) => {
@@ -2248,16 +2293,19 @@
   const VIEWS = [
     ['home', 'Home', ''],
     ['skills', 'Skills', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M12 8l-5 4M12 8l5 4M12 14l-4 3M12 14l4 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'],
+    ['bodyweight', 'Body Exercises', ''],
     ['machines', 'Machines', ''],
     ['lifts', 'Lifts', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'],
-    ['body', 'Body', ''],
+    ['body', 'Metrics', ''],
     ['ratios', 'Ratios', ''],
     ['wods', 'WODs', ''],
   ];
   // Home always stays first; the other buttons follow the order chosen in Settings.
   function tabOrder(saved) {
-    const keys = ['skills', 'lifts', 'machines', 'body', 'ratios', 'wods'];
+    const keys = ['skills', 'bodyweight', 'lifts', 'machines', 'body', 'ratios', 'wods'];
     const picked = (Array.isArray(saved) ? saved : []).filter((k, i, a) => keys.includes(k) && a.indexOf(k) === i);
+    // An order saved before Body Exercises existed: put it next to Skills.
+    if (picked.includes('skills') && !picked.includes('bodyweight')) picked.splice(picked.indexOf('skills') + 1, 0, 'bodyweight');
     return picked.concat(keys.filter((k) => !picked.includes(k)));
   }
   function dashOrder(saved) {
@@ -2423,7 +2471,7 @@
     const i = state[kind].findIndex((x) => x.id === id); if (i < 0) return;
     const [x] = state[kind].splice(i, 1);
     state.removed[kind].push(x);
-    if (ui.detail[kind] === id) ui.detail[kind] = null;
+    Object.keys(ui.detail).forEach((k) => { if (ui.detail[k] === id) ui.detail[k] = null; }); // machines and body exercises have their own tab
   }
   // Put a removed item back, with everything it had.
   function restoreItem(kind, x, at) {
@@ -2441,13 +2489,16 @@
     const words = canon(q).split(' ').filter(Boolean); if (!words.length) return libItems[kind];
     return libItems[kind].filter((it) => { const hay = canon([it.name, ...it.also, it.group, kind === 'wods' ? it.info() : ''].join(' ')); return words.every((w) => ` ${hay}`.includes(` ${w}`)); });
   }
-  // On the Machines tab the library lists only machines.
-  function librarySheet(startKind, mach = false) {
+  // On the Machines tab the library lists only machines, and on Body Exercises only those.
+  function librarySheet(startKind, mach = false, bw = false) {
     let kind = startKind;
-    const hitsFor = (k, q) => libSearch(k, q).filter((x) => !!x.machine === mach);
-    openSheet(`<div class="lib"><div class="lib-top"><div class="lib-head"><h2 id="sheetTitle">${mach ? 'Add a machine' : 'Add from the library'}</h2><button type="button" class="btn sm ghost" data-x="close">Done</button></div>
-      <div class="seg lib-tabs" role="group" aria-label="Library section" ${mach ? 'hidden' : ''}>${Object.entries(LIB_KINDS).map(([k, [l]]) => `<button type="button" data-kind="${k}">${l}<span class="lib-n"></span></button>`).join('')}</div>
-      <label class="field lib-search"><span class="sr">Search the library</span><input id="lib-q" type="search" placeholder="Search by name or type" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label></div>
+    const inTab = (x) => !!x.machine === mach && (kind !== 'skills' || isBodySkill(x) === bw);
+    let gear = bw ? ui.gear : 'all'; // Body Exercises only: all, none (no equipment) or needs
+    const hitsFor = (k, q) => libSearch(k, q).filter((x) => !!x.machine === mach && (k !== 'skills' || isBodySkill(x) === bw) && (!bw || gear === 'all' || needsGear(x) === (gear === 'needs')));
+    openSheet(`<div class="lib"><div class="lib-top"><div class="lib-head"><h2 id="sheetTitle">${mach ? 'Add a machine' : bw ? 'Add a body exercise' : 'Add from the library'}</h2><button type="button" class="btn sm ghost" data-x="close">Done</button></div>
+      <div class="seg lib-tabs" role="group" aria-label="Library section" ${mach || bw ? 'hidden' : ''}>${Object.entries(LIB_KINDS).map(([k, [l]]) => `<button type="button" data-kind="${k}">${l}<span class="lib-n"></span></button>`).join('')}</div>
+      <label class="field lib-search"><span class="sr">Search the library</span><input id="lib-q" type="search" placeholder="Search by name or type" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>
+      <div class="seg lib-gear" role="group" aria-label="Equipment" ${bw ? '' : 'hidden'}>${GEAR.map(([k, l]) => `<button type="button" data-gear="${k}">${l}</button>`).join('')}</div></div>
       <div id="lib-list"></div><div id="lib-page" hidden></div></div>`, (body) => {
       const root = body.querySelector('.lib'); const q = root.querySelector('#lib-q'); const list = root.querySelector('#lib-list'); const sheet = root.closest('.sheet');
       const row = (it) => {
@@ -2460,19 +2511,20 @@
       const removedHTML = (k, text) => {
         const words = canon(text).split(' ').filter(Boolean);
         const also = (x) => (libItems[k].find((i) => i.key === x.key) || {}).also || [];
-        const list2 = state.removed[k].filter((x) => !!x.machine === mach && words.every((w) => ` ${canon([x.name, ...also(x)].join(' '))}`.includes(` ${w}`)));
+        const list2 = state.removed[k].filter((x) => inTab(x) && words.every((w) => ` ${canon([x.name, ...also(x)].join(' '))}`.includes(` ${w}`)));
         return list2.length ? `<h3 class="sheet-sub lib-g">Removed from your list</h3><ul class="lib-list">${list2.map((x) => `<li class="lib-row"><span class="lib-info"><img src="${figOf(x)}" alt="" width="40" height="40" loading="lazy"><span class="lib-main"><b>${esc(shortName(x))}</b><span>History saved</span></span></span>
           <button type="button" class="btn sm" data-restore="${x.id}" aria-label="Add ${esc(shortName(x))} back">${I.plus} Add back</button></li>`).join('')}</ul>` : '';
       };
       const draw = () => {
         const text = q.value.trim();
         root.querySelectorAll('.lib-tabs button').forEach((b) => { const on = b.dataset.kind === kind; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.querySelector('.lib-n').textContent = text ? ` ${hitsFor(b.dataset.kind, text).length}` : ''; });
-        const hits = hitsFor(kind, text); const one = mach ? 'machine' : LIB_KINDS[kind][1];
+        root.querySelectorAll('.lib-gear button').forEach((b) => { const on = b.dataset.gear === gear; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+        const hits = hitsFor(kind, text); const one = mach ? 'machine' : bw ? 'exercise' : LIB_KINDS[kind][1];
         const taken = text && sameNamed(kind, text);
         list.innerHTML = `<button type="button" class="btn block lib-own" data-x="own">${I.plus} ${text && !taken ? `Create “${esc(text)}” yourself` : `Create your own ${one}`}</button>
           ${removedHTML(kind, text)}
           ${hits.length ? (mach ? MACHINE_GROUPS : LIB_GROUPS[kind]).map((g) => { const rows = hits.filter((x) => x.group === g && (libOwned(x) || !removedMatch(kind, x.key, [x.name, ...x.also]))).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })); return rows.length ? `<h3 class="sheet-sub lib-g">${g}</h3><ul class="lib-list">${rows.map(row).join('')}</ul>` : ''; }).join('')
-            : `<p class="muted lib-none" role="status">No ${one}s match “${esc(text)}”.</p>`}`;
+            : `<p class="muted lib-none" role="status">No ${one}s match “${esc(text)}”${bw && gear !== 'all' ? ` under ${gear === 'none' ? 'No equipment' : 'Equipment'}. Try All` : ''}.</p>`}`;
       };
       // Description page for one skill or lift, shown in place of the list.
       const top = root.querySelector('.lib-top'); const page = root.querySelector('#lib-page'); let opened = null; let listY = 0;
@@ -2490,7 +2542,7 @@
         }
         const about = it.kind === 'lifts' ? it.info() : x.description;
         page.innerHTML = `<div class="lib-top lib-pagebar"><button type="button" class="btn sm ghost" data-x="back">${I.back || '‹'} Library</button>
-            ${own ? `<button type="button" class="btn sm" data-open="${own.id}">${I.check} Open mine</button>` : `<button type="button" class="btn sm primary" data-add="${it.key}">${I.plus} Add</button>`}</div>
+            <span class="lib-acts">${favBtn(favId(it.kind, own || it), it.name)}${own ? `<button type="button" class="btn sm" data-open="${own.id}">${I.check} Open mine</button>` : `<button type="button" class="btn sm primary" data-add="${it.key}">${I.plus} Add</button>`}</span></div>
           <div class="lib-hero"><img src="${figOf(it)}" alt="" width="84" height="84"><div><h2 tabindex="-1">${esc(it.name)}</h2><p>${esc([it.group, about].filter(Boolean).join(' · '))}</p>${mine ? `<p class="lib-as">You have this as “${esc(shortName(own))}”</p>` : ''}</div></div>${main}`;
         page.querySelectorAll('details').forEach((d) => { d.ontoggle = () => {
           const slot = d.querySelector('.lib-demo'); if (!d.open) { slot.innerHTML = ''; return; }
@@ -2505,9 +2557,11 @@
         const b = e.target.closest('button'); if (!b) return;
         if (b.dataset.x === 'close') { closeSheet(); return; }
         if (b.dataset.x === 'back') { closePage(); return; }
+        if (b.dataset.fav) { toggleFav(b.dataset.fav, page, drawPage); return; }
         if (b.dataset.info) { openPage(libItems[kind].find((x) => x.key === b.dataset.info)); return; }
         if (b.dataset.kind) { kind = b.dataset.kind; draw(); sheet.scrollTop = 0; return; }
-        if (b.dataset.x === 'own') { const t = q.value.trim(); const name = t && !sameNamed(kind, t) ? t : ''; if (kind === 'lifts') liftSheet(null, name, mach); else (kind === 'skills' ? skillSheet : wodSheet)(null, name); return; }
+        if (b.dataset.gear) { gear = b.dataset.gear; draw(); sheet.scrollTop = 0; return; }
+        if (b.dataset.x === 'own') { const t = q.value.trim(); const name = t && !sameNamed(kind, t) ? t : ''; if (kind === 'lifts') liftSheet(null, name, mach); else if (kind === 'skills') skillSheet(null, name, bw); else wodSheet(null, name); return; }
         if (b.dataset.open) { show(kind, b.dataset.open); return; }
         if (b.dataset.restore) {
           const k = kind; const x = state.removed[k].find((y) => y.id === b.dataset.restore); if (!x) return;
@@ -2700,20 +2754,26 @@
   }
 
   /* ---------- Skill actions ---------- */
-  function skillSheet(skillId, name = '') {
+  function skillSheet(skillId, name = '', asBody = false) {
     const isNew = !skillId;
     const sk = isNew ? blankSkill({ name }) : findSkill(skillId);
     if (!sk) return;
+    const wasBody = isNew ? asBody : isBodySkill(sk); const one = wasBody ? 'exercise' : 'skill'; const One = wasBody ? 'Exercise' : 'Skill';
     openSheet(`
-      <h2 id="sheetTitle">${isNew ? 'Add skill' : 'Skill settings'}</h2>
-      <label class="field" style="margin-top:12px"><span>Skill name</span><input id="f-sname" value="${esc(sk.name)}" placeholder="e.g. Ring muscle-up" autocomplete="off"></label>
+      <h2 id="sheetTitle">${isNew ? `Add ${one}` : `${One} settings`}</h2>
+      <label class="field" style="margin-top:12px"><span>${One} name</span><input id="f-sname" value="${esc(sk.name)}" placeholder="e.g. ${wasBody ? 'Star jump' : 'Ring muscle-up'}" autocomplete="off"></label>
       <label class="field"><span>Short description</span><input id="f-sdesc" value="${esc(sk.description)}" autocomplete="off"></label>
       <label class="field"><span>Movements for the best-reps log (one per line)</span><textarea id="f-smov" placeholder="e.g. Strict pull-up">${esc(sk.movements.join('\n'))}</textarea></label>
-      <div class="sheet-actions"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="save">${isNew ? 'Add skill' : 'Save'}</button></div>
+      ${isNew ? '' : `<label class="check-row"><input id="f-body" type="checkbox" ${wasBody ? 'checked' : ''}><span>This is a body exercise (shows under Body Exercises)</span></label>`}
+      <label class="check-row"><input id="f-box" type="checkbox" ${usesBox(sk) ? 'checked' : ''}><span>Log box height</span></label>
+      <label class="check-row" id="f-lowrow" ${usesBox(sk) ? '' : 'hidden'}><input id="f-low" type="checkbox" ${lowerBox(sk) ? 'checked' : ''}><span>A lower box is harder (for example, squatting to a box)</span></label>
+      <div class="sheet-actions"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="save">${isNew ? `Add ${one}` : 'Save'}</button></div>
       ${isNew ? '' : `<div class="divider"></div>
-        <button class="btn danger block" data-x="delete">${I.trash} Delete skill</button>`}
+        <button class="btn danger block" data-x="delete">${I.trash} Delete ${one}</button>`}
     `, (root) => {
       root.querySelector('[data-x=cancel]').onclick = closeSheet;
+      const bx = root.querySelector('#f-box'), lw = root.querySelector('#f-low');
+      bx.onchange = () => { root.querySelector('#f-lowrow').hidden = !bx.checked; };
       root.querySelector('[data-x=save]').onclick = () => {
         const n = root.querySelector('#f-sname').value.trim();
         if (!n) { root.querySelector('#f-sname').focus(); return; }
@@ -2721,21 +2781,26 @@
         sk.name = n;
         sk.description = root.querySelector('#f-sdesc').value.trim();
         sk.movements = root.querySelector('#f-smov').value.split('\n').map((s) => s.trim()).filter(Boolean);
-        if (isNew) { state.skills.push(sk); ui.detail.skills = sk.id; ui.editing[sk.id] = true; }
+        const body = isNew ? asBody : root.querySelector('#f-body').checked; const to = body ? 'bodyweight' : 'skills';
+        if (body !== isBodySkill(sk)) sk.bodyweight = body;
+        if (bx.checked !== usesBox(sk)) sk.logBox = bx.checked;
+        if (lw.checked !== lowerBox(sk)) sk.lowerBox = lw.checked;
+        if (isNew) { state.skills.push(sk); ui.detail[to] = sk.id; state.settings.view = to; ui.editing[sk.id] = true; }
+        else if (body !== wasBody && ui.detail[state.settings.view] === sk.id) { ui.detail[state.settings.view] = null; ui.detail[to] = sk.id; state.settings.view = to; }
         save(); closeSheet(); render();
-        if (isNew) toast('Skill added — add its stages');
+        if (isNew) toast(`${One} added — add its stages`);
       };
       if (!isNew) {
         root.querySelector('[data-x=delete]').onclick = () => {
           closeSheet();
           confirmSheet({
-            title: 'Delete skill?',
+            title: `Delete ${one}?`,
             body: `“${esc(sk.name)}” with all its stages, notes and logged reps will be removed.`,
-            confirmLabel: 'Delete skill', danger: true,
+            confirmLabel: `Delete ${one}`, danger: true,
             onConfirm: () => {
               const idx = state.skills.indexOf(sk);
               state.skills.splice(idx, 1); save(); render();
-              toast('Skill deleted', () => { state.skills.splice(idx, 0, sk); save(); render(); });
+              toast(`${One} deleted`, () => { state.skills.splice(idx, 0, sk); save(); render(); });
             },
           });
         };
@@ -2761,7 +2826,10 @@
     const existing = isNew ? null : sk.bestReps.find((r) => r.id === repId);
     if (!isNew && !existing) return;
     const lastMovement = sk.bestReps.length ? sk.bestReps[sk.bestReps.length - 1].movement : (sk.movements[0] || sk.name);
-    const r = existing || { date: todayISO(), movement: preset ? preset.movement : lastMovement, reps: preset ? preset.reps : '', addedKg: preset ? preset.addedKg : 0, note: '' };
+    const r = existing || { date: todayISO(), movement: preset ? preset.movement : lastMovement, reps: preset ? preset.reps : '', addedKg: preset ? preset.addedKg : 0, boxIn: null, note: '' };
+    const lastBox = (m) => (sk.bestReps.filter((x) => norm(x.movement) === norm(m)).pop() || {}).boxIn || null; // last height used for this movement
+    if (!existing) r.boxIn = (preset && preset.boxIn) || lastBox(r.movement);
+    const box = usesBox(sk) || !!r.boxIn && !isNew; // an entry with a height can always be edited
     const movements = [...new Set(sk.movements.concat(sk.bestReps.map((x) => x.movement)))];
     const addedDisplay = r.addedKg ? round1(kgToDisplay(r.addedKg)) : '';
 
@@ -2774,6 +2842,9 @@
         <label class="field"><span>Reps</span><input id="r-reps" type="number" inputmode="numeric" min="0" step="1" value="${esc(r.reps)}" placeholder="0"></label>
         <label class="field"><span>Added weight (${unitLabel()})</span><input id="r-kg" type="number" inputmode="decimal" min="0" step="0.5" value="${esc(addedDisplay)}" placeholder="0"></label>
       </div>
+      ${box ? `<div class="field"><span id="boxLbl">Box height (inches)</span>
+        <div class="box-row" role="group" aria-labelledby="boxLbl">${BOX_SIZES.map((n) => `<button type="button" class="btn" data-box="${n}" aria-pressed="false">${n}</button>`).join('')}
+          <input id="r-box" type="number" inputmode="decimal" min="1" max="80" step="0.5" value="${esc(r.boxIn || '')}" placeholder="Other" aria-label="Box height in inches"></div></div>` : ''}
       <label class="field"><span>Date</span><input id="r-date" type="date" value="${esc(r.date)}" max="${todayISO()}"></label>
       <label class="field"><span>Note (optional)</span><input id="r-note" value="${esc(r.note)}" placeholder="e.g. after a 400 m run" autocomplete="off"></label>
       ${feelField()}
@@ -2781,6 +2852,15 @@
       ${isNew ? '' : `<div class="divider"></div><button class="btn danger block" data-x="delete">${I.trash} Delete entry</button>`}
     `, (root) => {
       const feel = mountFeel(root, existing && existing.feel);
+      const boxEl = root.querySelector('#r-box');
+      if (boxEl) {
+        let touched = false;
+        const btns = [...root.querySelectorAll('[data-box]')];
+        const mark = () => btns.forEach((b) => { const on = Number(boxEl.value) === Number(b.dataset.box); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+        btns.forEach((b) => { b.onclick = () => { boxEl.value = Number(boxEl.value) === Number(b.dataset.box) ? '' : b.dataset.box; touched = true; mark(); }; }); // tap again to clear
+        boxEl.oninput = () => { touched = true; mark(); }; mark();
+        root.querySelector('#r-mov').addEventListener('input', (ev) => { if (isNew && !touched) { boxEl.value = lastBox(ev.target.value) || ''; mark(); } });
+      }
       root.querySelector('[data-x=cancel]').onclick = closeSheet;
       root.querySelector('[data-x=save]').onclick = () => {
         const reps = Math.round(Number(root.querySelector('#r-reps').value));
@@ -2790,9 +2870,11 @@
         const addedRaw = Number(root.querySelector('#r-kg').value) || 0;
         // Keep the stored kg value exactly when the displayed number wasn't changed.
         const addedKg = !existing && preset && String(addedRaw) === String(addedDisplay || 0) ? preset.addedKg : existing && String(addedRaw) === String(addedDisplay || 0) ? existing.addedKg : Math.max(0, displayToKg(addedRaw));
+        const boxIn = boxEl ? boxNum(boxEl.value) : null;
+        if (boxEl && boxIn === null && (boxEl.value || boxEl.validity.badInput)) { boxEl.focus(); toast('Box height must be between 1 and 80 inches'); return; }
         const entry = existing || { id: uid() };
         Object.assign(entry, {
-          movement: mov, reps, addedKg,
+          movement: mov, reps, addedKg, boxIn,
           date: root.querySelector('#r-date').value || todayISO(),
           note: root.querySelector('#r-note').value.trim(),
           feel: feel(),
@@ -2807,7 +2889,7 @@
         const status = (rankedReps(sk).find((e) => e.id === entry.id) || {}).status;
         if (isNew) {
           const undo = () => { sk.bestReps = sk.bestReps.filter((x) => x !== entry); sk.practiceLog = prevLog; save(); render(); };
-          if (status === 'pr') toast(`<span class="pr-badge big">PR</span> New best · ${reps} ${esc(mov)}${esc(fmtAdded(addedKg))}`, undo, 'pr');
+          if (status === 'pr') toast(`<span class="pr-badge big">PR</span> New best · ${reps} ${esc(mov)}${esc(fmtExtra(entry))}`, undo, 'pr');
           else toast(status === 'first' ? 'First entry logged' : 'Reps logged', undo);
         } else toast('Entry updated');
       };
@@ -2890,17 +2972,18 @@
   function skillPlan(sk, it) {
     const past = rankedReps(sk).filter((r) => r.id !== it.logged);
     const movement = it.movement || (past.length ? past[past.length - 1].movement : (sk.movements[0] || shortName(sk)));
-    const mine = past.filter((r) => norm(r.movement) === norm(movement));
+    const all = past.filter((r) => norm(r.movement) === norm(movement));
+    const mine = all.filter((r) => repKey(r) === repKey(all[all.length - 1])); // compare at the box height used last
     const stage = nextStage(sk);
     const out = { movement, stage, reps: null, addedKg: 0, last: null, best: null };
     if (!mine.length) { out.why = `No reps logged for ${movement} yet. Practise your current stage and log your best set.`; return out; }
     const last = mine[mine.length - 1];
     const best = mine.reduce((a, r) => (r.reps > a.reps || (r.reps === a.reps && r.addedKg > a.addedKg) ? r : a));
-    out.last = { date: last.date, text: `${last.reps} reps${fmtAdded(last.addedKg)}`, feel: last.feel };
-    out.best = `Best: ${best.reps} reps${fmtAdded(best.addedKg)} (${fmtDate(best.date)})`;
+    out.last = { date: last.date, text: `${last.reps} reps${fmtExtra(last)}`, feel: last.feel };
+    out.best = `Best: ${best.reps} reps${fmtExtra(best)} (${fmtDate(best.date)})`;
     const top = mine.slice(-3).reduce((a, r) => (r.reps > a.reps ? r : a));
     const days = daysBetween(last.date, todayISO());
-    out.addedKg = top.addedKg;
+    out.addedKg = top.addedKg; out.boxIn = top.boxIn;
     if (days > 42) { out.reps = Math.max(1, Math.round(top.reps * gapFactor(days))); out.why = `It has been ${days} days, so start a little under your recent ${top.reps} and build from there.`; }
     else if (last.feel === 'hard') { out.reps = top.reps; out.why = 'Last time felt hard, so match your recent best with clean reps.'; }
     else { const up = last.feel === 'easy' ? 2 : 1; out.reps = top.reps + up; out.why = `${up === 2 ? 'Two' : 'One'} more than your recent best of ${top.reps}${last.feel === 'easy' ? ', since it felt easy' : ''}.`; }
@@ -2979,16 +3062,16 @@
       controls = `<div class="row"><label class="field"><span>Movement</span><select data-plan="movement" data-id="${it.id}">${list.map((m) => `<option ${m === p.movement ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></label>
         <label class="field plan-small"><span>Target reps</span><input type="number" inputmode="numeric" min="1" step="1" data-plan="my" data-id="${it.id}" value="${it.my || p.reps || ''}" placeholder="–"></label></div>`;
       const reps = Number(it.my) || p.reps;
-      target = reps ? `${reps} reps${fmtAdded(p.addedKg)}` : (p.stage ? esc(p.stage.name) : 'Set a baseline');
+      target = reps ? `${reps} reps${fmtExtra(p)}` : (p.stage ? esc(p.stage.name) : 'Set a baseline');
     } else {
       p = wodPlan(x, it);
       controls = `<label class="field"><span>Your own target (optional)</span><input data-plan="my" data-id="${it.id}" value="${esc(it.my)}" placeholder="e.g. under 6:00" autocomplete="off"></label>`;
       target = it.my ? esc(it.my) : p.target ? esc(p.target) : 'Set a baseline';
     }
     const own = it.kind === 'lifts' && it.build ? !!it.start : !!it.my;
-    const done = logged ? (it.kind === 'lifts' ? fmtSets(logged.sets) + handTxt(x) : it.kind === 'skills' ? `${logged.reps} ${logged.movement}${fmtAdded(logged.addedKg)}` : fmtScore(x, logged, true)) : '';
+    const done = logged ? (it.kind === 'lifts' ? fmtSets(logged.sets) + handTxt(x) : it.kind === 'skills' ? `${logged.reps} ${logged.movement}${fmtExtra(logged)}` : fmtScore(x, logged, true)) : '';
     return `<li class="card plan-card">
-      <div class="plan-head"><img src="${figOf(x)}" alt="" width="48" height="48"><h2>${esc(shortName(x))}</h2>
+      <div class="plan-head"><img src="${figOf(x)}" alt="" width="48" height="48"><h2>${esc(shortName(x))}</h2>${favBtn(favId(it.kind, x), shortName(x), 'fav')}
         <button type="button" class="btn sm ghost" data-act="plan-remove" data-id="${it.id}" aria-label="Remove ${esc(shortName(x))} from today">Remove</button></div>
       <p class="plan-last">${p.last ? `<b>Last time (${esc(agoText(p.last.date))}):</b> ${esc(p.last.text)}${p.last.feel ? ` · felt ${feelText(p.last.feel)}` : ''}` : '<b>No history yet</b>'}</p>
       ${p.best ? `<p class="plan-meta">${esc(p.best)}</p>` : ''}
@@ -3013,6 +3096,19 @@
   // Search your own lifts, skills and workouts, plus the built-in library.
   // Built-in movements are remembered by their library key, your own by their id.
   const favId = (kind, x) => `${kind}:${x.key || x.id}`;
+  // The star button. `act` is set on pages; sheets handle data-fav themselves.
+  function favBtn(id, name, act) {
+    const on = (state.settings.favs || []).includes(id);
+    return `<button type="button" class="icon-btn fav-btn ${on ? 'on' : ''}" ${act ? `data-act="${act}" ` : ''}data-fav="${esc(id)}" aria-pressed="${on}" aria-label="${on ? 'Remove' : 'Add'} ${esc(name)} ${on ? 'from' : 'to'} Favourites">${on ? '★' : '☆'}</button>`;
+  }
+  // `redraw` refreshes an open sheet; `root` is where the star is, to keep keyboard focus on it.
+  function toggleFav(id, root, redraw) {
+    const list = state.settings.favs || []; const had = list.includes(id);
+    state.settings.favs = had ? list.filter((x) => x !== id) : list.concat(id);
+    save(); render(); if (redraw) redraw();
+    toast(had ? 'Removed from Favourites' : 'Added to Favourites');
+    const again = root.querySelector(`[data-fav="${CSS.escape(id)}"]`); if (again) again.focus({ preventScroll: true });
+  }
   const KIND_LABEL = { lifts: 'Lifts', skills: 'Skills', wods: 'Workouts' };
   // Starred movements, whether they are in your lists or still only in the library.
   function favList() {
@@ -3040,7 +3136,7 @@
         const added = !!f.x && chosen.has(f.x.id);
         return `<li><button type="button" class="fav-add" data-act="fav-add" data-id="${esc(f.id)}" ${added ? 'disabled' : ''} aria-label="${added ? `${esc(f.name)} is in today’s plan` : `Add ${esc(f.name)} to today`}"><img src="${f.fig}" alt="" width="44" height="44"><span><b>${esc(f.name)}</b><small>${added ? `${I.check} Added` : `${I.plus} Add`}</small></span></button>
           <button type="button" class="fav-remove" data-act="fav-remove" data-id="${esc(f.id)}" aria-label="Remove ${esc(f.name)} from Favourites">★</button></li>`;
-      }).join('')}</ul>` : '<p class="hint-line">Tap “Add a movement”, then the star beside any movement to keep it here.</p>'}</div>
+      }).join('')}</ul>` : '<p class="hint-line">Tap the star on any exercise to keep it here.</p>'}</div>
     </section>`;
   }
   function planAddSheet() {
@@ -3049,40 +3145,38 @@
       <div id="plan-hits"></div>`, (root) => {
       const q = root.querySelector('#plan-q'); const hits = root.querySelector('#plan-hits');
       const label = KIND_LABEL;
+      const tabName = (kind, x) => (x.machine ? 'Machines' : kind === 'skills' && isBodySkill(x) ? 'Body Exercises' : label[kind]);
       const draw = () => {
         const words = canon(q.value).split(' ').filter(Boolean);
         const chosen = new Set(planToday().items.map((x) => x.ref));
         const favs = new Set(state.settings.favs || []);
         const row = (name, fig, sub, attrs, added, fav) => `<li class="lib-row"><span class="lib-info"><img src="${fig}" alt="" width="40" height="40" loading="lazy"><span class="lib-main"><b>${esc(name)}</b><span>${sub}</span></span></span>
-          <button type="button" class="icon-btn fav-btn ${favs.has(fav) ? 'on' : ''}" data-fav="${esc(fav)}" aria-pressed="${favs.has(fav)}" aria-label="${favs.has(fav) ? 'Remove' : 'Add'} ${esc(name)} ${favs.has(fav) ? 'from' : 'to'} Favourites">${favs.has(fav) ? '★' : '☆'}</button>
+          ${favBtn(fav, name)}
           <button type="button" class="btn sm" ${attrs} ${added ? 'disabled' : ''} aria-label="Add ${esc(name)}">${added ? `${I.check} Added` : `${I.plus} Add`}</button></li>`;
         const match = (names) => words.every((w) => ` ${canon(names.join(' '))}`.includes(` ${w}`));
         const group = (title, rows) => (rows.length ? `<h3 class="sheet-sub lib-g">${title}</h3><ul class="lib-list">${rows.join('')}</ul>` : '');
         // Favourites first, then your own items, then anything else from the built-in library.
         const also = (kind, x) => [x.name, ...((libItems[kind].find((i) => i.key === x.key) || {}).also || [])];
         const ownRow = (kind, x, sub) => row(shortName(x), figOf(x), sub, `data-kind="${kind}" data-ref="${x.id}"`, chosen.has(x.id), favId(kind, x));
-        const libRow = (kind, i) => row(i.name, figOf(i), i.machine ? 'Machines' : label[kind], `data-kind="${kind}" data-key="${i.key}"`, false, favId(kind, i));
+        const libRow = (kind, i) => row(i.name, figOf(i), tabName(kind, i), `data-kind="${kind}" data-key="${i.key}"`, false, favId(kind, i));
         const starred = favList().filter((f) => match(f.names))
-          .map((f) => (f.x ? ownRow(f.kind, f.x, f.machine ? 'Machines' : label[f.kind]) : libRow(f.kind, f.lib)));
+          .map((f) => (f.x ? ownRow(f.kind, f.x, tabName(f.kind, f.x)) : libRow(f.kind, f.lib)));
         const top = group('★ Favourites', starred);
-        const mine = [['lifts', 'Lifts'], ['machines', 'Machines'], ['skills', 'Skills'], ['wods', 'Workouts']].map(([g, title]) => { const kind = g === 'machines' ? 'lifts' : g; return group(title, state[kind]
-          .filter((x) => !!x.machine === (g === 'machines') && !favs.has(favId(kind, x)) && match(also(kind, x)))
+        const mine = [['lifts', 'Lifts'], ['machines', 'Machines'], ['skills', 'Skills'], ['bodyweight', 'Body Exercises'], ['wods', 'Workouts']].map(([g, title]) => { const kind = g === 'machines' ? 'lifts' : g === 'bodyweight' ? 'skills' : g; return group(title, state[kind]
+          .filter((x) => !!x.machine === (g === 'machines') && (kind !== 'skills' || isBodySkill(x) === (g === 'bodyweight')) && !favs.has(favId(kind, x)) && match(also(kind, x)))
           .sort((a, b) => (b[PLAN_LOG[kind]].length > 0) - (a[PLAN_LOG[kind]].length > 0) || shortName(a).localeCompare(shortName(b)))
           .map((x) => ownRow(kind, x, x[PLAN_LOG[kind]].length ? 'Has history' : 'Not logged yet'))); }).join('');
         const lib = words.length ? group('From the library', Object.keys(label).flatMap((kind) => libSearch(kind, q.value)
           .filter((i) => !libOwned(i) && !favs.has(favId(kind, i))).map((i) => libRow(kind, i)))) : '';
         const hint = !favs.size && !words.length ? '<p class="hint-line">Tap a star to keep a movement at the top.</p>' : '';
-        hits.innerHTML = top + mine + lib ? hint + top + mine + lib : '<p class="muted">Nothing matches. You can create your own in the Lifts, Skills or WODs tab.</p>';
+        hits.innerHTML = top + mine + lib ? hint + top + mine + lib : '<p class="muted">Nothing matches. You can create your own in the Skills, Body Exercises, Lifts or WODs tab.</p>';
       };
       root.onclick = (e) => {
         const b = e.target.closest('button'); if (!b) return;
         if (b.dataset.x === 'close') { closeSheet(); return; }
         const { fav } = b.dataset;
         if (fav) {
-          const list = state.settings.favs || []; const had = list.includes(fav);
-          state.settings.favs = had ? list.filter((x) => x !== fav) : list.concat(fav);
-          save(); render(); draw(); toast(had ? 'Removed from Favourites' : 'Added to Favourites');
-          const again = hits.querySelector(`[data-fav="${CSS.escape(fav)}"]`); if (again) again.focus({ preventScroll: true });
+          toggleFav(fav, hits, draw);
           return;
         }
         const { kind, key, ref } = b.dataset;
@@ -3104,7 +3198,7 @@
       sessionSheet(x.id, existing ? existing.id : null, { sets: planLoads(it, p).map((kg) => ({ reps: p.reps, kg })), onSaved: link });
     } else if (it.kind === 'skills') {
       const p = skillPlan(x, it);
-      repsSheet(x.id, existing ? existing.id : null, { movement: p.movement, reps: Number(it.my) || p.reps || '', addedKg: p.addedKg, onSaved: link });
+      repsSheet(x.id, existing ? existing.id : null, { movement: p.movement, reps: Number(it.my) || p.reps || '', addedKg: p.addedKg, boxIn: p.boxIn, onSaved: link });
     } else resultSheet(x.id, existing ? existing.id : null, { onSaved: link });
   }
 
@@ -3421,7 +3515,7 @@
   }
 
   const STAGE_HEADERS = ['skill', 'stage_order', 'group', 'stage', 'criterion', 'done', 'completed_date', 'notes', 'how_to', 'demo_clip'];
-  const REPS_HEADERS = ['skill', 'date', 'movement', 'reps', 'added_kg', 'note'];
+  const REPS_HEADERS = ['skill', 'date', 'movement', 'reps', 'added_kg', 'note', 'box_in'];
   const csvCell = (v) => {
     const s = String(v ?? '');
     return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -3436,7 +3530,7 @@
   async function exportRepsCSV() {
     const rows = [REPS_HEADERS.join(',')];
     state.skills.forEach((sk) => rankedReps(sk).forEach((r) => {
-      rows.push([sk.name, r.date, r.movement, r.reps, Math.round(r.addedKg * 100) / 100, r.note].map(csvCell).join(','));
+      rows.push([sk.name, r.date, r.movement, r.reps, Math.round(r.addedKg * 100) / 100, r.note, r.boxIn || ''].map(csvCell).join(','));
     }));
     await deliverFile(`next-rep-best-reps-${todayISO()}.csv`, 'text/csv', rows.join('\r\n'));
   }
@@ -3548,7 +3642,7 @@
         if (!get('skill') || !(reps > 0)) return null;
         const date = get('date');
         return { skill: get('skill'), entry: { id: uid(), date: /^\d{4}-\d{2}-\d{2}/.test(date) ? date.slice(0, 10) : todayISO(),
-          movement: get('movement') || get('skill'), reps, addedKg: Math.max(0, Number(get('added_kg')) || 0), note: get('note') } };
+          movement: get('movement') || get('skill'), reps, addedKg: Math.max(0, Number(get('added_kg')) || 0), boxIn: boxNum(get('box_in')), note: get('note') } };
       }).filter(Boolean);
       return { kind: 'reps', items };
     }
@@ -3889,6 +3983,7 @@
         break;
       }
       case 'plan-add': planAddSheet(); break;
+      case 'fav': toggleFav(b.dataset.fav, $('#app')); break;
       case 'fav-add': {
         const f = favList().find((y) => y.id === b.dataset.id); if (f) addToPlan(f.kind, f.x && f.x.id, f.lib && f.lib.key);
         break;
@@ -3947,7 +4042,8 @@
       case 'toggle-edit': ui.editing[skill] = !ui.editing[skill]; render(); break;
       case 'tab': ui.tab[skill] = b.dataset.tab; ui.editing[skill] = false; render(); break;
       case 'edit-skill': skillSheet(skill); break;
-      case 'add-skill': librarySheet('skills'); break;
+      case 'add-skill': librarySheet('skills', false, state.settings.view === 'bodyweight'); break;
+      case 'gear': ui.gear = b.dataset.gear; render(); $(`[data-act=gear][data-gear=${ui.gear}]`).focus({ preventScroll: true }); break;
       case 'log-reps': repsSheet(skill, null); break;
       case 'edit-reps': repsSheet(skill, b.dataset.rep); break;
       case 'trained-today': trainedToday(skill); break;

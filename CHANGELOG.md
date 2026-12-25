@@ -2,6 +2,37 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-25 — Step 3e: star on every exercise (approved, published)
+- Added: the Favourites star on every open skill, body exercise, lift, machine and workout page, on the library's description pages, and on each Plan Today card. Before, it was only in the Plan Today picker.
+- Changed: the hint in an empty Favourites list now says to tap the star on any exercise.
+- Technical: one shared star button (`favBtn`, `toggleFav`), saved in `settings.favs` as before. Offline cache is v68.
+
+## 2026-12-25 — Step 3d: box height on more exercises (approved, published)
+- Added: the Box height field on Decline push-up, Pike push-up and Pistols.
+- Added: a "Log box height" checkbox in the settings of every skill and body exercise, including the user's own. Turning it off keeps the heights already logged.
+- Added: a second checkbox, "A lower box is harder", shown when box height is on. It decides whether a lower or higher box counts as a PR. On by default for Pistols, Air squat and Push-ups.
+- Changed: the height filled in for a new entry is the last one used for the same movement.
+- Technical: `logBox` and `lowerBox` are saved on the exercise only when changed from the default. Offline cache is v67.
+
+## 2026-12-25 — Step 3c: box height (approved, published)
+- Added: a Box height field (20, 24, 30 or any other height in inches) when logging reps for Box jump-over, Box jump, Burpee box jump-over and Box step-up. It is optional and starts from the last height used.
+- Changed: for these exercises, bests and chart lines are kept separately for each height. More reps, more added weight or a higher box counts as a PR. Plan Today suggests a target at the last height used. Entries without a height still work.
+- Technical: saved as `boxIn` (inches) in each best-reps entry, included in JSON backups and as a new last column `box_in` in the best-reps CSV. Older files still import. Offline cache is v66.
+
+## 2026-12-25 — Step 3b: box jump-over (approved, published)
+- Added: Box jump-over (up onto the box, step down the other side, then back) to Body Exercises. It has 6 editable stages: 2 box step-over stages first, then 4 jump-over stages. The tab now holds 52 exercises: 36 with no equipment, 16 with equipment.
+- Changed: "Box jump-over" is no longer a movement option inside the library's Box jump, because it now has its own entry. Exercises already saved keep theirs.
+- Technical: it uses the box jump figure. No images or videos were generated. Offline cache is v65.
+
+## 2026-12-25 — Step 3a: Body Exercises tab (approved, published)
+- Added: a Body Exercises tab next to Skills, holding 51 exercises: 39 new ones and 12 from the existing library. Push-ups moves there from Skills with its history. Like Machines, the list is put on the tab once; removed or deleted ones stay gone.
+- Added: All (51), No equipment (36) and Equipment (15) buttons on the tab. The user's own exercises show only under All.
+- Added: a "This is a body exercise" checkbox in the settings of every skill and exercise, to move it between Skills and Body Exercises.
+- Changed: the Body tab is now called Metrics.
+- Changed: the "+" button on Body Exercises opens only body exercises; the Skills library keeps the other 22. The Plan Today picker lists Body Exercises separately. On the dashboard, a body exercise appears once it has been started.
+- Fixed: adding back a removed machine or body exercise no longer jumps to its page.
+- Technical: body exercises are stored with the skills (`BODYWEIGHT` and `EQUIPMENT` in `app/library.js`, `seededBodyKeys` in the saved data). New exercises borrow the closest existing figure (`FIG_LIKE`); 10 show the standing figure. No images or videos were generated. Offline cache is v64.
+
 ## 2026-12-24 — Step 2z: kipping swing video (approved, published)
 - Added: a realistic kipping swing video (`app/videos/kipping_swing.mp4` and poster), saved for offline use. Shown on the Kipping swing stages in Pull-ups and Toes-to-bar.
 

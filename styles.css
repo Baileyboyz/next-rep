@@ -636,8 +636,12 @@ body:has(#sheet:not([hidden])) .toast { bottom: auto; top: calc(12px + env(safe-
 .lib-head .btn { min-height: 40px; padding: 0 14px; }
 .lib-tabs { display: flex; width: 100%; background: var(--bg); }
 .lib-tabs button { flex: 1; min-height: 40px; }
+.page-gear { display: flex; margin: 0 0 14px; }
+.page-gear button { flex: 1; min-height: 40px; }
 .lib-n { color: var(--accent); font-variant-numeric: tabular-nums; }
 .lib-search { margin: 10px 0 0; }
+.lib-gear { display: flex; margin-top: 10px; background: var(--bg); }
+.lib-gear button { flex: 1; min-height: 40px; }
 .lib-own { margin-top: 12px; min-height: 44px; overflow-wrap: anywhere; }
 .lib-g { margin: 20px 0 4px; }
 .lib-list { list-style: none; margin: 0; padding: 0; }
@@ -861,8 +865,8 @@ button.wk-day:disabled { opacity: .3; cursor: default; }
 #wod-sum { margin: 10px 0 12px; }
 
 /* Favourites in "Add to today" */
-.lib-row .fav-btn { flex: none; width: 40px; height: 40px; font-size: 20px; line-height: 1; color: var(--text-2); }
-.lib-row .fav-btn.on { color: var(--accent); border-color: var(--accent); }
+.fav-btn { flex: none; width: 40px; height: 40px; font-size: 20px; line-height: 1; color: var(--text-2); }
+.fav-btn.on { color: var(--accent); border-color: var(--accent); }
 
 .fav-card { margin: 12px 0; }
 .fav-grid { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
@@ -922,3 +926,15 @@ button.wk-day:disabled { opacity: .3; cursor: default; }
 /* iPhone home screen: the status bar text is always white, so keep a dark strip behind it. */
 :root[data-theme="light"] body::before { content: ""; position: fixed; inset: 0 0 auto 0; height: var(--safe-top); background: #0e100f; z-index: 100; }
 .swatches + .sheet-sub { margin-top: 18px; }
+
+/* Box height in the best-reps log */
+.box-row { display: flex; gap: 8px; }
+.box-row > * { flex: 1; min-width: 0; min-height: 44px; }
+.box-row .btn { padding: 0; }
+.box-row .btn.on { background: var(--accent); color: var(--accent-ink); }
+
+/* Star on exercise pages and library description pages */
+.back-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: -8px 0 8px; }
+.back-row .back-btn { margin: 0 0 0 -6px; }
+.back-row .fav-btn, .lib-acts .fav-btn { width: 44px; height: 44px; }
+.lib-acts { display: flex; align-items: center; gap: 8px; }
