@@ -2,6 +2,29 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-25 — Step 7c: tidier Home (approved, published)
+- Changed: the Bodyweight tile is off Home. Metrics already shows the latest weight and 7-day average at the top.
+- Changed: Last backup, the next due date and the export button moved from Home to the top of Settings. Import and the CSV exports stay at the bottom of Settings.
+- Removed: the eye button that hid bodyweight, since it no longer shows on Home.
+- Same as before: the weekly backup reminder still appears when a backup is due.
+- Technical: offline cache is v78.
+
+## 2026-12-25 — Step 7b: edit from the Today card (approved, published)
+- Added: an Edit button beside every entry on the Home Today card. It opens that exact entry to change or delete. A day marked without numbers shows Add instead. Tapping the exercise name still opens the exercise.
+- Added: a pencil on every history row in Skills, Body Exercises, Lifts, Machines and WODs, since tapping a row to edit it was not obvious.
+- Fixed: moving a skill or body exercise entry to another date no longer leaves the old day marked as trained.
+- Technical: offline cache is v77.
+
+## 2026-12-25 — Step 7a: quick set and rep logging, and Today on Home (approved, published)
+- Added: Skills and Body Exercises can log every set: reps (or seconds for holds) per set, up to 20 sets, plus added weight and box height as before. A new set copies the one before it. "Same as last time" fills in the last entry.
+- Changed: "Log today" replaces both "Log reps" and "Trained today". Marking a day without numbers is now a button at the bottom of the log screen. The "Best reps" tab is now "Log".
+- Added: a Today card on Home with each exercise, its sets and reps, and totals. Its Log button opens a picker (recent first) for any skill, body exercise, lift, machine or WOD.
+- Changed: Plan Today logs all planned sets for skills. The picker lists exact name matches first.
+- Changed: deleting the only entry of a day also removes that day's trained mark (with Undo).
+- Unchanged: PRs, charts and suggestions still use the best single set. Older entries count as one set.
+- Data: rep entries have an optional `sets` list; the reps CSV has a new last column `sets` (such as 10/10/7). Older backups and CSV files still import.
+- Technical: offline cache is v76.
+
 ## 2026-12-25 — Step 6b: quick remove on Lifts, Machines and WODs (approved, published)
 - Added: the same Edit button and red minus buttons on Lifts, Machines and WODs, with Undo. History is kept.
 - Changed: "Edit list" on Lifts and Machines is now "Edit", to the right of the + button. The older list for renaming, reordering and permanently deleting opens from "Rename, reorder or delete" at the bottom while editing. It now closes when changing tabs.
