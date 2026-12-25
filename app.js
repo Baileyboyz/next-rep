@@ -4171,7 +4171,7 @@
       ${swatchRow('accent', 'Dark colour', ACCENTS)}
       <div class="divider"></div>
       <h3 class="sheet-sub">Button order</h3>
-      <p class="muted">The top of this list is the left-most button. Home is the house button beside kg/lbs.</p>
+      <p class="muted">The top of this list is the left-most button. Home is the house button in the top-right corner.</p>
       <ol class="tab-order">${tabOrderRows()}</ol>
       <button type="button" class="btn sm ghost block" data-x="taborder">Reset to original order</button>
       <div class="divider"></div>

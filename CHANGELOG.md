@@ -2,6 +2,10 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-25 — Step 7d: Home and Settings buttons swapped (approved, published)
+- Changed: in the top bar, Settings is now to the left of kg/lbs and Home is in the top-right corner. Both work as before.
+- Technical: offline cache is v79.
+
 ## 2026-12-25 — Step 7c: tidier Home (approved, published)
 - Changed: the Bodyweight tile is off Home. Metrics already shows the latest weight and 7-day average at the top.
 - Changed: Last backup, the next due date and the export button moved from Home to the top of Settings. Import and the CSV exports stay at the bottom of Settings.
