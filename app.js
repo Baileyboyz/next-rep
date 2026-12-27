@@ -1134,7 +1134,7 @@
       ${quick && !editing ? editHint : ''}
       ${editing ? renderLiftEditList() : (capsuleGrid(list, quick ? minusCapsule('lifts', liftCapsule) : liftCapsule, recentFirst() ? byRecent : byName) || `<div class="card empty">${mach ? 'No machines yet. Tap “+ Machine” and add the ones your gym has.' : 'No lifts yet. Add one to start.'}</div>`)}
       ${quick && !editing ? '<button type="button" class="btn block lift-more" data-act="lift-edit-mode">Rename, reorder or delete</button>' : ''}
-      <p class="footnote">${mach ? `Weights on different brands of machine don’t compare, so machines have no strength targets · estimated 1RM uses the Epley formula · weights shown in ${unitLabel()}, stored in kg` : `Lift percentages show progress to your target in the Ratios tab · estimated 1RM uses the Epley formula (most reliable at 10 reps or fewer) · weights shown in ${unitLabel()}, stored in kg`}</p>`;
+      <p class="footnote">${mach ? 'Machine' : 'Lift'} percentages show progress to your target in the Ratios tab · estimated 1RM uses the Epley formula (most reliable at 10 reps or fewer) · weights shown in ${unitLabel()}, stored in kg</p>`;
   }
 
   function renderLiftEditList() {
@@ -1472,7 +1472,7 @@
     const opts = [];
     const tl = totalLifts();
     if (tl.length === TOTAL_KEYS.length) opts.push({ id: 'total', label: `Total: ${tl.map((l) => l.name).join(' + ')}`, lifts: tl });
-    state.lifts.filter((l) => !l.machine).forEach((l) => opts.push({ id: l.id, label: l.name + (l.perHand ? ' (per hand)' : ''), lifts: [l] }));
+    ratioLifts().forEach((l) => opts.push({ id: l.id, label: l.name + (l.perHand ? ' (per hand)' : ''), lifts: [l] }));
     return opts;
   }
   function strengthChoice() {
@@ -1762,6 +1762,9 @@
   const currentBodyweight = () => { const ma = movingAvg(weighIns()); return ma.length ? ma[ma.length - 1] : null; };
   const fmtR = (r) => `${(Math.round(r * 100) / 100).toFixed(2)}×`;
 
+  // Every lift has a ratio row. A machine gets one once it has a session or a target, so unused machines don't fill the page.
+  const ratioLifts = () => state.lifts.filter((l) => !l.machine || l.sessions.length || l.ratioTarget);
+
   function renderRatiosPage() {
     const bw = currentBodyweight();
     const basis = ratioBasis();
@@ -1780,13 +1783,16 @@
     }
     const seg = `<div class="seg" role="group" aria-label="Lift value used">${RATIO_BASES.map(([k, l]) =>
       `<button type="button" data-act="ratio-basis" data-basis="${k}" class="${basis === k ? 'on' : ''}" aria-pressed="${basis === k}">${l}</button>`).join('')}</div>`;
-    const rows = state.lifts.filter((l) => !l.machine).map((l) => renderRatioRow(l, bw.avg)).join('');
-    const met = state.lifts.filter((l) => !l.machine).filter((l) => { const s = liftStrength(l); return l.ratioTarget && s && s.kg / bw.avg >= l.ratioTarget - 1e-9; }).length;
-    const withT = state.lifts.filter((l) => !l.machine && l.ratioTarget).length;
+    const shown = ratioLifts();
+    const rowsFor = (mach) => shown.filter((l) => !!l.machine === mach).map((l) => renderRatioRow(l, bw.avg)).join('');
+    const rows = rowsFor(false); const machineRows = rowsFor(true);
+    const met = shown.filter((l) => { const s = liftStrength(l); return l.ratioTarget && s && s.kg / bw.avg >= l.ratioTarget - 1e-9; }).length;
+    const withT = shown.filter((l) => l.ratioTarget).length;
     return `${head}
       <div class="range-row ratio-bar"><span class="muted-inline">${withT ? `${met} of ${withT} targets met` : 'No targets set'}</span>${seg}</div>
       <section class="card" aria-label="Strength ratios"><ul class="ratio-list">${rows || '<li class="chart-empty" style="padding:16px">No lifts. Add lifts in the Lifts tab.</li>'}</ul></section>
-      <p class="footnote">${basis === 'e1' ? 'Uses each lift’s best estimated 1RM (Epley)' : 'Uses each lift’s heaviest logged single (1 rep)'} ÷ 7-day average bodyweight · targets are starting suggestions, tap a lift to change · lift order and names follow the Lifts tab</p>`;
+      ${machineRows ? `<h2 class="group-label">Machines</h2><section class="card" aria-label="Machine strength ratios"><ul class="ratio-list">${machineRows}</ul></section>` : ''}
+      <p class="footnote">${basis === 'e1' ? 'Uses each lift’s best estimated 1RM (Epley)' : 'Uses each lift’s heaviest logged single (1 rep)'} ÷ 7-day average bodyweight · targets are starting suggestions, tap a lift to change · order and names follow the Lifts and Machines tabs · machines appear once logged</p>`;
   }
 
   function renderRatioRow(l, bwKg) {
@@ -1796,7 +1802,7 @@
     const pct = r !== null && t ? Math.min(100, Math.round((r / t) * 100)) : 0;
     const isMet = r !== null && t && r >= t - 1e-9;
     let detail;
-    if (!s) detail = ratioBasis() === 'single' ? 'No single (1-rep set) logged yet' : 'No sessions yet. Log one in the Lifts tab.';
+    if (!s) detail = ratioBasis() === 'single' ? 'No single (1-rep set) logged yet' : `No sessions yet. Log one in the ${l.machine ? 'Machines' : 'Lifts'} tab.`;
     else if (!t) detail = `${esc(fmtW(s.kg) + handTxt(l))} ${ratioBasis() === 'e1' ? 'est. 1RM' : 'single'} · no target set`;
     else {
       const goal = t * bwKg;
@@ -1855,7 +1861,7 @@
     const bw = currentBodyweight();
     const r2 = (n) => Math.round(n * 100) / 100;
     const rows = [RATIO_HEADERS.join(',')];
-    state.lifts.filter((l) => !l.machine).forEach((l) => {
+    ratioLifts().forEach((l) => {
       const s = liftStrength(l);
       rows.push([l.name, l.ratioTarget ?? '', ratioBasis() === 'e1' ? 'est_1rm' : 'best_single', s ? r2(s.kg) : '', bw ? r2(bw.avg) : '', s && bw ? r2(s.kg / bw.avg) : ''].map(csvCell).join(','));
     });
@@ -2184,7 +2190,7 @@
   function calculatorSheet() {
     const u = unit(); const num = (v) => String(Math.round(v * 100) / 100);
     const shown = (kg) => Math.round(kgToDisplay(kg) * 10) / 10;
-    const lifts = state.lifts.filter((l) => !l.perHand && !l.machine)
+    const lifts = state.lifts.filter((l) => !l.perHand && (!l.machine || l.sessions.length))
       .map((l) => ({ l, max: Math.max(0, ...rankedSessions(l).map((s) => s.e1)) }))
       .sort((a, b) => shortName(a.l).localeCompare(shortName(b.l)));
     const start = lifts.find((x) => x.l.id === state.settings.calcLift) || (state.settings.calcLift === '' ? null : lifts.find((x) => x.max));
