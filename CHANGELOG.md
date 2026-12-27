@@ -2,6 +2,9 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-27 — Ten new body exercise pictures (approved, published)
+- Bear crawl, Bird dog, Calf raise, Glute bridge, High knees, Inchworm, Jumping jack, Nordic curl, Side plank and Superman have their own picture instead of the generic one.
+
 ## 2026-12-27 — Simpler Body Exercises pages (approved, published)
 - Tapping a body exercise opens a page like Lifts: a Log tab (Log today, best and history) and an Info tab (body map and how to do it).
 - Stages and progress bars removed from body exercises, including from Progressions on Home, recommendations and the "+ Exercise" list. Anything already logged stays saved.
