@@ -1119,4 +1119,3 @@ p.td-line { min-height: 32px; }
 .tb-num input { appearance: textfield; -moz-appearance: textfield; }
 .tb-num input::-webkit-inner-spin-button, .tb-num input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .page-gear button, .lib-gear button { flex: 1 0 auto; white-space: nowrap; padding-left: 6px; padding-right: 6px; }
-[data-rtab="travel"] { box-shadow: inset 0 0 0 2px var(--accent); }

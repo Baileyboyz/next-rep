@@ -2,6 +2,9 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-27 — Travel Buddy outline removed (approved, published)
+- The highlight-colour outline on the Travel Buddy tab is gone; it looks like the other two tabs again.
+
 ## 2026-12-27 — Stretches, Pilates, women's focus options and resistance bands (approved, published)
 - New Stretches tab with 20 stretches grouped by body area, your own stretches supported; never recommended as training.
 - 15 Pilates mat moves (new Pilates filter in Body Exercises), 8 glute and pelvic floor moves, 10 resistance band moves; 53 new pictures. New file `moves.js`.
