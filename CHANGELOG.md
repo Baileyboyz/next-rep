@@ -2,6 +2,12 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-27 — Simpler Body Exercises pages (approved, published)
+- Tapping a body exercise opens a page like Lifts: a Log tab (Log today, best and history) and an Info tab (body map and how to do it).
+- Stages and progress bars removed from body exercises, including from Progressions on Home, recommendations and the "+ Exercise" list. Anything already logged stays saved.
+- Capsules show your best instead of a percentage.
+- Still to do: new pictures, starting with the 10 exercises that show the generic one.
+
 ## 2026-12-27 — All tabs visible; strength chart moved to Ratios (approved, published)
 - On phones the section tabs show in two rows, so none are hidden off the edge.
 - The "Strength to bodyweight" chart moved from Metrics to the bottom of Ratios, with its own time-range buttons. Metrics keeps body measurements.

@@ -892,7 +892,7 @@
       <div class="section-head">
         <div>
           <h1 class="page-title">${bw ? 'Body Exercises' : 'Skills Progressions'}</h1>
-          <p class="page-sub">${list.length} ${bw ? 'exercise' : 'skill'}${list.length === 1 ? '' : 's'} · ${doneAll} of ${totalAll} stages complete</p>
+          <p class="page-sub">${list.length} ${bw ? 'exercise' : 'skill'}${list.length === 1 ? '' : 's'}${bw ? '' : ` · ${doneAll} of ${totalAll} stages complete`}</p>
         </div>
         <div class="head-actions"><button class="btn sm" data-act="add-skill">${I.plus} ${bw ? 'Exercise' : 'Skill'}</button>
           ${editBtn(mine.length, quick)}</div>
@@ -937,7 +937,13 @@
   const editBtn = (n, on) => (n ? `<button type="button" class="btn sm list-edit ${on ? 'primary' : ''}" data-act="list-edit" aria-pressed="${on}">${on ? 'Done' : 'Edit'}</button>` : '');
   const editHint = '<p class="hint-line">Tap − to take one off your list. Its history is saved, and you can add it back from the + button.</p>';
   const minusCapsule = (kind, toCapsule) => (x) => `<div inert>${toCapsule(x)}</div><button type="button" class="cap-minus" data-act="quick-remove" data-kind="${kind}" data-id="${x.id}" aria-label="Remove ${esc(shortName(x))}"><span aria-hidden="true"></span></button>`;
+  // Body exercises are simple: no stages. They show the best set, like a lift shows its weight.
+  const topRep = (sk) => bestByMovement(sk).sort((a, b) => b.reps - a.reps)[0] || null;
   function skillCapsule(sk) {
+    if (isBodySkill(sk)) {
+      const b = topRep(sk); const v = b ? fmtWork({ ...b, sets: null }) : 'No data';
+      return capsule(sk, 'skills', null, v, b ? `best ${v}` : 'nothing logged yet', recentPR(sk));
+    }
     const p = progressOf(sk);
     return p.total ? capsule(sk, 'skills', p.pct, `${p.pct}%`, `${p.pct} percent, ${p.done} of ${p.total} stages`, recentPR(sk))
       : capsule(sk, 'skills', null, 'No stages', 'no stages yet', recentPR(sk));
@@ -960,7 +966,39 @@
       .replace(/<\/span>\s*<\/button>$/, `<span class="cap-when">${esc(label)}</span></span>\n    </button>`);
   }
 
+  // The how-to shared by the exercise; the push-up has one per stage, so take the plain strict one.
+  const exerciseHowTo = (sk) => ((sk.key === 'pushup' && sk.stages.find((s) => s.howTo && /10 reps/.test(s.name))) || sk.stages.find((s) => s.howTo) || {}).howTo || '';
+  function renderExercise(sk) {
+    const pr = recentPR(sk); const b = topRep(sk); const last = rankedReps(sk).pop();
+    const lp = lastPracticed(sk);
+    const tab = ui.tab[sk.id] === 'guide' ? 'guide' : 'log';
+    const tabs = `<div class="tabs lift-tabs" role="group" aria-label="Exercise page section">${[['log', 'Log'], ['guide', 'Info']].map(([k, t]) => `<button class="tab ${tab === k ? 'on' : ''}" aria-pressed="${tab === k}" data-act="tab" data-skill="${sk.id}" data-tab="${k}">${t}</button>`).join('')}</div>`;
+    const m = GUIDE.muscles(sk.key);
+    const body = tab === 'guide' ? `<div class="lift-guide">${guideHTML({ primary: m.primary, secondary: m.secondary, howTo: exerciseHowTo(sk) }, '')}</div>`
+      : `<div class="card-toolbar lift-toolbar">
+          <button class="btn sm primary" data-act="log-reps" data-skill="${sk.id}">${I.plus} Log today</button>
+          <button class="btn sm ghost push" data-act="edit-skill" data-skill="${sk.id}">Exercise settings</button>
+        </div>${renderReps(sk)}`;
+    return `<section class="card open" aria-labelledby="t-${sk.id}">
+      <div class="card-head static">
+        <span class="card-title-row">
+          <img class="head-fig" src="${figOf(sk)}" alt="" width="60" height="60">
+          <span class="card-title-wrap">
+            <span class="card-title" role="heading" aria-level="1" id="t-${sk.id}">${esc(sk.name)}${pr ? ' <span class="pr-badge">PR</span>' : ''}</span>
+            <span class="card-sub">${last ? `Last: ${esc(fmtWork(last) + fmtExtra(last))}` : esc(sk.description || 'Nothing logged yet')}</span>
+          </span>
+          ${b ? `<span class="pct lift-e1"><span class="e1-label">Best</span>${b.reps}<small>${esc(unitOf(b.movement) || (b.reps === 1 ? 'rep' : 'reps'))}</small></span>` : ''}
+        </span>
+        <span class="card-foot">
+          <span>${lp ? `Last trained ${esc(relDays(lp))} · ${esc(fmtDate(lp))}` : 'Log your first set below'}</span>
+        </span>
+      </div>
+      <div class="card-body">${tabs}${body}</div>
+    </section>`;
+  }
+
   function renderSkill(sk) {
+    if (isBodySkill(sk)) return renderExercise(sk);
     const p = progressOf(sk);
     const nx = nextStage(sk);
     const tab = ui.tab[sk.id] || 'stages';
@@ -2327,8 +2365,8 @@
   // Progressions on Home: settings.progOrder holds the chosen order, settings.progHidden what was taken off this list.
   const idList = (v) => (Array.isArray(v) ? v : []).filter((x) => typeof x === 'string');
   function progressions() {
-    const started = state.skills.filter((sk) => progressOf(sk).pct > 0 || lastPracticed(sk));
-    const main = state.skills.filter((sk) => !isBodySkill(sk)); // body exercises appear here once started
+    const main = state.skills.filter((sk) => !isBodySkill(sk)); // body exercises have no stages, so never here
+    const started = main.filter((sk) => progressOf(sk).pct > 0 || lastPracticed(sk));
     const rest = started.length ? main.filter((sk) => !started.includes(sk)).length : 0; // nothing started yet: show them all
     const order = idList(state.settings.progOrder); const hidden = idList(state.settings.progHidden);
     const at = (sk) => { const i = order.indexOf(sk.id); return i < 0 ? order.length : i; }; // new ones go last, A to Z
@@ -2516,8 +2554,8 @@
   // Every item: { kind, key, name, group, also, info, make() }
   const libItems = (() => {
     const L = LIBRARY; const out = { skills: [], lifts: [], wods: [] };
-    SEED_ORDER.forEach((key) => { const s = SEEDS[key](); out.skills.push({ key, name: shortName(s), group: BUILT_IN_GROUPS.skills[key], also: [...(BUILT_IN_ALSO[key] || []), s.name], info: () => `${s.description} ${s.stages.length} stages.`, make: () => seedSkill(key) }); });
-    L.SKILLS.forEach(([key, name, group, also, description, movements, stages, howTo]) => out.skills.push({ key, name, group, also, info: () => `${description} ${stages.length} stages.`,
+    SEED_ORDER.forEach((key) => { const s = SEEDS[key](); out.skills.push({ key, name: shortName(s), group: BUILT_IN_GROUPS.skills[key], also: [...(BUILT_IN_ALSO[key] || []), s.name], info: () => (bodyKeys().includes(key) ? s.description : `${s.description} ${s.stages.length} stages.`), make: () => seedSkill(key) }); });
+    L.SKILLS.forEach(([key, name, group, also, description, movements, stages, howTo]) => out.skills.push({ key, name, group, also, info: () => (bodyKeys().includes(key) ? description : `${description} ${stages.length} stages.`),
       make: () => blankSkill({ key, name, description, movements: movements.slice(), stages: stages.map(([g, n, c]) => Object.assign(S(g, n, c), { howTo })) }) }));
     LIFT_SEEDS.forEach(([key, name]) => out.lifts.push({ key, name, group: BUILT_IN_GROUPS.lifts[key] || 'Olympic lifts and complexes', also: BUILT_IN_ALSO[key] || [], info: () => (PER_HAND_KEYS.includes(key) ? 'Weight logged per hand' : ''), make: () => seedLift(key) }));
     L.LIFTS.forEach(([key, name, group, also, note, perHand]) => out.lifts.push({ key, name, group, also, info: () => note + (perHand ? ' · weight logged per hand' : ''), make: () => blankLift({ key, name, perHand: !!perHand }) }));
@@ -2541,7 +2579,7 @@
   const libOwned = (it) => state[it.kind].find((x) => x.key === it.key) || [it.name, ...it.also].map((n) => sameNamed(it.kind, n)).find(Boolean);
   /* ---------- Remove from the list, keeping history ---------- */
   const listName = { skills: 'Progression List', lifts: 'Progression List', wods: 'Progression List' };
-  const removedRow = (kind, x) => `<div class="remove-row"><button type="button" class="btn block" data-act="remove-item" data-kind="${kind}" data-id="${x.id}">Remove from ${listName[kind]}</button><p>Your history is saved. Add it back any time.</p></div>`;
+  const removedRow = (kind, x) => `<div class="remove-row"><button type="button" class="btn block" data-act="remove-item" data-kind="${kind}" data-id="${x.id}">Remove from ${kind === 'skills' && isBodySkill(x) ? 'Body Exercises' : listName[kind]}</button><p>Your history is saved. Add it back any time.</p></div>`;
   const removedMatch = (kind, key, names) => state.removed[kind].find((x) => (key && x.key === key) || names.some((n) => n && [x.name, shortName(x)].some((m) => canon(m) === canon(n))));
   function removeItem(kind, id) {
     const i = state[kind].findIndex((x) => x.id === id); if (i < 0) return;
@@ -2608,6 +2646,7 @@
         const it = opened; const own = libOwned(it); const x = own || it.make(); const mine = own && canon(shortName(own)) !== canon(it.name);
         let main;
         if (it.kind === 'lifts') main = guideHTML(liftGuide(own || x));
+        else if (isBodySkill(x)) { const m = GUIDE.muscles(x.key); main = guideHTML({ primary: m.primary, secondary: m.secondary, howTo: exerciseHowTo(x) }); }
         else {
           const texts = new Set(x.stages.map((s) => s.howTo)); const one = texts.size === 1 ? [...texts][0] : ''; const clips = x.stages.some((s) => demoOf(x, s));
           const label = (s) => `<span class="stage-text"><b>${esc(s.name)}</b>${s.criterion ? `<span>${esc(s.criterion)}</span>` : ''}</span>`;
@@ -2831,14 +2870,14 @@
         if (isNew) { state.skills.push(sk); ui.detail[to] = sk.id; state.settings.view = to; }
         else if (body !== wasBody && ui.detail[state.settings.view] === sk.id) { ui.detail[state.settings.view] = null; ui.detail[to] = sk.id; state.settings.view = to; }
         save(); closeSheet(); render();
-        if (isNew) toast(`${One} added — add its stages`);
+        if (isNew) toast(wasBody ? 'Exercise added' : `${One} added — add its stages`);
       };
       if (!isNew) {
         root.querySelector('[data-x=delete]').onclick = () => {
           closeSheet();
           confirmSheet({
             title: `Delete ${one}?`,
-            body: `“${esc(sk.name)}” with all its stages, notes and logged reps will be removed.`,
+            body: `“${esc(sk.name)}” with ${isBodySkill(sk) ? 'its' : 'all its stages, notes and'} logged reps will be removed.`,
             confirmLabel: `Delete ${one}`, danger: true,
             onConfirm: () => {
               const idx = state.skills.indexOf(sk);
@@ -3041,9 +3080,9 @@
     const movement = it.movement || (past.length ? past[past.length - 1].movement : (sk.movements[0] || shortName(sk)));
     const all = past.filter((r) => norm(r.movement) === norm(movement));
     const mine = all.filter((r) => repKey(r) === repKey(all[all.length - 1])); // compare at the box height used last
-    const stage = nextStage(sk);
+    const stage = isBodySkill(sk) ? null : nextStage(sk);
     const out = { movement, stage, reps: null, addedKg: 0, last: null, best: null };
-    if (!mine.length) { out.why = `No reps logged for ${movement} yet. Practise your current stage and log your sets.`; return out; }
+    if (!mine.length) { out.why = `No reps logged for ${movement} yet. ${isBodySkill(sk) ? 'Do a comfortable set and log it.' : 'Practise your current stage and log your sets.'}`; return out; }
     const last = mine[mine.length - 1];
     const best = mine.reduce((a, r) => (r.reps > a.reps || (r.reps === a.reps && r.addedKg > a.addedKg) ? r : a));
     out.last = { date: last.date, text: `${fmtWork(last)}${fmtExtra(last)}`, feel: last.feel };
@@ -3236,6 +3275,9 @@
       const g = liftGuide(x);
       about = GUIDE.about(x.key) || (it ? it.info() : '') || x.notes;
       body = `${map(g)}${howto('How to do it', notes(g.howTo))}`;
+    } else if (kind === 'skills' && isBodySkill(x)) {
+      about = x.description;
+      body = `${map(own)}${howto('How to do it', notes(exerciseHowTo(x)))}`;
     } else if (kind === 'skills') {
       const texts = new Set(x.stages.map((s) => s.howTo).filter(Boolean)); const one = texts.size === 1 ? [...texts][0] : '';
       const clip = x.stages.map((s) => demoOf(x, s)).find(Boolean);
@@ -3491,7 +3533,7 @@
       if (days !== null && days <= 1) score -= 8;
       if (feel === 'hard' && days <= 3) score -= 4;
       if (feel === 'easy') score += 1;
-      pool.push({ kind, x, pattern, days, fav, feel, score, extra, stage: kind === 'skills' ? nextStage(x) : null });
+      pool.push({ kind, x, pattern, days, fav, feel, score, extra, stage: kind === 'skills' && !isBodySkill(x) ? nextStage(x) : null });
     }));
     return pool.sort((a, b) => a.extra - b.extra || b.score - a.score);
   }
