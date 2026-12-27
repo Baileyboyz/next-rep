@@ -2327,7 +2327,12 @@
     </section>`;
   }
 
-  const HOLD_LISTS = { prog: { save: (ids) => saveProgOrder(ids), remove: (id) => hideProg(id) } };
+  const HOLD_LISTS = {
+    prog: { save: (ids) => saveProgOrder(ids), remove: (id) => hideProg(id) },
+    routine: { save: (ids) => saveRoutineOrder(ids), remove: (id) => removeRoutineItem(id) },
+    plan: { save: (ids) => savePlanOrder(ids), remove: (id) => removePlanItem(id) },
+    favs: { remove: (id) => removeFav(id) }, // always A to Z
+  };
   // Progressions on Home: settings.progOrder holds the chosen order, settings.progHidden what was taken off this list.
   const idList = (v) => (Array.isArray(v) ? v : []).filter((x) => typeof x === 'string');
   function progressions() {
@@ -3149,6 +3154,7 @@
   const RESTS = [30, 60, 90, 120, 150, 180, 240, 300];
   const timeSelect = (it, field, label, list) => `<label class="field"><span>${label}</span><select data-plan="${field}" data-id="${it.id}"><option value="0">Off</option>${[...new Set(list.concat(it[field] || []))].sort((a, b) => a - b).map((v) => `<option value="${v}" ${v === it[field] ? 'selected' : ''}>${clock(v)}</option>`).join('')}</select></label>`;
   const planNum = (it, field, val, label) => `<label class="field"><span>${label}</span><input type="number" inputmode="numeric" min="1" max="999" step="1" value="${val}" data-plan="${field}" data-id="${it.id}"></label>`;
+  const planOpen = new Set(); // cards tapped open; they start closed
   function planCard(it) {
     const x = planFind(it); if (!x) return '';
     let p; let controls = ''; let target = '';
@@ -3186,17 +3192,18 @@
     }
     const own = it.kind === 'lifts' && it.build ? !!it.start : !!it.my;
     const done = logged ? (it.kind === 'lifts' ? fmtSets(logged.sets) + handTxt(x) : it.kind === 'skills' ? `${logged.movement}, ${fmtWork(logged)}${fmtExtra(logged)}` : fmtScore(x, logged, true)) : '';
-    return `<li class="card plan-card">
-      <div class="plan-head"><img src="${figOf(x)}" alt="" width="48" height="48"><h2>${esc(shortName(x))}</h2>${favBtn(favId(it.kind, x), shortName(x), 'fav')}
-        <button type="button" class="btn sm ghost" data-act="plan-remove" data-id="${it.id}" aria-label="Remove ${esc(shortName(x))} from today">Remove</button></div>
-      <p class="plan-last">${p.last ? `<b>Last time (${esc(agoText(p.last.date))}):</b> ${esc(p.last.text)}${p.last.feel ? ` · felt ${feelText(p.last.feel)}` : ''}` : '<b>No history yet</b>'}</p>
+    return `<li class="prog-item plan-item" data-prog="${it.id}"><button type="button" class="prog-del" data-act="plan-remove" data-id="${it.id}" tabindex="-1" aria-hidden="true"><span>Remove</span></button><div class="prog-row card plan-card" tabindex="0" role="group" aria-label="${esc(shortName(x))}" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Delete">
+      <div class="plan-head"><h2><button type="button" class="plan-toggle" data-act="plan-toggle" data-id="${it.id}" aria-expanded="${planOpen.has(it.id)}" aria-controls="plan-body-${it.id}"><img src="${figOf(x)}" alt="" width="48" height="48"><span><b>${esc(shortName(x))}</b><small class="${logged ? 'done' : ''}">${logged ? `${I.check} Logged: ${esc(done)}` : target}</small></span>${I.chev}</button></h2>${favBtn(favId(it.kind, x), shortName(x), 'fav')}</div>
+      <div class="plan-body" id="plan-body-${it.id}" ${planOpen.has(it.id) ? '' : 'hidden'}>
+      <p class="plan-last">${p.last ? `<b>Last trained (${esc(agoText(p.last.date))}):</b> ${esc(p.last.text)}${p.last.feel ? ` · felt ${feelText(p.last.feel)}` : ''}` : '<b>No history yet</b>'}</p>
       ${p.best ? `<p class="plan-meta">${esc(p.best)}</p>` : ''}
       <div class="plan-target"><span>${own ? 'Your target' : 'Aim for'}</span><strong>${target}</strong></div>
       <p class="plan-meta">${own ? 'You set this target.' : esc(p.why)}${!own && it.build && p.kg !== null ? ' That is your last set.' : ''}${it.kind === 'skills' && p.stage ? ` Current stage: ${esc(p.stage.name)}${p.stage.criterion ? ` (${esc(p.stage.criterion)})` : ''}.` : ''}</p>
       ${logged ? `<p class="plan-done">${I.check}<span>Logged: ${esc(done)}${logged.feel ? ` · felt ${feelText(logged.feel)}` : ''}</span></p>
         <button type="button" class="btn block" data-act="plan-log" data-id="${it.id}">Edit what you logged</button>`
       : `${controls}<button type="button" class="btn primary block" data-act="plan-log" data-id="${it.id}">Log what you did</button>`}
-    </li>`;
+      </div>
+    </div></li>`;
   }
 
   function renderPlanPage() {
@@ -3206,7 +3213,7 @@
       ${items.length ? '' : '<div class="card empty plan-empty">Add what’s on today’s board. You’ll see what you did last time and a target for each one.</div>'}
       <button type="button" class="btn primary block plan-add" data-act="plan-add">${I.plus} Add a movement</button>
       ${items.length || !state.routines.length ? '' : '<button type="button" class="btn block rt-save" data-act="nav" data-view="routines">Choose a routine</button>'}
-      ${items.length ? `<ul class="plan-list">${items.map(planCard).join('')}</ul><button type="button" class="btn block rt-save" data-act="plan-to-routine">Save as a routine</button><p class="footnote">Targets are starting points. Change them to match how you feel and what your coach says.</p>` : ''}
+      ${items.length ? `<ul class="plan-list prog-list" data-hold="plan">${items.map(planCard).join('')}</ul><p class="hint-line prog-hint">Tap to open. Hold to move. Swipe left to remove.</p><button type="button" class="btn block rt-save" data-act="plan-to-routine">Save as a routine</button><p class="footnote">Targets are starting points. Change them to match how you feel and what your coach says.</p>` : ''}
       ${renderFavs()}`;
   }
 
@@ -3257,11 +3264,10 @@
     const list = favList(); const closed = !!state.settings.favsClosed;
     const chosen = new Set(planToday().items.map((x) => x.ref));
     return `<section class="card dash-card fav-card" aria-labelledby="fav-t"><div class="dash-head ms-head"><div><h2 id="fav-t">★ Favourites</h2><p>${list.length ? `${list.length} saved · tap to add to today` : 'Nothing saved yet'}</p></div><button type="button" class="icon-btn ms-toggle" data-act="toggle-favs" aria-label="${closed ? 'Show' : 'Hide'} favourites" aria-expanded="${!closed}" aria-controls="fav-body">${I.chev}</button></div>
-      <div id="fav-body" ${closed ? 'hidden' : ''}>${list.length ? `<ul class="fav-grid">${list.map((f) => {
+      <div id="fav-body" ${closed ? 'hidden' : ''}>${list.length ? `<ul class="fav-grid prog-list" data-hold="favs">${list.map((f) => {
         const added = !!f.x && chosen.has(f.x.id);
-        return `<li><button type="button" class="fav-add" data-act="fav-add" data-id="${esc(f.id)}" ${added ? 'disabled' : ''} aria-label="${added ? `${esc(f.name)} is in today’s plan` : `Add ${esc(f.name)} to today`}"><img src="${f.fig}" alt="" width="44" height="44"><span><b>${esc(f.name)}</b><small>${added ? `${I.check} Added` : `${I.plus} Add`}</small></span></button>
-          <button type="button" class="fav-remove" data-act="fav-remove" data-id="${esc(f.id)}" aria-label="Remove ${esc(f.name)} from Favourites">★</button></li>`;
-      }).join('')}</ul>` : '<p class="hint-line">Tap the star on any exercise to keep it here.</p>'}</div>
+        return `<li class="prog-item" data-prog="${esc(f.id)}"><button type="button" class="prog-del" data-act="fav-remove" data-id="${esc(f.id)}" tabindex="-1" aria-hidden="true"><span>Remove</span></button><button type="button" class="prog-row fav-add" data-act="fav-add" data-id="${esc(f.id)}" aria-disabled="${added}" aria-keyshortcuts="Delete" aria-label="${added ? `${esc(f.name)} is in today’s plan` : `Add ${esc(f.name)} to today`}"><img src="${f.fig}" alt="" width="44" height="44"><b>${esc(f.name)}</b><small>${added ? `${I.check} Added` : `${I.plus} Add`}</small></button></li>`;
+      }).join('')}</ul><p class="hint-line prog-hint">Swipe left to remove.</p>` : '<p class="hint-line">Tap the star on any exercise to keep it here.</p>'}</div>
     </section>`;
   }
   // Pick an exercise for today's plan, for a routine, or (toLog) to log it straight away.
@@ -3361,10 +3367,8 @@
         <button type="button" class="btn sm" data-act="routine-edit" data-id="${r.id}">Settings</button></div>
       ${r.note ? `<p class="lift-notes rt-note">${I.note}<span>${esc(r.note)}</span></p>` : ''}
       <button type="button" class="btn primary block rt-start" data-act="routine-start" data-id="${r.id}" ${r.items.some(planFind) ? '' : 'disabled'}>Start</button>
-      ${n ? `<ol class="rt-items">${r.items.map((it, i) => { const x = planFind(it); const name = routineName(it); return `<li class="${x ? '' : 'gone'}">
-        <button type="button" class="rt-item" data-act="routine-item" data-id="${it.id}" aria-label="Change ${esc(name)}"><img src="${figOf(x || {})}" alt="" width="44" height="44"><span><b>${esc(name)}</b><small>${x ? esc(routineSummary(it)) : 'Not in your lists, so it will be skipped'}</small></span></button>
-        <button type="button" class="icon-btn" data-act="routine-move" data-id="${it.id}" data-dir="-1" aria-label="Move ${esc(name)} up" ${i === 0 ? 'disabled' : ''}>↑</button>
-        <button type="button" class="icon-btn" data-act="routine-move" data-id="${it.id}" data-dir="1" aria-label="Move ${esc(name)} down" ${i === n - 1 ? 'disabled' : ''}>↓</button></li>`; }).join('')}</ol>` : '<div class="card empty plan-empty">Nothing here yet. Add your first exercise.</div>'}
+      ${n ? `<ol class="rt-items prog-list" data-hold="routine">${r.items.map((it) => { const x = planFind(it); const name = routineName(it); return `<li class="prog-item ${x ? '' : 'gone'}" data-prog="${it.id}"><button type="button" class="prog-del" data-act="routine-remove" data-id="${it.id}" tabindex="-1" aria-hidden="true"><span>Remove</span></button>
+        <button type="button" class="prog-row rt-item" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Delete" data-act="routine-item" data-id="${it.id}" aria-label="Change ${esc(name)}"><img src="${figOf(x || {})}" alt="" width="44" height="44"><span><b>${esc(name)}</b><small>${x ? esc(routineSummary(it)) : 'Not in your lists, so it will be skipped'}</small></span></button></li>`; }).join('')}</ol><p class="hint-line prog-hint rt-hint">Hold to move. Swipe left to remove.</p>` : '<div class="card empty plan-empty">Nothing here yet. Add your first exercise.</div>'}
       <button type="button" class="btn block" data-act="routine-add" data-id="${r.id}">${I.plus} Add an exercise</button>
       ${n && !r.name ? `<div class="card rt-namer"><label class="field"><span>Name this routine (optional)</span><input id="rt-inline" data-id="${r.id}" maxlength="60" placeholder="e.g. Upper body day" autocomplete="off" enterkeyhint="done"></label>
         <button type="button" class="btn primary block" data-act="routine-name">Save name</button></div>` : ''}
@@ -4260,7 +4264,7 @@
   window.addEventListener('resize', navFade);
 
   /* ---------- Hold to move, swipe left to remove (shared by every list marked data-hold) ---------- */
-  // A list saves its new order with save(ids); lists that also have remove(id) can be swiped.
+  // A list with save(ids) can be reordered by holding; one with remove(id) can be swiped.
   (() => {
     const HOLD = 400, SLOP = 9, OPEN = 96;
     let g = null; let open = null; let swallow = 0;
@@ -4304,9 +4308,9 @@
       stop(); swallow = 0;
       const li = target.closest && target.closest('.prog-item');
       if (open && open !== li) { shut(); if (li) swallow = Date.now() + 700; return; }
-      if (!li || target.closest('.prog-del')) return;
+      if (!li || target.closest('.prog-del, input, select, textarea')) return; // typing and pickers work as usual
       g = { li, sc: li.closest('.sheet'), x0: x, y0: y, x, y, mode: '', base: open === li ? -OPEN : 0, w: li.offsetWidth };
-      g.t = setTimeout(lift, HOLD);
+      if (listOf(li).save && (!li.classList.contains('plan-item') || target.closest('.plan-head'))) g.t = setTimeout(lift, HOLD);
     }
     // Returns true when the gesture is ours, so the page should not scroll.
     function move(x, y) {
@@ -4346,20 +4350,45 @@
     document.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' && e.button === 0) begin(e.target, e.clientX, e.clientY); });
     document.addEventListener('pointermove', (e) => { if (g && e.pointerType === 'mouse') move(e.clientX, e.clientY); });
     document.addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse') end(false); });
-    document.addEventListener('dragstart', (e) => { if (e.target.closest?.('.prog-item')) e.preventDefault(); });
-    document.addEventListener('contextmenu', (e) => { if (e.target.closest?.('.prog-item')) e.preventDefault(); });
+    document.addEventListener('dragstart', (e) => { if (e.target.closest?.('.prog-item') && !e.target.closest('input, select, textarea')) e.preventDefault(); });
+    document.addEventListener('contextmenu', (e) => { if (e.target.closest?.('.prog-item') && !e.target.closest('input, select, textarea')) e.preventDefault(); });
     // The tap that ends a hold or swipe must not open the exercise.
     document.addEventListener('click', (e) => { if (Date.now() < swallow && e.target.closest('.prog-row')) { swallow = 0; e.preventDefault(); e.stopPropagation(); } }, true);
     // Keyboard: Alt with the arrows moves, Delete removes.
     document.addEventListener('keydown', (e) => {
-      const li = e.target.closest?.('.prog-row') && e.target.closest('.prog-item'); if (!li) return;
+      const li = e.target.classList?.contains('prog-row') && e.target.closest('.prog-item'); if (!li) return; // not from a field inside a card
       const ids = [...li.parentNode.children].map((el) => el.dataset.prog); const id = li.dataset.prog; const i = ids.indexOf(id);
       if (e.key === 'Delete' || e.key === 'Backspace') { if (listOf(li).remove) { e.preventDefault(); listOf(li).remove(id); } return; }
       const to = !e.altKey ? -1 : e.key === 'ArrowUp' ? i - 1 : e.key === 'ArrowDown' ? i + 1 : -1;
-      if (to < 0 || to >= ids.length) return;
+      if (!listOf(li).save || to < 0 || to >= ids.length) return;
       e.preventDefault(); ids.splice(to, 0, ids.splice(i, 1)[0]); const hold = li.parentNode.dataset.hold; listOf(li).save(ids); $(`[data-hold="${hold}"] [data-prog="${CSS.escape(id)}"] .prog-row`).focus();
     });
   })();
+
+  // Removing from Plan Today, Favourites or a routine, by swipe or keyboard. Each can be undone.
+  function removePlanItem(id) {
+    const items = planToday().items; const i = items.findIndex((x) => x.id === id); if (i < 0) return;
+    const [gone] = items.splice(i, 1); save(); render();
+    toast('Removed from today', () => { items.splice(i, 0, gone); save(); render(); });
+  }
+  function savePlanOrder(ids) {
+    const at = (x) => { const i = ids.indexOf(x.id); return i < 0 ? ids.length : i; };
+    planToday().items.sort((a, b) => at(a) - at(b)); save(); render();
+  }
+  function removeFav(id) {
+    const before = state.settings.favs || []; if (!before.includes(id)) return;
+    state.settings.favs = before.filter((x) => x !== id); save(); render();
+    toast('Removed from Favourites', () => { state.settings.favs = before; save(); render(); });
+  }
+  function removeRoutineItem(id) {
+    const r = findRoutine(ui.detail.routines); const i = r ? r.items.findIndex((x) => x.id === id) : -1; if (i < 0) return;
+    const [gone] = r.items.splice(i, 1); save(); render();
+    toast('Removed from routine', () => { r.items.splice(i, 0, gone); save(); render(); });
+  }
+  function saveRoutineOrder(ids) {
+    const r = findRoutine(ui.detail.routines); if (!r) return;
+    r.items.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); save(); render();
+  }
 
   /* ---------- Event delegation ---------- */
   document.addEventListener('change', (e) => {
@@ -4478,34 +4507,25 @@
       case 'routine-edit': routineSheet(b.dataset.id); break;
       case 'routine-add': planAddSheet(findRoutine(b.dataset.id)); break;
       case 'routine-start': startRoutine(findRoutine(b.dataset.id)); break;
-      case 'routine-item': case 'routine-move': {
-        const r = findRoutine(ui.detail.routines); const i = r ? r.items.findIndex((x) => x.id === b.dataset.id) : -1; if (i < 0) break;
-        if (act === 'routine-item') { routineItemSheet(r, r.items[i]); break; }
-        const d = b.dataset.dir; const j = i + Number(d); if (j < 0 || j >= r.items.length) break;
-        [r.items[i], r.items[j]] = [r.items[j], r.items[i]]; save(); render();
-        const find = (dir) => document.querySelector(`[data-act="routine-move"][data-id="${CSS.escape(b.dataset.id)}"][data-dir="${dir}"]`);
-        const again = find(d); (again && !again.disabled ? again : find(-Number(d))).focus({ preventScroll: true });
+      case 'routine-item': {
+        const r = findRoutine(ui.detail.routines); const it = r && r.items.find((x) => x.id === b.dataset.id); if (it) routineItemSheet(r, it);
         break;
       }
+      case 'routine-remove': removeRoutineItem(b.dataset.id); break;
       case 'fav': toggleFav(b.dataset.fav, $('#app')); break;
       case 'fav-add': {
-        const f = favList().find((y) => y.id === b.dataset.id); if (f) addToPlan(f.kind, f.x && f.x.id, f.lib && f.lib.key);
+        const f = b.getAttribute('aria-disabled') !== 'true' && favList().find((y) => y.id === b.dataset.id); if (f) addToPlan(f.kind, f.x && f.x.id, f.lib && f.lib.key);
         break;
       }
-      case 'fav-remove': {
-        const id = b.dataset.id; const before = state.settings.favs;
-        state.settings.favs = before.filter((x) => x !== id); save(); render();
-        toast('Removed from Favourites', () => { state.settings.favs = before; save(); render(); });
+      case 'fav-remove': removeFav(b.dataset.id); break;
+      case 'plan-toggle': {
+        const { id } = b.dataset; const show = !planOpen.has(id); if (show) planOpen.add(id); else planOpen.delete(id);
+        b.setAttribute('aria-expanded', show); document.getElementById(`plan-body-${id}`).hidden = !show;
         break;
       }
       case 'plan-log': planLog(b.dataset.id); break;
       case 'plan-timer': startTimer(b.dataset.id); break;
-      case 'plan-remove': {
-        const items = planToday().items; const i = items.findIndex((x) => x.id === b.dataset.id); if (i < 0) break;
-        const [gone] = items.splice(i, 1); save(); render();
-        toast('Removed from today', () => { items.splice(i, 0, gone); save(); render(); });
-        break;
-      }
+      case 'plan-remove': removePlanItem(b.dataset.id); break;
       case 'overview': {
         if (ui.fromHome) {
           ui.fromHome = false; ui.detail[state.settings.view] = null; state.settings.view = 'home'; save(); render(); window.scrollTo(0, ui.homeY);

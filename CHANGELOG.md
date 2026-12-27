@@ -2,6 +2,22 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-27 — Step 9b3: "Last trained" label (approved, published)
+- Changed: Plan Today cards say "Last trained" instead of "Last time". Offline cache is v85.
+
+## 2026-12-27 — Step 9b2: Plan Today cards open on tap and can be reordered (approved, published)
+- Changed: each movement in Plan Today starts as a compact row with its name and target (or what was logged). Tap it to show everything; tap again to close.
+- Added: hold a movement's top row to drag it into a new order. Swipe left still removes. Alt + arrows works on a keyboard.
+- Technical: which cards are open is not saved. Offline cache is v84.
+
+## 2026-12-27 — Step 9b: Hold and swipe in Routines, Plan Today and Favourites (approved, published)
+- Changed: exercises inside a routine are reordered by holding and dragging, and removed by swiping left. The arrow buttons are gone. Tapping still opens the exercise's settings, which keeps its Remove button.
+- Changed: Plan Today cards are removed by swiping left; the Remove button on each card is gone. Typing in a card's boxes is unaffected.
+- Changed: Favourites show one per row (they stay A to Z), removed by swiping left instead of the star.
+- All removals can be undone. Keyboard: Delete removes, Alt + arrows moves routine exercises.
+- Technical: offline cache is v83.
+- Next: 9c stages, lift and machine lists, and logged history.
+
 ## 2026-12-26 — Step 9a: Hold to move in Settings (approved, published)
 - Changed: Button order, "This week" buttons and Dashboard order are now rearranged by holding and dragging, the same way as Progressions.
 - Removed: all the arrow buttons in Settings. "Reset to original order" stays.
