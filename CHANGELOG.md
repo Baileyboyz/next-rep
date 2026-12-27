@@ -2,6 +2,10 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-27 — Seventeen body exercise pictures replaced (approved, published)
+- Own pictures for Dead hang, Scapular pull-up, Pike push-up, Bench dip, Ring push-up, Decline push-up, Plank shoulder tap, Mountain climber, Bicycle crunch, Russian twist, V-up, Dead bug, Lying leg raise, Cossack squat, Wall sit, Broad jump and Tuck jump (they borrowed pictures that showed a different movement).
+- The other 13 still borrow a close match.
+
 ## 2026-12-27 — Ten new body exercise pictures (approved, published)
 - Bear crawl, Bird dog, Calf raise, Glute bridge, High knees, Inchworm, Jumping jack, Nordic curl, Side plank and Superman have their own picture instead of the generic one.
 
