@@ -1552,6 +1552,8 @@
   const inRange = (pts) => { const s = rangeStart(); return pts.filter((p) => p.date >= s); };
   const signed = (n, f) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${f(Math.abs(n))}`;
 
+  const bmRangeSel = () => `<div class="seg" role="group" aria-label="Chart range">${BM_RANGES.map(([k, l]) =>
+      `<button type="button" data-act="bm-range" data-range="${k}" class="${(ui.bmRange || '90') === k ? 'on' : ''}" aria-pressed="${(ui.bmRange || '90') === k}">${l}</button>`).join('')}</div>`;
   function renderBodyPage() {
     const ents = bmSorted();
     const ma = movingAvg(weighIns());
@@ -1568,15 +1570,12 @@
       return `${head}<div class="card"><div class="empty-reps" style="border-top:0">
         <p><b>No entries yet.</b></p>
         <p>Log your bodyweight each morning. The chart smooths daily ups and downs with a 7-day average. Waist and body fat are optional.</p>
-        <p>Once you have weigh-ins and lift sessions, the strength-to-bodyweight trend appears here too.</p></div></div>
+        <p>Once you have weigh-ins and lift sessions, the strength-to-bodyweight trend appears on the Ratios page.</p></div></div>
         <p class="footnote">Weights shown in ${unitLabel()}, waist in ${lenUnit()} · stored in kg and cm</p>`;
     }
-    const rangeSel = `<div class="seg" role="group" aria-label="Chart range">${BM_RANGES.map(([k, l]) =>
-      `<button type="button" data-act="bm-range" data-range="${k}" class="${(ui.bmRange || '90') === k ? 'on' : ''}" aria-pressed="${(ui.bmRange || '90') === k}">${l}</button>`).join('')}</div>`;
     return `${head}${renderBmSummary(ma)}
-      <div class="range-row">${rangeSel}</div>
+      <div class="range-row">${bmRangeSel()}</div>
       ${renderBmWeight(ma)}
-      ${renderBmStrength(ma)}
       ${renderBmAux()}
       ${renderBmHistory(ents)}
       <p class="footnote">7-day average = mean of your weigh-ins in the past 7 days · weights in ${unitLabel()}, waist in ${lenUnit()} · stored in kg and cm</p>`;
@@ -1792,6 +1791,9 @@
       <div class="range-row ratio-bar"><span class="muted-inline">${withT ? `${met} of ${withT} targets met` : 'No targets set'}</span>${seg}</div>
       <section class="card" aria-label="Strength ratios"><ul class="ratio-list">${rows || '<li class="chart-empty" style="padding:16px">No lifts. Add lifts in the Lifts tab.</li>'}</ul></section>
       ${machineRows ? `<h2 class="group-label">Machines</h2><section class="card" aria-label="Machine strength ratios"><ul class="ratio-list">${machineRows}</ul></section>` : ''}
+      <h2 class="group-label">Over time</h2>
+      <div class="range-row">${bmRangeSel()}</div>
+      ${renderBmStrength(movingAvg(weighIns()))}
       <p class="footnote">${basis === 'e1' ? 'Uses each lift’s best estimated 1RM (Epley)' : 'Uses each lift’s heaviest logged single (1 rep)'} ÷ 7-day average bodyweight · targets are starting suggestions, tap a lift to change · order and names follow the Lifts and Machines tabs · machines appear once logged</p>`;
   }
 

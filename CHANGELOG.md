@@ -2,6 +2,10 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-27 — All tabs visible; strength chart moved to Ratios (approved, published)
+- On phones the section tabs show in two rows, so none are hidden off the edge.
+- The "Strength to bodyweight" chart moved from Metrics to the bottom of Ratios, with its own time-range buttons. Metrics keeps body measurements.
+
 ## 2026-12-27 — Four more skills in the library (approved, published)
 - Added to the Skills "+" list: Crossover double-unders, Pegboard climb, Deficit handstand push-up and Handstand pirouette, each with stages, how-to and muscles used. Stages and targets are starting suggestions and can be edited. They use the pictures of the closest existing movement.
 
