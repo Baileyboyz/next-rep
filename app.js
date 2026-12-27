@@ -917,8 +917,13 @@
   // Names with spaces wrap at the space, not at a hyphen.
   const capName = (x) => { const n = shortName(x); return n.includes(' ') ? n.replace(/-/g, '\u2011') : n; };
   const backRow = (label, kind, x) => `<div class="back-row"><button type="button" class="back-btn" data-act="overview">${I.chev}<span>${ui.fromHome ? 'Back' : label}</span></button>${favBtn(favId(kind, x), shortName(x), 'fav')}</div>`;
-  const capsuleGrid = (items, toCapsule) => (items.length ? `<ul class="caps">${items.slice()
-    .sort((a, b) => shortName(a).localeCompare(shortName(b), undefined, { sensitivity: 'base', numeric: true }))
+  const byName = (a, b) => shortName(a).localeCompare(shortName(b), undefined, { sensitivity: 'base', numeric: true });
+  // Newest session first; lifts never logged go last. Same day falls back to the name.
+  const lastDate = (l) => (lastSession(l) || {}).date || '';
+  const byRecent = (a, b) => lastDate(b).localeCompare(lastDate(a)) || byName(a, b);
+  const recentFirst = () => state.settings.view === 'lifts' || state.settings.view === 'machines';
+  const capsuleGrid = (items, toCapsule, order = byName) => (items.length ? `<ul class="caps">${items.slice()
+    .sort(order)
     .map((x) => `<li>${toCapsule(x)}</li>`).join('')}</ul>` : '');
   function capsule(x, kind, pct, value, spoken, pr) {
     return `<button type="button" class="cap ${pct === 100 ? 'full' : ''}" data-act="detail" data-kind="${kind}" data-id="${x.id}" aria-label="${esc(shortName(x))}, ${esc(spoken)}${pr ? ', recent PR' : ''}">
@@ -945,9 +950,14 @@
     return f >= 1 - 1e-9 ? 100 : Math.floor(f * 100);
   }
   function liftCapsule(l) {
-    const pct = liftPct(l), s = liftStrength(l), pr = recentLiftPR(l);
-    if (pct !== null) return capsule(l, 'lifts', pct, `${pct}%`, `${pct} percent of target`, pr);
-    return capsule(l, 'lifts', null, s ? fmtW(s.kg) : 'No data', s ? fmtW(s.kg) + handTxt(l) : 'no sessions yet', pr);
+    const pct = liftPct(l), st = liftStrength(l), pr = recentLiftPR(l);
+    const html = pct !== null ? capsule(l, 'lifts', pct, `${pct}%`, `${pct} percent of target`, pr)
+      : capsule(l, 'lifts', null, st ? fmtW(st.kg) : 'No data', st ? fmtW(st.kg) + handTxt(l) : 'no sessions yet', pr);
+    if (!recentFirst() || !lastDate(l)) return html;
+    // Say when it was last logged, so the order makes sense.
+    const when = relDays(lastDate(l)); const label = when.charAt(0).toUpperCase() + when.slice(1);
+    return html.replace('">\n      <span class="cap-fill"', `, last logged ${esc(when)}">\n      <span class="cap-fill"`)
+      .replace(/<\/span>\s*<\/button>$/, `<span class="cap-when">${esc(label)}</span></span>\n    </button>`);
   }
 
   function renderSkill(sk) {
@@ -1122,7 +1132,7 @@
       ${editing || !list.length ? '' : `<div class="find find-page"><label class="field page-find"><span class="sr">Search My Logs</span><input id="list-find" type="text" inputmode="search" role="searchbox" value="${esc(ui.find || '')}" placeholder="Search My Logs" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label><button type="button" class="find-x" data-find-x aria-label="Clear search"><span aria-hidden="true">✕</span></button></div>
       <p class="hint-line" id="list-none" role="status" hidden>No ${one}s match your search.</p>`}
       ${quick && !editing ? editHint : ''}
-      ${editing ? renderLiftEditList() : (capsuleGrid(list, quick ? minusCapsule('lifts', liftCapsule) : liftCapsule) || `<div class="card empty">${mach ? 'No machines yet. Tap “+ Machine” and add the ones your gym has.' : 'No lifts yet. Add one to start.'}</div>`)}
+      ${editing ? renderLiftEditList() : (capsuleGrid(list, quick ? minusCapsule('lifts', liftCapsule) : liftCapsule, recentFirst() ? byRecent : byName) || `<div class="card empty">${mach ? 'No machines yet. Tap “+ Machine” and add the ones your gym has.' : 'No lifts yet. Add one to start.'}</div>`)}
       ${quick && !editing ? '<button type="button" class="btn block lift-more" data-act="lift-edit-mode">Rename, reorder or delete</button>' : ''}
       <p class="footnote">${mach ? `Weights on different brands of machine don’t compare, so machines have no strength targets · estimated 1RM uses the Epley formula · weights shown in ${unitLabel()}, stored in kg` : `Lift percentages show progress to your target in the Ratios tab · estimated 1RM uses the Epley formula (most reliable at 10 reps or fewer) · weights shown in ${unitLabel()}, stored in kg`}</p>`;
   }
