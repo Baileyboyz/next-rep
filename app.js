@@ -840,6 +840,29 @@
   }
 
   const GEAR = [['all', 'All'], ['none', 'No equipment'], ['needs', 'Equipment']];
+  // Search on Lifts and Machines: hides capsules in place, so the keyboard stays open while typing.
+  function applyFind() {
+    const box = $('#list-find'); if (!box) return;
+    const plain = (t) => t.toLowerCase().replace(/[\s\-\u2011]+/g, '');
+    const words = box.value.trim().split(/\s+/).map(plain);
+    let any = false;
+    document.querySelectorAll('#app .caps li').forEach((li) => {
+      const name = plain(li.querySelector('.cap-name').textContent);
+      li.hidden = !words.every((w) => name.includes(w)); if (!li.hidden) any = true;
+    });
+    $('#list-none').hidden = any;
+  }
+  $('#app').addEventListener('input', (e) => { if (e.target.id === 'list-find') { ui.find = e.target.value; applyFind(); } });
+  $('#app').addEventListener('keydown', (e) => { if (e.target.id === 'list-find' && e.key === 'Enter') e.target.blur(); });
+
+  // The ✕ in every search box. Keeping the pointer press from moving focus leaves the keyboard open.
+  document.addEventListener('pointerdown', (e) => { if (e.target.closest('[data-find-x]')) e.preventDefault(); });
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-find-x]'); if (!b) return;
+    const input = b.parentNode.querySelector('input'); input.value = ''; input.focus();
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+
   function render() {
     applyTheme();
     if (locked) { renderLocked(); return; }
@@ -850,7 +873,8 @@
     if (state.settings.view === 'home') { app.innerHTML = renderHome(); renderBanner(); return; }
     if (state.settings.view === 'routines') { app.innerHTML = renderRoutinesPage(); renderBanner(); return; }
     if (state.settings.view === 'plan') { app.innerHTML = renderPlanPage(); renderBanner(); return; }
-    if (state.settings.view === 'lifts' || state.settings.view === 'machines') { app.innerHTML = renderLiftsPage(); renderBanner(); return; }
+    if (ui.findView !== state.settings.view) { ui.find = ''; ui.findView = state.settings.view; }
+    if (state.settings.view === 'lifts' || state.settings.view === 'machines') { app.innerHTML = renderLiftsPage(); applyFind(); renderBanner(); return; }
     if (state.settings.view === 'body') { app.innerHTML = renderBodyPage(); renderBanner(); return; }
     if (state.settings.view === 'ratios') { app.innerHTML = renderRatiosPage(); renderBanner(); return; }
     if (state.settings.view === 'wods') { app.innerHTML = renderWodsPage(); renderBanner(); return; }
@@ -1095,6 +1119,8 @@
           ${editing ? '<button type="button" class="btn sm primary" data-act="lift-edit-mode">Done</button>' : `<button class="btn sm" data-act="add-lift">${I.plus} ${mach ? 'Machine' : 'Lift'}</button>${editBtn(list.length, quick)}`}
         </div>
       </div>
+      ${editing || !list.length ? '' : `<div class="find find-page"><label class="field page-find"><span class="sr">Search My Logs</span><input id="list-find" type="text" inputmode="search" role="searchbox" value="${esc(ui.find || '')}" placeholder="Search My Logs" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label><button type="button" class="find-x" data-find-x aria-label="Clear search"><span aria-hidden="true">✕</span></button></div>
+      <p class="hint-line" id="list-none" role="status" hidden>No ${one}s match your search.</p>`}
       ${quick && !editing ? editHint : ''}
       ${editing ? renderLiftEditList() : (capsuleGrid(list, quick ? minusCapsule('lifts', liftCapsule) : liftCapsule) || `<div class="card empty">${mach ? 'No machines yet. Tap “+ Machine” and add the ones your gym has.' : 'No lifts yet. Add one to start.'}</div>`)}
       ${quick && !editing ? '<button type="button" class="btn block lift-more" data-act="lift-edit-mode">Rename, reorder or delete</button>' : ''}
@@ -2530,7 +2556,7 @@
     const hitsFor = (k, q) => libSearch(k, q).filter((x) => !!x.machine === mach && (k !== 'skills' || isBodySkill(x) === bw) && (!bw || gear === 'all' || needsGear(x) === (gear === 'needs')));
     openSheet(`<div class="lib"><div class="lib-top"><div class="lib-head"><h2 id="sheetTitle">${mach ? 'Add a machine' : bw ? 'Add a body exercise' : 'Add from the library'}</h2><button type="button" class="btn sm ghost" data-x="close">Done</button></div>
       <div class="seg lib-tabs" role="group" aria-label="Library section" ${mach || bw ? 'hidden' : ''}>${Object.entries(LIB_KINDS).map(([k, [l]]) => `<button type="button" data-kind="${k}">${l}<span class="lib-n"></span></button>`).join('')}</div>
-      <label class="field lib-search"><span class="sr">Search the library</span><input id="lib-q" type="search" placeholder="Search by name or type" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>
+      <div class="find find-lib"><label class="field lib-search"><span class="sr">Search the library</span><input id="lib-q" type="text" inputmode="search" role="searchbox" placeholder="Search by name or type" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label><button type="button" class="find-x" data-find-x aria-label="Clear search"><span aria-hidden="true">✕</span></button></div>
       <div class="seg lib-gear" role="group" aria-label="Equipment" ${bw ? '' : 'hidden'}>${GEAR.map(([k, l]) => `<button type="button" data-gear="${k}">${l}</button>`).join('')}</div></div>
       <div id="lib-list"></div><div id="lib-page" hidden></div></div>`, (body) => {
       const root = body.querySelector('.lib'); const q = root.querySelector('#lib-q'); const list = root.querySelector('#lib-list'); const sheet = root.closest('.sheet');
@@ -3210,7 +3236,7 @@
   // Pick an exercise for today's plan, for a routine, or (toLog) to log it straight away.
   function planAddSheet(routine, toLog) {
     openSheet(`<div class="lib-head"><h2 id="sheetTitle">${toLog ? 'Log an exercise' : routine ? `Add to ${routine.name ? esc(routine.name) : 'your routine'}` : 'Add to today'}</h2><button type="button" class="btn sm ghost" data-x="close">${toLog ? 'Cancel' : 'Done'}</button></div>
-      <label class="field"><span class="sr">Search movements</span><input id="plan-q" type="search" placeholder="Search, e.g. bench or Fran" autocomplete="off" spellcheck="false"></label>
+      <div class="find find-plan"><label class="field"><span class="sr">Search movements</span><input id="plan-q" type="text" inputmode="search" role="searchbox" placeholder="Search, e.g. bench or Fran" autocomplete="off" spellcheck="false"></label><button type="button" class="find-x" data-find-x aria-label="Clear search"><span aria-hidden="true">✕</span></button></div>
       <div id="plan-hits"></div>
       <div id="plan-page" hidden></div>`, (root) => {
       const q = root.querySelector('#plan-q'); const hits = root.querySelector('#plan-hits');
