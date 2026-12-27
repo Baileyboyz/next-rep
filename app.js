@@ -104,6 +104,7 @@
     const p = src.plan || {};
     out.plan = {
       date: String(p.date || ''),
+      wod: cleanWod(p.wod),
       items: (Array.isArray(p.items) ? p.items : []).filter((x) => x && PLAN_LOG[x.kind] && x.ref).map((x) => ({
         id: x.id || uid(), kind: x.kind, ref: String(x.ref), sets: Number(x.sets) || null, reps: Number(x.reps) || null,
         movement: String(x.movement || ''), my: String(x.my || ''), logged: String(x.logged || ''),
@@ -113,11 +114,17 @@
       })),
     };
   }
+  // A CrossFit-style workout attached to a routine or to today's plan: what to do and how to time it.
+  const cleanWod = (w) => {
+    if (!w || !['amrap', 'emom', 'time'].includes(w.format)) return null;
+    const n = (v, max) => Math.min(max, Math.max(1, Math.round(Number(v) || 1)));
+    return { format: w.format, minutes: n(w.minutes, 180), rounds: n(w.rounds, 50), text: String(w.text || '').slice(0, 1000) };
+  };
   function normalizeRoutines(src, out) {
     const secs = (v) => Math.max(0, Math.min(900, Math.round(Number(v) || 0)));
     const count = (v, max) => Math.min(max, Math.max(0, Math.round(Number(v) || 0))) || null;
     out.routines = (Array.isArray(src.routines) ? src.routines : []).filter(Boolean).map((r) => ({
-      id: r.id || uid(), name: String(r.name || ''), note: String(r.note || ''), lastStarted: String(r.lastStarted || '').slice(0, 10),
+      id: r.id || uid(), name: String(r.name || ''), note: String(r.note || ''), lastStarted: String(r.lastStarted || '').slice(0, 10), wod: cleanWod(r.wod),
       items: (Array.isArray(r.items) ? r.items : []).filter((x) => x && PLAN_LOG[x.kind] && x.ref).map((x) => ({
         id: x.id || uid(), kind: x.kind, ref: String(x.ref), name: String(x.name || ''), sets: count(x.sets, 20), reps: count(x.reps, 999),
         movement: String(x.movement || ''), build: !!x.build, every: secs(x.every), rest: secs(x.rest),
@@ -585,7 +592,8 @@
 
   // Body Exercises: skills that live on their own tab. The library decides, unless the user has moved one.
   const bodyKeys = () => (window.NEXTREP_LIBRARY || {}).BODYWEIGHT || [];
-  const isBodySkill = (sk) => (typeof sk.bodyweight === 'boolean' ? sk.bodyweight : bodyKeys().includes(sk.key));
+  const cardioKeys = () => (window.NEXTREP_LIBRARY || {}).CARDIO || [];
+  const isBodySkill = (sk) => (typeof sk.bodyweight === 'boolean' ? sk.bodyweight : bodyKeys().includes(sk.key) || cardioKeys().includes(sk.key));
   const needsGear = (x) => ((window.NEXTREP_LIBRARY || {}).EQUIPMENT || []).includes(x.key);
   // The common ones are put on the tab once. Removed or deleted ones stay gone.
   function addBodyExercises(src, out) {
@@ -905,7 +913,7 @@
   }
 
   /* ---------- Capsule overview (Skills, Lifts and WODs) ---------- */
-  const FIGS = ['deadhang', 'scappullup', 'pikepu', 'boxdip', 'ringpu', 'declinepu', 'shouldertap', 'mountainclimber', 'bicycle', 'russiantwist', 'vup', 'deadbug', 'legraise', 'cossack', 'wallsit', 'broadjump', 'tuckjump', 'bearcrawl', 'birddog', 'calfraise', 'glutebridge', 'highknees', 'inchworm', 'jumpingjack', 'nordic', 'sideplank', 'superman', 'mhack', 'mlegcurl', 'mlyingcurl', 'mcalf', 'mabduct', 'madduct', 'mkickback', 'mincline', 'mpecdeck', 'mcrossover', 'mrow', 'mmachinerow', 'mrevdeck', 'mbackext', 'mshoulder', 'mlateral', 'mcurl', 'mpreacher', 'mcablecurl', 'mpushdown', 'mabcrunch', 'mcablecrunch', 'msmithsq', 'msmithbench', 'mlegpress', 'mpulldown', 'mchest', 'mlegext', 'bmu', 'pullup', 'c2b', 't2b', 'hspu', 'du', 'squat', 'deadlift', 'bench', 'ohp', 'clean', 'snatch', 'fran', 'cindy', 'murph',
+  const FIGS = ['ctread', 'crower', 'cbike', 'cairbike', 'cski', 'celliptical', 'cstairs', 'deadhang', 'scappullup', 'pikepu', 'boxdip', 'ringpu', 'declinepu', 'shouldertap', 'mountainclimber', 'bicycle', 'russiantwist', 'vup', 'deadbug', 'legraise', 'cossack', 'wallsit', 'broadjump', 'tuckjump', 'bearcrawl', 'birddog', 'calfraise', 'glutebridge', 'highknees', 'inchworm', 'jumpingjack', 'nordic', 'sideplank', 'superman', 'mhack', 'mlegcurl', 'mlyingcurl', 'mcalf', 'mabduct', 'madduct', 'mkickback', 'mincline', 'mpecdeck', 'mcrossover', 'mrow', 'mmachinerow', 'mrevdeck', 'mbackext', 'mshoulder', 'mlateral', 'mcurl', 'mpreacher', 'mcablecurl', 'mpushdown', 'mabcrunch', 'mcablecrunch', 'msmithsq', 'msmithbench', 'mlegpress', 'mpulldown', 'mchest', 'mlegext', 'bmu', 'pullup', 'c2b', 't2b', 'hspu', 'du', 'squat', 'deadlift', 'bench', 'ohp', 'clean', 'snatch', 'fran', 'cindy', 'murph',
     'pushpress', 'curl', 'cj', 'dbcurl', 'dbbench', 'dbohp', 'fsquat', 'hpclean', 'ohsquat', 'pclean', 'psnatch', 'daniel',
     'rmu', 'ringdip', 'hswalk', 'pistol', 'rope', 'pushup', 'wallwalk',
     'ringrow', 'lpullup', 'skincat', 'bardip', 'hshold', 'kte', 'lsit', 'situp', 'ghdsu', 'backext', 'plank', 'hollow', 'airsquat', 'lunge', 'stepup', 'boxjump', 'burpee', 'bbjo', 'wallball', 'su', 'tu', 'zercher', 'boxsquat', 'goblet', 'dbfsquat', 'bulgarian', 'frlunge', 'dblunge', 'sumodl', 'rdl', 'trapdl', 'sdhp', 'goodmorning', 'hipthrust', 'pushjerk', 'splitjerk', 'incline', 'cgbench', 'dbpushpress', 'bbrow', 'dbrow', 'thruster', 'cluster', 'hclean', 'hpsnatch', 'hsnatch', 'snbalance', 'musclesn', 'dbsnatch', 'dbthruster', 'dbclean', 'kbswing', 'tgu', 'amanda', 'angie', 'annie', 'barbara', 'chelsea', 'diane', 'elizabeth', 'eva', 'grace', 'helen', 'isabel', 'jackie', 'karen', 'kelly', 'linda', 'mary', 'nancy', 'nastygirls', 'badger', 'dt', 'jt', 'michael', 'nate', 'randy', 'cftotal', 'fgb', 'filthy50', 'run400', 'run1mi', 'run5k', 'row500', 'row2k'];
@@ -2555,7 +2563,7 @@
   const libItems = (() => {
     const L = LIBRARY; const out = { skills: [], lifts: [], wods: [] };
     SEED_ORDER.forEach((key) => { const s = SEEDS[key](); out.skills.push({ key, name: shortName(s), group: BUILT_IN_GROUPS.skills[key], also: [...(BUILT_IN_ALSO[key] || []), s.name], info: () => (bodyKeys().includes(key) ? s.description : `${s.description} ${s.stages.length} stages.`), make: () => seedSkill(key) }); });
-    L.SKILLS.forEach(([key, name, group, also, description, movements, stages, howTo]) => out.skills.push({ key, name, group, also, info: () => (bodyKeys().includes(key) ? description : `${description} ${stages.length} stages.`),
+    L.SKILLS.forEach(([key, name, group, also, description, movements, stages, howTo]) => out.skills.push({ key, name, group, also, info: () => (bodyKeys().includes(key) || cardioKeys().includes(key) ? description : `${description} ${stages.length} stages.`),
       make: () => blankSkill({ key, name, description, movements: movements.slice(), stages: stages.map(([g, n, c]) => Object.assign(S(g, n, c), { howTo })) }) }));
     LIFT_SEEDS.forEach(([key, name]) => out.lifts.push({ key, name, group: BUILT_IN_GROUPS.lifts[key] || 'Olympic lifts and complexes', also: BUILT_IN_ALSO[key] || [], info: () => (PER_HAND_KEYS.includes(key) ? 'Weight logged per hand' : ''), make: () => seedLift(key) }));
     L.LIFTS.forEach(([key, name, group, also, note, perHand]) => out.lifts.push({ key, name, group, also, info: () => note + (perHand ? ' · weight logged per hand' : ''), make: () => blankLift({ key, name, perHand: !!perHand }) }));
@@ -2570,7 +2578,7 @@
     return out;
   })();
   const LIB_GROUPS = {
-    skills: ['Pulling', 'Pressing', 'Core', 'Legs', 'Jumping and conditioning'],
+    skills: ['Pulling', 'Pressing', 'Core', 'Legs', 'Jumping and conditioning', 'Cardio machines'],
     lifts: ['Squats', 'Deadlifts and hinges', 'Presses', 'Rows', 'Curls', 'Olympic lifts and complexes', 'Dumbbell and kettlebell'],
     wods: ['Girls', 'Heroes', 'Other benchmarks', 'Running and rowing'],
   };
@@ -3171,12 +3179,12 @@
       p = skillPlan(x, it);
       const list = skillMovements(x); if (!list.includes(p.movement)) list.unshift(p.movement);
       controls = `<label class="field"><span>Movement</span><select data-plan="movement" data-id="${it.id}">${list.map((m) => `<option ${m === p.movement ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></label>
-        <div class="row">${planNum(it, 'sets', it.sets || 1, 'Sets')}<label class="field"><span>Target reps</span><input type="number" inputmode="numeric" min="1" step="1" data-plan="my" data-id="${it.id}" value="${it.my || p.reps || ''}" placeholder="–"></label></div>
+        <div class="row">${planNum(it, 'sets', it.sets || 1, 'Sets')}<label class="field"><span>Target ${unitOf(p.movement) || 'reps'}</span><input type="number" inputmode="numeric" min="1" step="1" data-plan="my" data-id="${it.id}" value="${it.my || p.reps || ''}" placeholder="–"></label></div>
         <div class="row">${timeSelect(it, 'every', 'Interval: every', INTERVALS)}${timeSelect(it, 'rest', 'Rest timer', RESTS)}</div>`;
       if (it.every) controls += `<button type="button" class="btn block timer-start" data-act="plan-timer" data-id="${it.id}">Start timer · every ${clock(it.every)}</button>`;
       if (it.rest) controls += `<button type="button" class="btn block timer-start" data-act="plan-timer" data-id="${it.id}">Start rest timer · ${clock(it.rest)}</button>`;
       const reps = Number(it.my) || p.reps;
-      target = reps ? `${it.sets > 1 ? `${it.sets} × ` : ''}${reps} reps${fmtExtra(p)}` : `${it.sets > 1 ? `${it.sets} sets · ` : ''}${p.stage ? esc(p.stage.name) : 'Set a baseline'}`;
+      target = reps ? `${it.sets > 1 ? `${it.sets} × ` : ''}${reps} ${unitOf(p.movement) || 'reps'}${fmtExtra(p)}` : `${it.sets > 1 ? `${it.sets} sets · ` : ''}${p.stage ? esc(p.stage.name) : 'Set a baseline'}`;
     } else {
       p = wodPlan(x, it);
       controls = `<label class="field"><span>Your own target (optional)</span><input data-plan="my" data-id="${it.id}" value="${esc(it.my)}" placeholder="e.g. under 6:00" autocomplete="off"></label>`;
@@ -3205,6 +3213,9 @@
       ${items.length ? '' : '<div class="card empty plan-empty">Add what’s on today’s workout agenda. You’ll see what you lifted last time, and a target for today’s effort.</div>'}
       <button type="button" class="btn primary block plan-add" data-act="plan-add">${I.plus} Add a movement</button>
       ${items.length || !state.routines.length ? '' : '<button type="button" class="btn block rt-save" data-act="nav" data-view="routines">Choose a routine</button>'}
+      ${planToday().wod ? `<section class="card tb-card tb-planwod"><div class="tb-planhead"><h2 class="rec-title">Workout</h2><button type="button" class="icon-btn" data-act="plan-wod-x" aria-label="Remove workout">✕</button></div>
+        <p class="tb-wodhead">${wodHead(planToday().wod)}</p><p class="tb-wodlist">${esc(planToday().wod.text)}</p><p class="tb-note">${wodHow(planToday().wod)}</p>
+        <button type="button" class="btn primary block" data-act="plan-wod">Start workout timer</button></section>` : ''}
       ${items.length ? `<ul class="plan-list prog-list" data-hold="plan">${items.map(planCard).join('')}</ul><p class="hint-line prog-hint">Tap to open. Hold to move. Swipe left to remove.</p><button type="button" class="btn block rt-save" data-act="plan-to-routine">Save as a routine</button><p class="footnote">Targets are starting points. Change them to match how you feel and what your coach says.</p>` : ''}
       ${renderFavs()}`;
   }
@@ -3381,6 +3392,8 @@
   function routineSummary(it) {
     if (it.kind === 'wods') return 'Workout';
     const bits = [it.sets && it.reps ? `${it.sets} × ${it.reps}` : it.sets ? `${it.sets} set${it.sets === 1 ? '' : 's'}, suggested reps` : it.reps ? `${it.reps} rep${it.reps === 1 ? '' : 's'}` : 'Suggested target'];
+    const unit = it.kind === 'skills' && it.reps ? unitOf(it.movement || (((planFind(it) || {}).movements) || [])[0]) : '';
+    if (unit) bits[0] = `${it.sets > 1 ? `${it.sets} × ` : ''}${it.reps} ${it.reps === 1 ? unit.replace(/s$/, '') : unit}`;
     if (it.movement) bits.unshift(it.movement);
     if (it.build) bits.push('build up');
     if (it.every) bits.push(`every ${clock(it.every)}`);
@@ -3394,8 +3407,9 @@
     if (r) return renderRoutine(r);
     // Drop new routines that were left with nothing in them.
     if (state.routines.some((x) => !x.name && !x.note && !x.items.length)) { state.routines = state.routines.filter((x) => x.name || x.note || x.items.length); save(); }
-    const tabs = `<div class="seg page-gear" role="group" aria-label="Routines">${[['mine', 'My Routines'], ['rec', 'Recommended']].map(([k, l]) => `<button type="button" data-act="rtab" data-rtab="${k}" class="${ui.rtab === k ? 'on' : ''}" aria-pressed="${ui.rtab === k}">${l}</button>`).join('')}</div>`;
+    const tabs = `<div class="seg page-gear" role="group" aria-label="Routines">${[['mine', 'My Routines'], ['rec', 'Recommended'], ['travel', 'Travel Buddy']].map(([k, l]) => `<button type="button" data-act="rtab" data-rtab="${k}" class="${ui.rtab === k ? 'on' : ''}" aria-pressed="${ui.rtab === k}">${l}</button>`).join('')}</div>`;
     if (ui.rtab === 'rec') return tabs + renderRecommended();
+    if (ui.rtab === 'travel') return tabs + renderTravel();
     const list = state.routines;
     return `${tabs}<div class="section-head"><div><h1 class="sr">My Routines</h1><p class="page-sub">${list.length ? `${list.length} saved · tap one to change it` : 'Your own workouts, ready to start'}</p></div>
         ${list.length ? `<button type="button" class="btn sm" data-act="routine-new">${I.plus} Routine</button>` : ''}</div>
@@ -3494,7 +3508,7 @@
   }
   /* ---------- Recommended: workouts picked by fixed rules from the log (offline, nothing is sent anywhere) ---------- */
   const PATTERNS = { pull: 'pulling', push: 'pressing', squat: 'squats and legs', hinge: 'hinges and hips', core: 'core', cond: 'conditioning' };
-  const GROUP_PATTERN = { Pulling: 'pull', Rows: 'pull', 'Back machines': 'pull', Pressing: 'push', Presses: 'push', 'Chest machines': 'push', 'Shoulder machines': 'push', Legs: 'squat', Squats: 'squat', 'Leg machines': 'squat', 'Smith machine': 'squat', 'Deadlifts and hinges': 'hinge', 'Olympic lifts and complexes': 'hinge', 'Dumbbell and kettlebell': 'hinge', Core: 'core', 'Core machines': 'core', 'Jumping and conditioning': 'cond' };
+  const GROUP_PATTERN = { Pulling: 'pull', Rows: 'pull', 'Back machines': 'pull', Pressing: 'push', Presses: 'push', 'Chest machines': 'push', 'Shoulder machines': 'push', Legs: 'squat', Squats: 'squat', 'Leg machines': 'squat', 'Smith machine': 'squat', 'Deadlifts and hinges': 'hinge', 'Olympic lifts and complexes': 'hinge', 'Dumbbell and kettlebell': 'hinge', Core: 'core', 'Core machines': 'core', 'Jumping and conditioning': 'cond', 'Cardio machines': 'cond' };
   // Exceptions to the library group. '' = a small isolation exercise, never picked.
   const KEY_PATTERN = { glutebridge: 'hinge', nordic: 'hinge', mlegcurl: 'hinge', mlyingcurl: 'hinge', mkickback: 'hinge', mbackext: 'hinge', backext: 'hinge', superman: 'hinge', thruster: 'squat', cluster: 'squat', dbthruster: 'squat', msmithbench: 'push', shouldertap: 'core', mountainclimber: 'cond', curl: '', dbcurl: '', mcurl: '', mpreacher: '', mcablecurl: '', mpushdown: '', calfraise: '', mcalf: '', mabduct: '', madduct: '', mlateral: '', tgu: 'core' };
   // Good first picks when nothing in a group has been logged yet.
@@ -3597,21 +3611,186 @@
         <p class="footnote">Suggestions only. They use simple rules built into the app: how long since you trained each movement, how it felt, your next stages and your favourites. Save one to change its sets, reps and rest.</p>`
       : '<div class="card empty">Add some skills, body exercises or lifts to your lists to get recommendations.</div>'}`;
   }
+  /* ---------- Travel Buddy: a workout for the equipment where you are (rules in travelbuddy.js) ---------- */
+  const TB = window.NEXTREP_TRAVEL;
+  function travel() {
+    const t = state.settings.travel || (state.settings.travel = {});
+    if (!TB.FOCUS.some(([k]) => k === t.focus)) t.focus = 'full';
+    if (!TB.LENGTHS.some(([k]) => k === t.length)) t.length = 30;
+    if (!Array.isArray(t.gear)) t.gear = [];
+    if (!TB.STYLES.some(([k]) => k === t.style)) t.style = 'strength';
+    if (!TB.LEVELS.some(([k]) => k === t.level)) t.level = 2;
+    if (t.draft && !Array.isArray(t.draft.items)) t.draft = null;
+    return t;
+  }
+  const tbLib = (key) => libItems.skills.find((i) => i.key === key) || libItems.lifts.find((i) => i.key === key);
+  // The user's own copy if there is one, otherwise a throwaway copy just for its name and picture.
+  const tbOwn = (lib) => state[lib.kind].find((x) => x.key === lib.key) || libOwned(lib);
+  const tbPeek = (lib) => tbOwn(lib) || state.removed[lib.kind].find((x) => x.key === lib.key) || lib.make();
+  const tbKnown = (key) => {
+    const lib = tbLib(key); if (!lib) return 0;
+    const x = tbOwn(lib); const favs = state.settings.favs || [];
+    if (favs.includes(`${lib.kind}:${key}`)) return 2;
+    return x && x[PLAN_LOG[lib.kind]].length ? 1 : 0;
+  };
+  const tbUnit = (x) => unitOf((x.movements || [])[0]) || 'reps';
+  const tbChip = (op, v, label, on) => `<button type="button" class="tb-chip ${on ? 'on' : ''}" data-act="tb" data-op="${op}" data-v="${v}" aria-pressed="${on}">${label}</button>`;
+  const tbTitle = (d) => `${d.style === 'crossfit' ? 'CrossFit, ' : ''}${TB.LEVELS.find(([k]) => k === (d.level || 2))[1]}, ${TB.FOCUS.find(([k]) => k === d.focus)[1]}, ${TB.LENGTHS.find(([k]) => k === d.length)[1]}`;
+  const TB_BLOCKS = [['warm', 'Warm-up'], ['skill', 'Strength and skill'], ['wod', 'Workout'], ['main', 'Main workout'], ['end', 'Finisher']];
+  const wodHead = (w) => ({ amrap: `As many rounds as possible in ${w.minutes} minutes`, emom: `Every minute on the minute for ${w.minutes} minutes`, time: `${w.rounds} rounds for time, ${w.minutes}-minute limit` })[w.format];
+  const wodHow = (w) => ({ amrap: 'Do the list in order, then start again until time is up.', emom: 'Start the next exercise in the list at the top of each minute and rest for what’s left of it.', time: 'Finish every round as quickly as you can with good form.' })[w.format];
+  const wodCfg = (w) => Object.assign(wodSettings(), w.format === 'amrap' ? { mode: 'amrap', amrap: w.minutes } : w.format === 'emom' ? { mode: 'emom', every: 60, rounds: w.minutes } : { mode: 'forTime', cap: w.minutes });
+  // The workout in words, kept with a saved routine or today's plan.
+  const tbWod = (d) => (d.wod && d.items.some((it) => it.block === 'wod') ? Object.assign({}, d.wod, { text: d.items.filter((it) => it.block === 'wod' && tbLib(it.key)).map((it) => { const lib = tbLib(it.key); const x = tbPeek(lib); const unit = lib.kind === 'skills' ? tbUnit(x) : 'reps'; return `${it.reps} ${it.reps === 1 ? unit.replace(/s$/, '') : unit} · ${shortName(x)}`; }).join('\n') }) : null);
+  function renderTravel() {
+    const t = travel(); const d = t.draft;
+    if (!d) {
+      return `<div class="section-head"><div><h1 class="sr">Travel Buddy</h1><p class="page-sub">A workout for wherever you are</p></div></div>
+        <div class="card tb-form">
+          <h2 class="tb-h">Style</h2><div class="tb-chips" role="group" aria-label="Style">${TB.STYLES.map(([k, l]) => tbChip('style', k, l, t.style === k)).join('')}</div>
+          <h2 class="tb-h">Level</h2><div class="tb-chips" role="group" aria-label="Level">${TB.LEVELS.map(([k, l]) => tbChip('level', k, l, t.level === k)).join('')}</div>
+          <p class="hint-line">${TB.LEVEL_NOTE[t.level]}</p>
+          <h2 class="tb-h">Focus</h2><div class="tb-chips" role="group" aria-label="Focus">${TB.FOCUS.map(([k, l]) => tbChip('focus', k, l, t.focus === k)).join('')}</div>
+          <h2 class="tb-h">Time</h2><div class="tb-chips" role="group" aria-label="Time">${TB.LENGTHS.map(([k, l]) => tbChip('length', k, l, t.length === k)).join('')}</div>
+          ${TB.GEAR.map(([title, list]) => `<h2 class="tb-h">${title}</h2><div class="tb-chips" role="group" aria-label="${title}">${list.map(([k, l]) => tbChip('gear', k, l, t.gear.includes(k))).join('')}</div>`).join('')}
+          <p class="hint-line">Pick everything you can use. Bodyweight exercises are always included.</p>
+          <div class="tb-quick"><button type="button" class="btn sm" data-act="tb" data-op="none">Bodyweight only</button><button type="button" class="btn sm" data-act="tb" data-op="all">Full gym</button></div>
+          <button type="button" class="btn primary block" data-act="tb" data-op="make">Suggest a workout</button>
+        </div>`;
+    }
+    let pair = 0;
+    const row = (it, i) => {
+      const lib = tbLib(it.key); if (!lib) return '';
+      const x = tbPeek(lib); const name = shortName(x); const unit = lib.kind === 'skills' ? tbUnit(x) : 'reps';
+      const num = (f, label, v) => `<label class="tb-num"><input type="number" inputmode="numeric" min="1" max="999" step="1" value="${v}" data-tb="${f}" data-i="${i}" aria-label="${label} for ${esc(name)}"><span>${f === 'sets' ? (v === 1 ? 'set' : 'sets') : v === 1 ? unit.replace(/s$/, '') : unit}</span></label>`;
+      return `<li class="tb-item"><img src="${figOf(x)}" alt="" width="48" height="48"><div class="tb-body"><b>${esc(name)}</b>
+        <div class="tb-row">${it.area === 'cardio' || it.block === 'wod' ? '' : num('sets', 'Sets', it.sets)}${num('reps', unit, it.reps)}
+        <span class="tb-btns"><button type="button" class="btn sm" data-act="tb" data-op="swap" data-v="${i}" aria-label="Swap ${esc(name)}">Swap</button><button type="button" class="icon-btn" data-act="tb" data-op="remove" data-v="${i}" aria-label="Remove ${esc(name)}">✕</button></span></div></div></li>`;
+    };
+    const blocks = TB_BLOCKS.map(([b, title]) => {
+      const rows = d.items.map((it, i) => ({ it, i })).filter((o) => o.it.block === b); if (!rows.length) return '';
+      let body = '';
+      if (b === 'main') for (let i = 0; i < rows.length; i += 2) { const two = rows.slice(i, i + 2); pair += 1; body += `<h3 class="tb-pair">${two.length > 1 ? `Pair ${pair} · take turns` : `Exercise on its own`}</h3><ul class="tb-list">${two.map((o) => row(o.it, o.i)).join('')}</ul>`; }
+      else body = `<ul class="tb-list">${rows.map((o) => row(o.it, o.i)).join('')}</ul>`;
+      let top = '';
+      if (b === 'wod' && d.wod) {
+        const w = d.wod; const box = (f, label, v) => `<label class="tb-num"><input type="number" inputmode="numeric" min="1" max="${f === 'rounds' ? 50 : 180}" step="1" value="${v}" data-tbw="${f}" aria-label="${label}"><span>${label.toLowerCase()}</span></label>`;
+        top = `<div class="tb-chips tb-formats" role="group" aria-label="Workout format">${TB.FORMATS.map(([k, l]) => tbChip('format', k, l, w.format === k)).join('')}</div>
+          <p class="tb-wodhead">${wodHead(w)}</p><p class="tb-note">${wodHow(w)}</p>
+          <div class="tb-row">${w.format === 'time' ? box('rounds', 'Rounds', w.rounds) : ''}${box('minutes', 'Minutes', w.minutes)}<button type="button" class="btn sm tb-timer" data-act="tb" data-op="timer">Start workout timer</button></div>`;
+      }
+      return `<section class="card tb-card"><h2 class="rec-title">${title}</h2>${top}${body}</section>`;
+    }).join('');
+    return `<div class="section-head"><div><h1 class="sr">Travel Buddy</h1><p class="page-sub">${esc(tbTitle(d))} · change anything you like</p></div>
+        <button type="button" class="btn sm" data-act="tb" data-op="back">Options</button></div>
+      ${d.notes.map((n) => `<p class="tb-note">${esc(n)}</p>`).join('')}
+      ${blocks || '<div class="card empty">No exercises left. Add one, or try a new mix.</div>'}
+      <div class="tb-quick"><button type="button" class="btn" data-act="tb" data-op="add">${I.plus} Add an exercise</button><button type="button" class="btn" data-act="tb" data-op="make">New mix</button></div>
+      <div class="rec-actions"><button type="button" class="btn" data-act="tb" data-op="save" ${d.items.length ? '' : 'disabled'}>Save</button><button type="button" class="btn primary" data-act="tb" data-op="start" ${d.items.length ? '' : 'disabled'}>Start</button></div>
+      <p class="footnote">Suggestions only. Start puts them in Plan Today with your usual targets and timers. Exercises you don’t have yet are added to your lists when you start or save.</p>`;
+  }
+  // Turn the draft into routine items, adding anything that isn't in the user's lists yet.
+  function tbItems(d) {
+    return d.items.filter((it) => tbLib(it.key)).map((it) => {
+      const lib = tbLib(it.key); const x = tbOwn(lib) || ownItem(lib.kind, null, lib.key);
+      return newRoutineItem(lib.kind, x, { sets: it.sets, reps: it.reps, rest: it.block === 'main' ? TB.REST[d.level || 2] : it.block === 'skill' ? TB.REST[d.level || 2] + 30 : 0 });
+    });
+  }
+  function tbAddSheet(d) {
+    const t = travel(); const have = new Set(d.items.map((it) => it.key)); const seen = new Set();
+    const cf = d.style === 'crossfit';
+    const AREAS = cf ? [['cfm', 'Conditioning'], ['cfw', 'Weights'], ['cfg', 'Bodyweight'], ['cfs', 'Strength'], ['cfk', 'Skill']] : [['squat', 'Legs'], ['hinge', 'Hips and back of the legs'], ['push', 'Pushing'], ['pull', 'Pulling'], ['core', 'Core'], ['bi', 'Biceps'], ['tri', 'Triceps'], ['calf', 'Calves'], ['cond', 'Conditioning']];
+    const groups = AREAS.map(([a, title]) => [a, title, TB.candidates(a, t.gear, d.level || 2)])
+      .concat([['cardio', 'Cardio equipment', Object.entries(TB.CARDIO).filter(([g]) => t.gear.includes(g)).map(([, key]) => ({ key, reps: 10 }))]]);
+    const html = groups.map(([area, title, list]) => {
+      const rows = list.filter((c) => !have.has(c.key) && !seen.has(c.key) && tbLib(c.key)).map((c) => { seen.add(c.key); const x = tbPeek(tbLib(c.key));
+        return `<li class="lib-row"><span class="lib-info"><img src="${figOf(x)}" alt="" width="40" height="40" loading="lazy"><span class="lib-main"><b>${esc(shortName(x))}</b></span></span><button type="button" class="btn sm" data-add="${c.key}" data-area="${area}" data-reps="${c.reps}" aria-label="Add ${esc(shortName(x))}">${I.plus} Add</button></li>`; });
+      return rows.length ? `<h3 class="sheet-sub lib-g">${title}</h3><ul class="lib-list">${rows.join('')}</ul>` : '';
+    }).join('');
+    openSheet(`<div class="lib-head"><h2 id="sheetTitle">Add an exercise</h2><button type="button" class="btn sm ghost" data-x="close">Cancel</button></div>${html}`, (root) => {
+      root.onclick = (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.x === 'close') { closeSheet(); return; }
+        const { add, area, reps } = b.dataset; if (!add) return;
+        const block = !cf ? 'main' : area === 'cfs' || area === 'cfk' ? 'skill' : 'wod';
+        const at = d.items.findIndex((it) => it.block === 'end');
+        const n = block === 'wod' && area === 'cardio' ? 1 : Number(reps);
+        d.items.splice(at < 0 ? d.items.length : at, 0, { key: add, area, block, sets: area === 'cardio' ? 1 : 3, reps: n, base: block === 'wod' ? n : 0 });
+        if (block === 'wod') TB.shape(d.wod, d.items, d.level);
+        save(); closeSheet(); render(); toast('Added');
+      };
+    });
+  }
+  function travelAct(b) {
+    const t = travel(); const { op, v } = b.dataset; let d = t.draft;
+    const again = (sel) => { const el = document.querySelector(sel); if (el) el.focus({ preventScroll: true }); };
+    if (op === 'focus' || op === 'length' || op === 'gear' || op === 'style' || op === 'level') {
+      if (op === 'gear') t.gear = t.gear.includes(v) ? t.gear.filter((g) => g !== v) : t.gear.concat(v);
+      else t[op] = op === 'length' || op === 'level' ? Number(v) : v;
+      save(); render(); again(`[data-op="${op}"][data-v="${v}"]`); return;
+    }
+    if (op === 'all' || op === 'none') { t.gear = op === 'all' ? TB.GEAR.flatMap(([, list]) => list.map(([k]) => k)) : []; save(); render(); again(`[data-op="${op}"]`); return; }
+    if (op === 'make') { t.draft = (t.style === 'crossfit' ? TB.crossfit : TB.suggest)(t.focus, t.length, t.gear, tbKnown, t.level); save(); render(); window.scrollTo(0, 0); return; }
+    if (op === 'back') { t.draft = null; save(); render(); window.scrollTo(0, 0); return; }
+    if (!d) return;
+    if (op === 'add') { tbAddSheet(d); return; }
+    if (op === 'format') { d.wod.format = v; TB.shape(d.wod, d.items, d.level); save(); render(); again(`[data-op="format"][data-v="${v}"]`); return; }
+    if (op === 'timer') { startWod(wodCfg(d.wod)); return; }
+    if (op === 'remove') {
+      const i = Number(v); const [gone] = d.items.splice(i, 1); const reshape = () => { if (gone.block === 'wod') TB.shape(d.wod, d.items, d.level); save(); render(); };
+      reshape();
+      toast('Removed', () => { d.items.splice(i, 0, gone); reshape(); }); return;
+    }
+    if (op === 'swap') {
+      const it = d.items[Number(v)]; if (!it) return;
+      const all = it.area === 'cardio' ? Object.entries(TB.CARDIO).filter(([g]) => t.gear.includes(g)).map(([, key]) => ({ key, reps: it.reps })) : TB.candidates(it.area, t.gear, d.level || 2);
+      // Stay with the chosen body area when there is something for it.
+      const part = { upper: 'u', lower: 'l', core: 'c', arms: 'u' }[d.focus];
+      const fit = all.filter((c) => !part || !c.parts || c.parts.includes(part) || c.key === it.key);
+      const list = fit.length > 1 ? fit : all;
+      const used = new Set(d.items.map((x) => x.key)); const at = list.findIndex((c) => c.key === it.key);
+      const ring = list.slice(at + 1).concat(list.slice(0, Math.max(0, at)));
+      const next = ring.find((c) => !used.has(c.key)) || (it.area === 'cardio' ? ring[0] : null);
+      if (!next) { toast('Nothing else to swap in with this equipment'); return; }
+      it.key = next.key; it.reps = next.reps; if (it.block === 'wod') { it.base = next.reps; TB.shape(d.wod, d.items, d.level); } save(); render(); again(`[data-op="swap"][data-v="${v}"]`); return;
+    }
+    if (op === 'start') { startRoutine({ items: tbItems(d), wod: tbWod(d) }); return; }
+    if (op === 'save') {
+      const names = state.routines.map((y) => y.name); const base = `Travel: ${tbTitle(d)}`; let n = base; for (let i = 2; names.includes(n); i += 1) n = `${base} ${i}`;
+      const w = tbWod(d);
+      const x = { id: uid(), name: n, note: d.style === 'crossfit' ? (w ? `Workout: ${wodHead(w).toLowerCase()}.` : '') : 'Take turns between each pair of exercises in the main workout.', lastStarted: '', items: tbItems(d), wod: w };
+      state.routines.push(x); ui.rtab = 'mine'; ui.detail.routines = x.id; save(); render(); window.scrollTo(0, 0); toast('Saved to My Routines');
+    }
+  }
+  // Keep typed sets and reps.
+  document.addEventListener('change', (e) => {
+    const el = e.target;
+    if (el.dataset && el.dataset.tbw) {
+      const d = travel().draft; if (!d || !d.wod) return;
+      d.wod[el.dataset.tbw] = Math.min(el.dataset.tbw === 'rounds' ? 50 : 180, Math.max(1, Math.round(Number(el.value) || 1)));
+      TB.shape(d.wod, d.items, d.level); save(); render(); return;
+    } if (!el.dataset || !el.dataset.tb) return;
+    const d = travel().draft; const it = d && d.items[Number(el.dataset.i)]; if (!it) return;
+    if (el.dataset.tb === 'reps' && it.block === 'wod') it.base = 0;
+    it[el.dataset.tb] = Math.min(el.dataset.tb === 'sets' ? 20 : 999, Math.max(1, Math.round(Number(el.value) || 1))); el.value = it[el.dataset.tb]; if (el.dataset.tb === 'reps' && it.block === 'wod') it.base = d.wod.format === 'emom' && it.area !== 'cardio' ? Math.round(it.reps / 0.8) : it.reps; save();
+  });
   // Add the routine to today's plan. Anything already on it stays as it is.
   function startRoutine(r) {
     if (!r) return;
     const plan = planToday(); const before = plan.items.slice(); const prev = r.lastStarted;
-    const have = new Set(before.map((x) => x.ref)); let gone = 0; let dup = 0;
+    const seen = {}; let gone = 0; let dup = 0;
     r.items.forEach((it) => {
       if (!planFind(it)) { gone += 1; return; }
-      if (have.has(it.ref)) { dup += 1; return; }
-      have.add(it.ref);
+      // A routine can list an exercise twice (say cardio to start and to finish); today gets as many as it lists.
+      seen[it.ref] = (seen[it.ref] || 0) + 1;
+      if (before.filter((x) => x.ref === it.ref).length >= seen[it.ref]) { dup += 1; return; }
       plan.items.push({ id: uid(), kind: it.kind, ref: it.ref, sets: it.sets, reps: it.kind === 'lifts' ? it.reps : null, movement: it.movement, my: it.kind === 'skills' && it.reps ? String(it.reps) : '', logged: '', build: it.build, start: '', every: it.every, rest: it.rest, loads: [] });
     });
     const n = plan.items.length - before.length; r.lastStarted = todayISO();
+    const prevWod = plan.wod || null; if (r.wod) plan.wod = r.wod;
     state.settings.view = 'plan'; save(); render(); window.scrollTo(0, 0);
     const extra = [dup ? `${dup} already there` : '', gone ? `${gone} skipped` : ''].filter(Boolean).join(', ');
-    toast(`${n ? `Added ${exCount(n)}` : 'Nothing new to add'}${extra ? ` (${extra})` : ''}`, n ? () => { plan.items = before; r.lastStarted = prev; save(); render(); } : null);
+    toast(`${n ? `Added ${exCount(n)}` : 'Nothing new to add'}${extra ? ` (${extra})` : ''}`, n ? () => { plan.wod = prevWod; plan.items = before; r.lastStarted = prev; save(); render(); } : null);
   }
   function planToRoutine() {
     const items = planToday().items.filter(planFind).map((it) => { const x = planFind(it); const p = it.kind === 'lifts' ? liftPlan(x, it) : null;
@@ -4557,6 +4736,9 @@
       case 'log-any': planAddSheet(null, true); break;
       case 'plan-to-routine': planToRoutine(); break;
       case 'rtab': ui.rtab = b.dataset.rtab; render(); window.scrollTo(0, 0); $(`[data-act=rtab][data-rtab=${ui.rtab}]`).focus({ preventScroll: true }); break;
+      case 'tb': travelAct(b); break;
+      case 'plan-wod': if (planToday().wod) startWod(wodCfg(planToday().wod)); break;
+      case 'plan-wod-x': { const plan = planToday(); const w = plan.wod; delete plan.wod; save(); render(); toast('Workout removed', () => { plan.wod = w; save(); render(); }); break; }
       case 'rec-swap': {
         const { id } = b.dataset; ui.recSwap[id] = b.dataset.next; render();
         const again = document.querySelector(`[data-act="rec-swap"][data-id="${id}"]`); if (again) again.focus({ preventScroll: true });

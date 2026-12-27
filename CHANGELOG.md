@@ -2,6 +2,20 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-27 — Travel Buddy, step 2: CrossFit / Functional and levels (approved, published)
+- New Style choice: Strength or CrossFit / Functional. New Level choice for both: Beginner, Intermediate, Advanced (moves, sets and rest change).
+- CrossFit workouts have a warm-up, a strength or skill piece (30 minutes and longer) and a timed workout: as many rounds as possible, every minute on the minute, or for time (not for beginners by default, but can be picked).
+- Format, minutes and rounds can be changed; "Start workout timer" uses the app's timer. Start and Save keep the workout and timer with Plan Today or the routine.
+- Added Medicine ball and Climbing rope to the equipment choices.
+- Resistance bands move to a later step, after Pilates.
+
+## 2026-12-27 — Travel Buddy, step 1 (approved, published)
+- New third tab in Routines: pick a body area (Full, Upper, Lower, Core, Arms), a time (15, 30, 45 minutes or 1 hour) and the equipment you have, and get a suggested workout (new file `travelbuddy.js`, works offline).
+- Change sets, reps or minutes, swap, remove or add exercises, get a new mix, save to My Routines or start it in Plan Today.
+- Seven cardio machines added as body exercises with new pictures: Treadmill, Rowing machine, Stationary bike, Air bike, Ski machine, Elliptical, Stair climber. They are logged in minutes.
+- Plan Today now keeps an exercise twice when a routine lists it twice (cardio at the start and end).
+- Step 2 (resistance bands) comes after approval.
+
 ## 2026-12-27 — Seventeen body exercise pictures replaced (approved, published)
 - Own pictures for Dead hang, Scapular pull-up, Pike push-up, Bench dip, Ring push-up, Decline push-up, Plank shoulder tap, Mountain climber, Bicycle crunch, Russian twist, V-up, Dead bug, Lying leg raise, Cossack squat, Wall sit, Broad jump and Tuck jump (they borrowed pictures that showed a different movement).
 - The other 13 still borrow a close match.

@@ -377,6 +377,15 @@ Build it with: 50 unbroken double-unders first.`],
     ['burpeepu', 'Burpee pull-up', 'Jumping and conditioning', [], 'A burpee that jumps straight into a pull-up.', ['Burpee pull-up'],
       [['Foundation', '3 with a reset', '3 reps, any style of pull-up'], ['Volume', '10 steady', '10 reps without a long rest'], ['Volume', '20 for time', '20 reps, record your time in the notes']],
       `Standard: chest to the floor, jump up to the bar, chin over the bar.\nCues:\n- Do the burpee just behind the bar so you jump up and slightly forward.\n- Use the jump to start the pull.\nCommon faults:\n- Letting go high and landing hard.\n- Chin not clearing the bar.`],
+
+    // Cardio machines: shown on Body Exercises, logged in minutes.
+    ['ctread', 'Treadmill', 'Cardio machines', ['Running machine'], 'Walking or running indoors.', ['Treadmill (minutes)'], [['Cardio', '10 minutes', '10 minutes at a steady pace']], 'Cues:\n- Start easy for a few minutes, then settle into a pace.\n- Stand tall and look ahead, not down.\n- Try not to hold the rails.\nEffort: you should be able to say a few words, but not chat.'],
+    ['crower', 'Rowing machine', 'Cardio machines', ['Rower', 'Erg'], 'Full-body cardio with little impact.', ['Rowing machine (minutes)'], [['Cardio', '10 minutes', '10 minutes at a steady pace']], 'Cues:\n- Drive with the legs first, then lean back, then pull the handle to the ribs.\n- Return in reverse order: arms, body, then knees.\n- Keep the back long and the shoulders relaxed.\nEffort: you should be able to say a few words, but not chat.'],
+    ['cbike', 'Stationary bike', 'Cardio machines', ['Exercise bike', 'Spin bike'], 'Low-impact cardio for the legs.', ['Stationary bike (minutes)'], [['Cardio', '10 minutes', '10 minutes at a steady pace']], 'Cues:\n- Set the seat so the knee stays slightly bent at the bottom.\n- Keep the hips still and pedal smoothly.\nEffort: you should be able to say a few words, but not chat.'],
+    ['cairbike', 'Air bike', 'Cardio machines', ['Assault bike', 'Echo bike'], 'Arms and legs together; harder the faster you go.', ['Air bike (minutes)'], [['Cardio', '10 minutes', '10 minutes at a steady pace']], 'Cues:\n- Push and pull the handles in time with the legs.\n- Start slower than feels necessary.\nEffort: you should be able to say a few words, but not chat.'],
+    ['cski', 'Ski machine', 'Cardio machines', ['SkiErg', 'Ski ergometer'], 'Upper-body and trunk cardio.', ['Ski machine (minutes)'], [['Cardio', '10 minutes', '10 minutes at a steady pace']], 'Cues:\n- Start tall with the arms high.\n- Brace, hinge at the hips and pull down past the thighs.\n- Stand tall again to reset.\nEffort: you should be able to say a few words, but not chat.'],
+    ['celliptical', 'Elliptical', 'Cardio machines', ['Cross-trainer'], 'Gentle full-body cardio with no impact.', ['Elliptical (minutes)'], [['Cardio', '10 minutes', '10 minutes at a steady pace']], 'Cues:\n- Keep the whole foot on the pedal.\n- Push and pull the handles and stand tall.\nEffort: you should be able to say a few words, but not chat.'],
+    ['cstairs', 'Stair climber', 'Cardio machines', ['StairMaster', 'Step mill'], 'Climbing on moving steps.', ['Stair climber (minutes)'], [['Cardio', '10 minutes', '10 minutes at a steady pace']], 'Cues:\n- Put the whole foot on each step.\n- Stand upright and rest the hands lightly on the rails.\nEffort: you should be able to say a few words, but not chat.'],
   ];
 
   // [key, name, group, also, short note, log weight per hand]
@@ -485,7 +494,8 @@ Build it with: 50 unbroken double-unders first.`],
 
   // Skills that need a bar, rings, box, rope or other equipment. Everything else needs only the floor or a wall.
   const EQUIPMENT = ['bmu', 'pullup', 'c2b', 'rmu', 'rope', 'ringdip', 't2b', 'du', 'xdu', 'pegboard', 'deficithspu', 'ringrow', 'lpullup', 'skincat', 'bardip', 'kte', 'ghdsu', 'backext', 'stepup', 'boxjump', 'boxjumpover', 'bbjo', 'wallball', 'su', 'tu',
-    'chinup', 'deadhang', 'scappullup', 'declinepu', 'ringpu', 'boxdip', 'hanginglsit', 'windshield', 'nordic', 'burpeepu'];
+    'chinup', 'deadhang', 'scappullup', 'declinepu', 'ringpu', 'boxdip', 'hanginglsit', 'windshield', 'nordic', 'burpeepu',
+    'ctread', 'crower', 'cbike', 'cairbike', 'cski', 'celliptical', 'cstairs'];
 
   // Skills shown on the Body Exercises tab instead of Skills. They are stored with the skills.
   const BODYWEIGHT = ['pushup', 'ringrow', 'bardip', 'situp', 'plank', 'hollow', 'airsquat', 'lunge', 'stepup', 'boxjump', 'boxjumpover', 'burpee', 'bbjo',
@@ -494,5 +504,7 @@ Build it with: 50 unbroken double-unders first.`],
     'revlunge', 'cossack', 'splitsquat', 'jumpsquat', 'jumplunge', 'glutebridge', 'wallsit', 'calfraise', 'nordic',
     'jumpingjack', 'highknees', 'broadjump', 'tuckjump', 'bearcrawl', 'inchworm', 'updown', 'burpeepu'];
 
-  window.NEXTREP_LIBRARY = { SKILLS, LIFTS, MACHINES, WODS, EQUIPMENT, BODYWEIGHT };
+  const CARDIO = ['ctread', 'crower', 'cbike', 'cairbike', 'cski', 'celliptical', 'cstairs'];
+
+  window.NEXTREP_LIBRARY = { SKILLS, LIFTS, MACHINES, WODS, EQUIPMENT, BODYWEIGHT, CARDIO };
 })();
