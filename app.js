@@ -3120,7 +3120,7 @@
     const items = planToday().items.filter(planFind);
     return `<button type="button" class="back-btn" data-act="nav" data-view="home">${I.chev}<span>Back</span></button>
       <div class="section-head"><div><h1 class="page-title">Plan Today</h1><p class="page-sub">${WEEKDAYS[weekdayOf(todayISO())]} ${esc(fmtDate(todayISO()))}</p></div></div>
-      ${items.length ? '' : '<div class="card empty plan-empty">Add what’s on today’s board. You’ll see what you did last time and a target for each one.</div>'}
+      ${items.length ? '' : '<div class="card empty plan-empty">Add what’s on today’s workout agenda. You’ll see what you lifted last time, and a target for today’s effort.</div>'}
       <button type="button" class="btn primary block plan-add" data-act="plan-add">${I.plus} Add a movement</button>
       ${items.length || !state.routines.length ? '' : '<button type="button" class="btn block rt-save" data-act="nav" data-view="routines">Choose a routine</button>'}
       ${items.length ? `<ul class="plan-list prog-list" data-hold="plan">${items.map(planCard).join('')}</ul><p class="hint-line prog-hint">Tap to open. Hold to move. Swipe left to remove.</p><button type="button" class="btn block rt-save" data-act="plan-to-routine">Save as a routine</button><p class="footnote">Targets are starting points. Change them to match how you feel and what your coach says.</p>` : ''}

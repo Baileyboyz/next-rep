@@ -2,6 +2,9 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-27 — Plan Today wording (approved, published)
+- Empty plan message now says "Add what’s on today’s workout agenda. You’ll see what you lifted last time, and a target for today’s effort."
+
 ## 2026-12-27 — Info button in Add a movement (approved, published)
 - Each movement in the list has an "Info" button between the star and Add: description, muscle map, how to, and a Back button that returns to the same place in the list (also in routine and log pickers).
 - Added starting-suggestion muscle lists for skills, body exercises and workouts, and short descriptions for the built-in lifts.
