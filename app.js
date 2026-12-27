@@ -1122,14 +1122,14 @@
     return `
       <div class="section-head">
         <div>
-          <h1 class="page-title">${mach ? 'Machines' : 'Lift log'}</h1>
+          <h1 class="page-title">${mach ? 'Machines Log' : 'Lift log'}</h1>
           <p class="page-sub">${list.length} ${one}${list.length === 1 ? '' : 's'} · ${sessions} session${sessions === 1 ? '' : 's'} logged</p>
         </div>
         <div class="head-actions">
           ${editing ? '<button type="button" class="btn sm primary" data-act="lift-edit-mode">Done</button>' : `<button class="btn sm" data-act="add-lift">${I.plus} ${mach ? 'Machine' : 'Lift'}</button>${editBtn(list.length, quick)}`}
         </div>
       </div>
-      ${editing || !list.length ? '' : `<div class="find find-page"><label class="field page-find"><span class="sr">Search My Logs</span><input id="list-find" type="text" inputmode="search" role="searchbox" value="${esc(ui.find || '')}" placeholder="Search My Logs" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label><button type="button" class="find-x" data-find-x aria-label="Clear search"><span aria-hidden="true">✕</span></button></div>
+      ${editing || !list.length ? '' : `<div class="find find-page"><label class="field page-find"><span class="sr">${mach ? 'Search My Machines Log' : 'Search My Lifts Log'}</span><input id="list-find" type="text" inputmode="search" role="searchbox" value="${esc(ui.find || '')}" placeholder="${mach ? 'Search My Machines Log' : 'Search My Lifts Log'}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label><button type="button" class="find-x" data-find-x aria-label="Clear search"><span aria-hidden="true">✕</span></button></div>
       <p class="hint-line" id="list-none" role="status" hidden>No ${one}s match your search.</p>`}
       ${quick && !editing ? editHint : ''}
       ${editing ? renderLiftEditList() : (capsuleGrid(list, quick ? minusCapsule('lifts', liftCapsule) : liftCapsule, recentFirst() ? byRecent : byName) || `<div class="card empty">${mach ? 'No machines yet. Tap “+ Machine” and add the ones your gym has.' : 'No lifts yet. Add one to start.'}</div>`)}

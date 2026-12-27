@@ -2,6 +2,9 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-27 — Machines Log and Lifts Log wording (approved, published)
+- The Machines page heading is now "Machines Log" and its search box says "Search My Machines Log". The Lifts search box says "Search My Lifts Log".
+
 ## 2026-12-27 — Lifts and Machines: Most recent order (approved, published)
 - Lifts are now listed newest logged first, each showing when it was last logged; lifts with no logs are at the end, alphabetically. This replaces the alphabetical order on both Lifts and Machines.
 
