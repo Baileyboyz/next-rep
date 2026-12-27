@@ -867,7 +867,7 @@
     app.innerHTML = `
       <div class="section-head">
         <div>
-          <h1 class="page-title">${bw ? 'Body Exercises' : 'Movement progressions'}</h1>
+          <h1 class="page-title">${bw ? 'Body Exercises' : 'Skills Progressions'}</h1>
           <p class="page-sub">${list.length} ${bw ? 'exercise' : 'skill'}${list.length === 1 ? '' : 's'} · ${doneAll} of ${totalAll} stages complete</p>
         </div>
         <div class="head-actions"><button class="btn sm" data-act="add-skill">${I.plus} ${bw ? 'Exercise' : 'Skill'}</button>

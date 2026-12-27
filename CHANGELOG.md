@@ -2,6 +2,9 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-27 — Skills heading (approved, published)
+- The Skills page heading "Movement progressions" is now "Skills Progressions".
+
 ## 2026-12-27 — Plan Today wording (approved, published)
 - Empty plan message now says "Add what’s on today’s workout agenda. You’ll see what you lifted last time, and a target for today’s effort."
 
