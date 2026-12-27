@@ -2,6 +2,12 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-27 — Four more skills in the library (approved, published)
+- Added to the Skills "+" list: Crossover double-unders, Pegboard climb, Deficit handstand push-up and Handstand pirouette, each with stages, how-to and muscles used. Stages and targets are starting suggestions and can be edited. They use the pictures of the closest existing movement.
+
+## 2026-12-27 — + Add button on Progressions (approved, published)
+- Progressions on Home has a "+ Add" button that lists skills you removed from it, replacing the "removed · add back" button.
+
 ## 2026-12-27 — Squat clean cue wording (approved, published)
 - The Squat clean cue "Push the floor away slowly, then speed up past the knees." is now "Push the floor away with your legs under control, then speed up past the knees."
 

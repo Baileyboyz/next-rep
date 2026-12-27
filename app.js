@@ -910,7 +910,7 @@
     'rmu', 'ringdip', 'hswalk', 'pistol', 'rope', 'pushup', 'wallwalk',
     'ringrow', 'lpullup', 'skincat', 'bardip', 'hshold', 'kte', 'lsit', 'situp', 'ghdsu', 'backext', 'plank', 'hollow', 'airsquat', 'lunge', 'stepup', 'boxjump', 'burpee', 'bbjo', 'wallball', 'su', 'tu', 'zercher', 'boxsquat', 'goblet', 'dbfsquat', 'bulgarian', 'frlunge', 'dblunge', 'sumodl', 'rdl', 'trapdl', 'sdhp', 'goodmorning', 'hipthrust', 'pushjerk', 'splitjerk', 'incline', 'cgbench', 'dbpushpress', 'bbrow', 'dbrow', 'thruster', 'cluster', 'hclean', 'hpsnatch', 'hsnatch', 'snbalance', 'musclesn', 'dbsnatch', 'dbthruster', 'dbclean', 'kbswing', 'tgu', 'amanda', 'angie', 'annie', 'barbara', 'chelsea', 'diane', 'elizabeth', 'eva', 'grace', 'helen', 'isabel', 'jackie', 'karen', 'kelly', 'linda', 'mary', 'nancy', 'nastygirls', 'badger', 'dt', 'jt', 'michael', 'nate', 'randy', 'cftotal', 'fgb', 'filthy50', 'run400', 'run1mi', 'run5k', 'row500', 'row2k'];
   // Bodyweight variations without their own figure borrow the closest one.
-  const FIG_LIKE = { chinup: 'pullup', deadhang: 'pullup', scappullup: 'pullup', burpeepu: 'burpee', handrelease: 'pushup', diamondpu: 'pushup', declinepu: 'pushup', ringpu: 'pushup', shouldertap: 'plank', mountainclimber: 'plank', vup: 'situp', bicycle: 'situp', russiantwist: 'situp', legraise: 'hollow', flutter: 'hollow', deadbug: 'hollow', hanginglsit: 'lpullup', windshield: 't2b', revlunge: 'lunge', splitsquat: 'lunge', jumplunge: 'lunge', cossack: 'airsquat', jumpsquat: 'airsquat', wallsit: 'airsquat', updown: 'burpee', broadjump: 'boxjump', boxjumpover: 'boxjump', tuckjump: 'boxjump', boxdip: 'bardip', pikepu: 'hspu' };
+  const FIG_LIKE = { xdu: 'du', pegboard: 'rope', deficithspu: 'hspu', pirouette: 'hswalk', chinup: 'pullup', deadhang: 'pullup', scappullup: 'pullup', burpeepu: 'burpee', handrelease: 'pushup', diamondpu: 'pushup', declinepu: 'pushup', ringpu: 'pushup', shouldertap: 'plank', mountainclimber: 'plank', vup: 'situp', bicycle: 'situp', russiantwist: 'situp', legraise: 'hollow', flutter: 'hollow', deadbug: 'hollow', hanginglsit: 'lpullup', windshield: 't2b', revlunge: 'lunge', splitsquat: 'lunge', jumplunge: 'lunge', cossack: 'airsquat', jumpsquat: 'airsquat', wallsit: 'airsquat', updown: 'burpee', broadjump: 'boxjump', boxjumpover: 'boxjump', tuckjump: 'boxjump', boxdip: 'bardip', pikepu: 'hspu' };
   const figOf = (x) => `./figs/${FIGS.includes(x.key) ? x.key : FIG_LIKE[x.key] || 'generic'}.webp`;
   // "Pull-up → Bar muscle-up" shows and sorts as "Bar muscle-up".
   const shortName = (x) => x.name.split('→').pop().trim() || x.name;
@@ -2345,8 +2345,8 @@
     toast(`${esc(shortName(sk))} removed from Progressions`, show);
   }
   function progOffSheet() {
-    openSheet(`<div class="lib-head"><h2 id="sheetTitle">Removed from Progressions</h2><button type="button" class="btn sm ghost" data-x="close">Done</button></div><div id="prog-off"></div>`, (root) => {
-      const draw = () => { const { off } = progressions(); if (!off.length) { closeSheet(); return; }
+    openSheet(`<div class="lib-head"><h2 id="sheetTitle">Add to Progressions</h2><button type="button" class="btn sm ghost" data-x="close">Done</button></div><div id="prog-off"></div>`, (root) => {
+      const draw = () => { const { off } = progressions(); if (!off.length) { root.querySelector('#prog-off').innerHTML = '<p class="dash-empty">Nothing to add. Skills you swipe off this list will show here. New skills are added in the Skills tab.</p>'; return; }
         root.querySelector('#prog-off').innerHTML = `<ul class="lib-list">${off.map((sk) => `<li class="lib-row"><span class="lib-info"><img src="${figOf(sk)}" alt="" width="40" height="40"><span class="lib-main"><b>${esc(shortName(sk))}</b></span></span><button type="button" class="btn sm" data-id="${sk.id}" aria-label="Add back ${esc(shortName(sk))}">${I.plus} Add back</button></li>`).join('')}</ul>`; };
       root.onclick = (e) => { const b = e.target.closest('button'); if (!b) return;
         if (b.dataset.x) { closeSheet(); return; }
@@ -2357,7 +2357,7 @@
 
   function renderHomeSkills(today) {
     const { list, off, rest } = progressions();
-    return `<section class="card dash-card" aria-labelledby="ms-t"><div class="dash-head ms-head"><div><h2 id="ms-t">Progressions</h2><p>With days since you last practiced</p></div><button type="button" class="icon-btn ms-toggle" data-act="toggle-milestones" aria-label="${state.settings.msClosed ? 'Show' : 'Hide'} progressions" aria-expanded="${!state.settings.msClosed}" aria-controls="ms-body">${I.chev}</button></div>
+    return `<section class="card dash-card" aria-labelledby="ms-t"><div class="dash-head ms-head"><div><h2 id="ms-t">Progressions</h2><p>With days since you last practiced</p></div><span class="ms-actions"><button type="button" class="btn sm" data-act="prog-off" aria-label="Add to Progressions">${I.plus} Add</button><button type="button" class="icon-btn ms-toggle" data-act="toggle-milestones" aria-label="${state.settings.msClosed ? 'Show' : 'Hide'} progressions" aria-expanded="${!state.settings.msClosed}" aria-controls="ms-body">${I.chev}</button></span></div>
       <div id="ms-body" ${state.settings.msClosed ? 'hidden' : ''}>
       ${list.length ? `<ul class="dash-list prog-list" data-hold="prog">${list.map((sk) => {
         const p = progressOf(sk), nx = nextStage(sk), lp = lastPracticed(sk); const n = lp ? Math.max(0, daysBetween(lp, today)) : null;
@@ -2367,7 +2367,6 @@
             <span class="progress" role="progressbar" aria-label="Stages completed" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p.pct}"><span style="width:${p.pct}%"></span></span></span>
           <span class="dash-side days">${n === null ? 'Not yet' : n === 0 ? '<b>Today</b>' : `<b>${n}</b>day${n === 1 ? '' : 's'}`}</span></button></li>`;
       }).join('')}</ul><p class="hint-line prog-hint">Hold to move. Swipe left to remove.</p>` : `<p class="dash-empty">${off.length ? 'This list is empty. Your skills and history are still in their tabs.' : 'No skills yet. Add one in the Skills tab.'}</p>`}
-      ${off.length ? `<button type="button" class="btn sm ghost block dash-more" data-act="prog-off">${off.length} removed · add back</button>` : ''}
       ${rest ? `<button type="button" class="btn sm ghost block dash-more" data-act="nav" data-view="skills">${rest} not started · see all skills</button>` : ''}
       </div>
     </section>`;

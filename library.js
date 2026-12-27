@@ -241,6 +241,18 @@ Common faults:
 - Tucking the knees to buy time.
 - Big arm circles.
 Build it with: 50 unbroken double-unders first.`],
+    ['xdu', 'Crossover double-unders', 'Jumping and conditioning', ['Double-under crossovers', 'Crossovers'], 'Double-unders with the arms crossed in front of the body.', ['Crossover double-unders', 'Crossover single-unders'],
+      [['Foundation', 'Crossover single-unders', '10 unbroken'], ['Foundation', 'Alternating crossover singles', '20 unbroken, one crossed then one open'], ['Crossover', 'First crossover double-under', '1 rep'], ['Volume', '10 unbroken', '10 linked crossover double-unders']],
+      `Standard: the rope passes under your feet twice in one jump, with your arms crossed.\nSetup:\n- Be comfortable with unbroken double-unders first.\nCues:\n- Cross low, at the hips, with the elbows close to the body.\n- Reach each hand well past the opposite side so the loop stays wide.\n- Keep turning from the wrists and jump tall.\nCommon faults:\n- Crossing too high, which shortens the rope.\n- Hands stopping short, so the loop is too narrow to jump through.\n- Kicking the feet forward.`],
+    ['pegboard', 'Pegboard climb', 'Pulling', ['Pegboard ascent'], 'Climbing a board with two pegs, using the arms only.', ['Pegboard climb', 'Pegboard holds'],
+      [['Foundation', 'Strict pull-ups', '10 unbroken strict reps'], ['Foundation', 'Peg lock-off hold', '10 s on each arm, feet close to the floor'], ['Climbing', 'Three moves up and down', '3 peg moves each way, under control'], ['Climbing', 'First full ascent', '1 climb to the top and back down']],
+      `Standard: start from the floor, move the pegs up the holes to the top of the board, then come down under control.\nCues:\n- Hold one arm bent and close to the body while the other moves the peg.\n- Make short moves at first.\n- Set each peg fully in the hole before putting weight on it.\nCommon faults:\n- Hanging on a straight arm while reaching.\n- Using all your strength going up and having none left for the way down.\nSafety: put a mat underneath, keep your early climbs low and save some strength to climb down.`],
+    ['deficithspu', 'Deficit handstand push-up', 'Pressing', ['Deficit HSPU'], 'Handstand push-ups with the hands raised, for extra depth.', ['Deficit handstand push-up', 'Handstand push-up'],
+      [['Foundation', 'Strict handstand push-ups', '5 unbroken strict reps'], ['Deficit', 'Small deficit', '3 reps with the hands about 5 cm (2 in) up'], ['Deficit', 'Medium deficit', '3 reps with the hands about 10 cm (4 in) up'], ['Volume', 'Sets of 5', '5 unbroken deficit reps']],
+      `Standard: hands on two stable stacks of plates or parallettes, head lowered below hand level, then press to locked arms.\nCues:\n- Keep hands about shoulder width and elbows angled back.\n- Lower under control to a padded target.\n- Squeeze the stomach and glutes and press straight up.\nCommon faults:\n- Arching the lower back.\n- Elbows flaring out.\n- Dropping onto the head.\nSafety: check the stacks cannot slide, and add height a little at a time.`],
+    ['pirouette', 'Handstand pirouette', 'Pressing', ['Pirouette', 'Handstand turn'], 'Turning around while walking on your hands.', ['Handstand pirouette', 'Handstand walk (steps)'],
+      [['Foundation', 'Walk 5 m', '5 m (about 16 ft) unbroken'], ['Foundation', 'Wall-facing weight shifts', '10 shifts from hand to hand'], ['Turning', 'Quarter turn', '90 degrees without coming down'], ['Turning', 'Half turn', '180 degrees without coming down'], ['Turning', 'Full pirouette', '360 degrees without coming down']],
+      `Standard: stay in the handstand and turn by taking small steps with your hands.\nCues:\n- Shift your weight fully onto one hand before moving the other.\n- Take small steps and keep the arms locked.\n- Keep the legs together and the body tight.\n- Look at the floor between your hands.\nCommon faults:\n- Big steps that pull you off balance.\n- Twisting at the hips ahead of the hands.\nSafety: practise in a clear space and learn to bail by stepping down to the side.`],
 
     /* ---- Common bodyweight exercises (Step 3a) ---- */
     // Pulling
@@ -472,7 +484,7 @@ Build it with: 50 unbroken double-unders first.`],
   ];
 
   // Skills that need a bar, rings, box, rope or other equipment. Everything else needs only the floor or a wall.
-  const EQUIPMENT = ['bmu', 'pullup', 'c2b', 'rmu', 'rope', 'ringdip', 't2b', 'du', 'ringrow', 'lpullup', 'skincat', 'bardip', 'kte', 'ghdsu', 'backext', 'stepup', 'boxjump', 'boxjumpover', 'bbjo', 'wallball', 'su', 'tu',
+  const EQUIPMENT = ['bmu', 'pullup', 'c2b', 'rmu', 'rope', 'ringdip', 't2b', 'du', 'xdu', 'pegboard', 'deficithspu', 'ringrow', 'lpullup', 'skincat', 'bardip', 'kte', 'ghdsu', 'backext', 'stepup', 'boxjump', 'boxjumpover', 'bbjo', 'wallball', 'su', 'tu',
     'chinup', 'deadhang', 'scappullup', 'declinepu', 'ringpu', 'boxdip', 'hanginglsit', 'windshield', 'nordic', 'burpeepu'];
 
   // Skills shown on the Body Exercises tab instead of Skills. They are stored with the skills.
