@@ -2,6 +2,9 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-27 — Squat clean cue wording (approved, published)
+- The Squat clean cue "Push the floor away slowly, then speed up past the knees." is now "Push the floor away with your legs under control, then speed up past the knees."
+
 ## 2026-12-27 — Machines set up like Lifts (approved, published)
 - The Machines footnote now matches Lifts.
 - Machines can have strength targets: once logged they appear under "Machines" on the Ratios page, and the Machines page shows the percentage toward the target. No targets are preset. Logged machines are also in the strength trend, calculator and strength ratios CSV.
