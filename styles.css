@@ -1042,3 +1042,14 @@ p.td-line { min-height: 32px; }
 .lib-row:has([data-about]) .btn { min-width: 0; padding-left: 10px; padding-right: 10px; }
 .lib-row:has([data-about]) .lib-info img { width: 40px; height: 40px; }
 @media (max-width: 359px) { .lib-row:has([data-about]) .lib-info img { display: none; } .lib-row:has([data-about]) .btn svg { display: none; } }
+
+/* Settings sections that open on tap */
+.set-sec { border-top: 1px solid var(--border); }
+.set-sec summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; cursor: pointer; list-style: none; -webkit-tap-highlight-color: transparent; }
+.set-sec summary::-webkit-details-marker { display: none; }
+.set-sec summary .sheet-sub { margin: 0; color: var(--text); }
+.set-sec summary svg { flex: none; width: 20px; height: 20px; transition: transform .15s; }
+.set-sec[open] summary svg { transform: rotate(180deg); }
+.set-body { padding-bottom: 16px; }
+.set-close { margin-top: 4px; }
+:not(.set-sec) + .set-sec { margin-top: 16px; }

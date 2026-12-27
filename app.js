@@ -4149,30 +4149,28 @@
       ${last ? `<div class="kv"><span>Next backup</span><b ${due ? 'class="warn"' : ''}>${due ? 'Due now' : esc(fmtDate(addDays(last, BACKUP_INTERVAL_DAYS)))}</b></div>` : ''}
       <p class="muted">Your data lives only in this browser. Export a backup weekly so nothing is lost.</p>
       <button class="btn primary block" data-x="json">Export backup</button>
-      <div class="divider"></div>
-      <h3 class="sheet-sub">Appearance</h3>
+      <details class="set-sec" name="settings"><summary><h3 class="sheet-sub">Appearance</h3>${I.chev}</summary><div class="set-body">
       <div class="theme-pick" role="group" aria-label="Appearance">${THEMES.map(([k, l]) => `<button type="button" class="btn ${k === themeChoice() ? 'on' : ''}" data-theme-pick="${k}" aria-pressed="${k === themeChoice()}">${l}</button>`).join('')}</div>
       <p class="muted">Auto follows your device’s light or dark setting.</p>
-      <div class="divider"></div>
       ${swatchRow('lightAccent', 'Light colour', ACCENTS.map(([k]) => [k, ...LIGHT_ACCENTS[k]]))}
       ${swatchRow('accent', 'Dark colour', ACCENTS)}
-      <div class="divider"></div>
-      <h3 class="sheet-sub">Button order</h3>
+      </div></details>
+      <details class="set-sec" name="settings"><summary><h3 class="sheet-sub">Button order</h3>${I.chev}</summary><div class="set-body">
       <p class="muted">Hold to move. The top of this list is the left-most button. Home is the house button in the top-right corner.</p>
       <ol class="tab-order prog-list" data-hold="tabs">${tabOrderRows()}</ol>
       <button type="button" class="btn sm ghost block" data-x="taborder">Reset to original order</button>
-      <div class="divider"></div>
-      <h3 class="sheet-sub">“This week” buttons</h3>
+      </div></details>
+      <details class="set-sec" name="settings"><summary><h3 class="sheet-sub">“This week” buttons</h3>${I.chev}</summary><div class="set-body">
       <p class="muted">Hold to move. The top of this list is the left-most button.</p>
       <ol class="tool-order prog-list" data-hold="tools">${toolOrderRows()}</ol>
       <button type="button" class="btn sm ghost block" data-x="toolorder">Reset to original order</button>
-      <div class="divider"></div>
-      <h3 class="sheet-sub">Dashboard order</h3>
+      </div></details>
+      <details class="set-sec" name="settings"><summary><h3 class="sheet-sub">Dashboard order</h3>${I.chev}</summary><div class="set-body">
       <p class="muted">Hold to move. The sections under “Today” on Home.</p>
       <ol class="tab-order dash-order prog-list" data-hold="dash">${dashOrderRows()}</ol>
       <button type="button" class="btn sm ghost block" data-x="dashorder">Reset to original order</button>
-      <div class="divider"></div>
-      <h3 class="sheet-sub">Import and spreadsheets</h3>
+      </div></details>
+      <details class="set-sec" name="settings"><summary><h3 class="sheet-sub">Import and spreadsheets</h3>${I.chev}</summary><div class="set-body">
       <div class="kv"><span>Storage</span><b>${store.persistent ? 'Saved on this device' : 'Temporary (blocked here)'}</b></div>
       <div class="kv"><span>Weights</span><b>Stored in kg · shown in ${unitLabel()}</b></div>
       <div class="divider"></div>
@@ -4185,9 +4183,18 @@
         <button class="btn block" data-x="csvs">Export strength ratios as CSV</button>
         <button class="btn block" data-x="csvw">Export workout results as CSV</button>
       </div>
-      <div class="divider"></div>
-      <button class="btn ghost block" data-x="close">Close</button>
+      </div></details>
+      <button class="btn ghost block set-close" data-x="close">Close</button>
     `, (root) => {
+      // One section open at a time; keep the tapped heading on screen when the one above closes.
+      const secs = root.querySelectorAll('.set-sec');
+      secs.forEach((d) => { d.ontoggle = () => {
+        if (!d.open) return;
+        secs.forEach((o) => { if (o !== d) o.open = false; });
+        const box = root.closest('.sheet'); const head = root.querySelector('.sheet-head');
+        const gap = d.getBoundingClientRect().top - (head ? head.getBoundingClientRect().bottom : box.getBoundingClientRect().top);
+        if (gap < 0) box.scrollTop += gap;
+      }; });
       root.querySelectorAll('[data-theme-pick]').forEach((b) => {
         b.onclick = () => {
           state.settings.theme = b.dataset.themePick; save(); render();

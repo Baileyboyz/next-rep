@@ -2,6 +2,9 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-27 — Collapsible Settings sections (approved, published)
+- Appearance (with light and dark colours), Button order, "This week" buttons, Dashboard order, and Import and spreadsheets now open on tap, one at a time. Backup stays open at the top.
+
 ## 2026-12-27 — Skills heading (approved, published)
 - The Skills page heading "Movement progressions" is now "Skills Progressions".
 
