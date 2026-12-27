@@ -1035,3 +1035,10 @@ p.td-line { min-height: 32px; }
 .demo-soon { display: grid; place-items: center; aspect-ratio: 16 / 9; margin: 4px 0 16px; border: 1px dashed var(--border); border-radius: 12px; color: var(--text-3); font-size: 14px; }
 .demo-full { position: absolute; top: 8px; right: 8px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(0,0,0,.6); color: #fff; display: grid; place-items: center; padding: 0; }
 .demo-full svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Add a movement list: star, Info and Add share the row, so keep them compact */
+.lib-row:has([data-about]) { gap: 6px; }
+.lib-row:has([data-about]) .lib-info { gap: 8px; }
+.lib-row:has([data-about]) .btn { min-width: 0; padding-left: 10px; padding-right: 10px; }
+.lib-row:has([data-about]) .lib-info img { width: 40px; height: 40px; }
+@media (max-width: 359px) { .lib-row:has([data-about]) .lib-info img { display: none; } .lib-row:has([data-about]) .btn svg { display: none; } }

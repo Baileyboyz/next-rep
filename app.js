@@ -365,7 +365,7 @@
   const RATIO_DEFAULTS = { squat: 1.5, deadlift: 2, bench: 1.25, ohp: 0.75, clean: 1.25, snatch: 1 };
   const blankLift = (over) => Object.assign({ id: uid(), key: '', name: 'New lift', notes: '', sessions: [], ratioTarget: null, perHand: false, howTo: null, muscles: null }, over || {});
   const seedLift = (key) => blankLift({ key, name: LIFT_SEEDS.find((x) => x[0] === key)[1], ratioTarget: RATIO_DEFAULTS[key] ?? null, perHand: PER_HAND_KEYS.includes(key) });
-  const GUIDE = window.NEXTREP_LIFTGUIDE || { MUSCLES: {}, get: () => null };
+  const GUIDE = window.NEXTREP_LIFTGUIDE || { MUSCLES: {}, get: () => null, muscles: () => ({ primary: [], secondary: [] }), about: () => '' };
   const cleanMuscles = (m) => {
     if (!m || typeof m !== 'object') return null;
     const known = (a) => [...new Set((Array.isArray(a) ? a : []).filter((x) => typeof x === 'string' && Object.prototype.hasOwnProperty.call(GUIDE.MUSCLES, x)))];
@@ -3180,11 +3180,39 @@
       }).join('')}</ul><p class="hint-line prog-hint">Swipe left to remove.</p>` : '<p class="hint-line">Tap the star on any exercise to keep it here.</p>'}</div>
     </section>`;
   }
+  // Description, muscle map and how-to for one movement in the "Add a movement" list.
+  function aboutHTML(kind, x, it) {
+    const own = GUIDE.muscles(x.key || (it && it.key));
+    const howto = (title, body) => `<section class="howto" aria-label="${title}"><div class="howto-head"><h3>${title}</h3></div><div class="howto-body">${body}</div></section>`;
+    const map = (g) => `<section class="howto mm" aria-label="Muscles used"><div class="howto-head"><h3>Muscles used</h3></div>${g.primary.length || g.secondary.length
+      ? `${muscleMapSVG(g)}<dl class="mm-key"><div><dt><i class="k1"></i>Primary</dt><dd>${esc(muscleNames(g.primary) || 'None')}</dd></div><div><dt><i class="k2"></i>Secondary</dt><dd>${esc(muscleNames(g.secondary) || 'None')}</dd></div></dl>`
+      : '<p class="howto-empty">No muscles listed yet.</p>'}</section>`;
+    const notes = (t) => (t ? formatHowTo(t) : '<p class="howto-empty">No technique notes yet.</p>');
+    let about; let body;
+    if (kind === 'lifts') {
+      const g = liftGuide(x);
+      about = GUIDE.about(x.key) || (it ? it.info() : '') || x.notes;
+      body = `${map(g)}${howto('How to do it', notes(g.howTo))}`;
+    } else if (kind === 'skills') {
+      const texts = new Set(x.stages.map((s) => s.howTo).filter(Boolean)); const one = texts.size === 1 ? [...texts][0] : '';
+      const clip = x.stages.map((s) => demoOf(x, s)).find(Boolean);
+      const label = (s) => `<span class="stage-text"><b>${esc(s.name)}</b>${s.criterion ? `<span>${esc(s.criterion)}</span>` : ''}</span>`;
+      about = x.description;
+      body = `${one && clip ? demoHTML(clip) : ''}${map(own)}${one || !texts.size ? howto('How to do it', notes(one)) : `<h3 class="sheet-sub">How to do it</h3><p class="hint-line">Tap a stage for its how-to.</p>
+        <ol class="lib-stages">${x.stages.map((s) => `<li>${s.howTo || demoOf(x, s) ? `<details data-demo="${demoOf(x, s) || ''}"><summary class="lib-stage">${label(s)}</summary><div class="lib-demo"></div><div class="howto-body">${formatHowTo(s.howTo)}</div></details>` : `<div class="lib-stage">${label(s)}</div>`}</li>`).join('')}</ol>`}`;
+    } else {
+      about = x.rxKg && x.rxKg.length ? `Rx ${rxText(x)}` : 'Benchmark workout';
+      body = `${map(own)}${howto('How to do it', `${x.workout ? x.workout.split('\n').map((l) => `<p>${esc(l)}</p>`).join('') : '<p class="howto-empty">No workout written yet.</p>'}`)}`;
+    }
+    // rxText already returns safe HTML.
+    return `<div class="lib-hero"><img src="${figOf(x)}" alt="" width="84" height="84"><div><h2 tabindex="-1">${esc(shortName(x))}</h2><p>${kind === 'wods' ? about : esc(about || '')}</p></div></div>${body}`;
+  }
   // Pick an exercise for today's plan, for a routine, or (toLog) to log it straight away.
   function planAddSheet(routine, toLog) {
     openSheet(`<div class="lib-head"><h2 id="sheetTitle">${toLog ? 'Log an exercise' : routine ? `Add to ${routine.name ? esc(routine.name) : 'your routine'}` : 'Add to today'}</h2><button type="button" class="btn sm ghost" data-x="close">${toLog ? 'Cancel' : 'Done'}</button></div>
       <label class="field"><span class="sr">Search movements</span><input id="plan-q" type="search" placeholder="Search, e.g. bench or Fran" autocomplete="off" spellcheck="false"></label>
-      <div id="plan-hits"></div>`, (root) => {
+      <div id="plan-hits"></div>
+      <div id="plan-page" hidden></div>`, (root) => {
       const q = root.querySelector('#plan-q'); const hits = root.querySelector('#plan-hits');
       const label = KIND_LABEL;
       const tabName = (kind, x) => (x.machine ? 'Machines' : kind === 'skills' && isBodySkill(x) ? 'Body Exercises' : label[kind]);
@@ -3194,6 +3222,7 @@
         const favs = new Set(state.settings.favs || []);
         const row = (name, fig, sub, attrs, added, fav) => `<li class="lib-row"><span class="lib-info"><img src="${fig}" alt="" width="40" height="40" loading="lazy"><span class="lib-main"><b>${esc(name)}</b><span>${sub}</span></span></span>
           ${favBtn(fav, name)}
+          <button type="button" class="btn sm ghost" data-about ${attrs} aria-label="Info about ${esc(name)}">Info</button>
           <button type="button" class="btn sm" ${attrs} ${added ? 'disabled' : ''} aria-label="${toLog ? 'Log' : 'Add'} ${esc(name)}">${toLog ? 'Log' : added ? `${I.check} Added` : `${I.plus} Add`}</button></li>`;
         const match = (names) => words.every((w) => ` ${canon(names.join(' '))}`.includes(` ${w}`));
         const group = (title, rows) => (rows.length ? `<h3 class="sheet-sub lib-g">${title}</h3><ul class="lib-list">${rows.join('')}</ul>` : '');
@@ -3217,9 +3246,33 @@
         const hint = !favs.size && !words.length ? '<p class="hint-line">Tap a star to keep a movement at the top.</p>' : '';
         hits.innerHTML = top + mine + lib ? hint + top + mine + lib : '<p class="muted">Nothing matches. You can create your own in the Skills, Body Exercises, Lifts or WODs tab.</p>';
       };
+      // Info page for one movement, shown in place of the list so the search and scroll position are kept.
+      const sheet = $('.sheet'); const page = root.querySelector('#plan-page'); const listParts = [...root.children].filter((el) => el !== page); let listY = 0;
+      const openAbout = (btn) => {
+        const { kind, ref, key } = btn.dataset;
+        const own = ref ? state[kind].find((x) => x.id === ref) : null; const it = libItems[kind].find((i) => i.key === (own ? own.key : key));
+        const x = own || it.make(); listY = sheet.scrollTop;
+        page.innerHTML = `<button type="button" class="back-btn sheet-back" data-x="about-back">${I.chev}<span>Back</span></button>${aboutHTML(kind, x, it)}`;
+        listParts.forEach((el) => { el.hidden = true; }); page.hidden = false; sheet.scrollTop = 0;
+        page.aboutId = btn.getAttribute('aria-label');
+        mountDemo(page);
+        page.querySelectorAll('details').forEach((d) => { d.ontoggle = () => {
+          const slot = d.querySelector('.lib-demo'); if (!d.open) { slot.innerHTML = ''; return; }
+          page.querySelectorAll('details[open]').forEach((o) => { if (o !== d) o.open = false; });
+          if (d.dataset.demo) { slot.innerHTML = demoHTML(d.dataset.demo); mountDemo(slot); }
+        }; });
+        page.querySelector('h2').focus({ preventScroll: true });
+      };
+      const closeAbout = () => {
+        page.hidden = true; page.innerHTML = ''; listParts.forEach((el) => { el.hidden = false; }); sheet.scrollTop = listY;
+        const again = [...hits.querySelectorAll('[data-about]')].find((el) => el.getAttribute('aria-label') === page.aboutId); if (again) again.focus({ preventScroll: true });
+      };
       root.onclick = (e) => {
         const b = e.target.closest('button'); if (!b) return;
         if (b.dataset.x === 'close') { closeSheet(); return; }
+        if (b.dataset.x === 'about-back') { closeAbout(); return; }
+        if (b.closest('#plan-page')) return; // buttons on the Info page handle themselves
+        if ('about' in b.dataset) { openAbout(b); return; }
         const { fav } = b.dataset;
         if (fav) {
           toggleFav(fav, hits, draw);

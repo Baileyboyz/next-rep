@@ -2,6 +2,10 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-27 — Info button in Add a movement (approved, published)
+- Each movement in the list has an "Info" button between the star and Add: description, muscle map, how to, and a Back button that returns to the same place in the list (also in routine and log pickers).
+- Added starting-suggestion muscle lists for skills, body exercises and workouts, and short descriptions for the built-in lifts.
+
 ## 2026-12-27 — Info videos play in the window, arrow for full screen (approved, published)
 - The video starts by itself in the window at the top. A new arrow button opens full screen; if the phone opens full screen on its own, the app closes it.
 - In some in-app browsers on iPhone that force full screen, it waits for a tap instead.
