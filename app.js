@@ -1122,7 +1122,7 @@
     return `
       <div class="section-head">
         <div>
-          <h1 class="page-title">${mach ? 'Machines Log' : 'Lift log'}</h1>
+          <h1 class="page-title">${mach ? 'Machines Log' : 'Lifts Log'}</h1>
           <p class="page-sub">${list.length} ${one}${list.length === 1 ? '' : 's'} · ${sessions} session${sessions === 1 ? '' : 's'} logged</p>
         </div>
         <div class="head-actions">

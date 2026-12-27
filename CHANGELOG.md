@@ -2,6 +2,9 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-27 — Lifts Log heading (approved, published)
+- The Lifts page heading "Lift log" is now "Lifts Log", matching "Machines Log".
+
 ## 2026-12-27 — Machines Log and Lifts Log wording (approved, published)
 - The Machines page heading is now "Machines Log" and its search box says "Search My Machines Log". The Lifts search box says "Search My Lifts Log".
 
