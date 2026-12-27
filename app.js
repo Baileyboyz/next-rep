@@ -740,7 +740,7 @@
   save();
 
   /* ---------- UI state (not saved) ---------- */
-  const ui = { listEdit: '', rtab: 'mine', recSwap: {}, editing: {}, tab: {}, liftEditing: false, gear: 'all', detail: { routines: null, skills: null, bodyweight: null, lifts: null, machines: null, wods: null }, gridY: 0, fromHome: false, homeY: 0, week: 0, day: '' }; // per skill/lift id; tab: 'stages' | 'reps'
+  const ui = { listEdit: '', rtab: 'mine', recSwap: {}, tab: {}, liftEditing: false, gear: 'all', detail: { routines: null, skills: null, bodyweight: null, lifts: null, machines: null, wods: null }, gridY: 0, fromHome: false, homeY: 0, week: 0, day: '' }; // per skill/lift id; tab: 'stages' | 'reps'
 
   /* ---------- Derived ---------- */
   const progressOf = (sk) => {
@@ -963,25 +963,21 @@
   }
   const todaysReps = (sk) => sk.bestReps.filter((e) => e.date === todayISO());
   function renderBody(sk, tab, lp) {
-    const editing = !!ui.editing[sk.id];
     return `<div class="card-body">
       <div class="tabs" role="tablist">
         <button role="tab" aria-selected="${tab === 'stages'}" class="${tab === 'stages' ? 'on' : ''}" data-act="tab" data-tab="stages" data-skill="${sk.id}">Stages</button>
         <button role="tab" aria-selected="${tab === 'reps'}" class="${tab === 'reps' ? 'on' : ''}" data-act="tab" data-tab="reps" data-skill="${sk.id}">Log${sk.bestReps.length ? ` <span class="count">${sk.bestReps.length}</span>` : ''}</button>
       </div>
       <div class="card-toolbar">
-        ${tab === 'stages'
-          ? `<button class="btn sm ${editing ? 'primary' : ''}" data-act="toggle-edit" data-skill="${sk.id}">${editing ? 'Done editing' : I.pencil + ' Edit stages'}</button>
-             ${editing ? `<button class="btn sm" data-act="edit-skill" data-skill="${sk.id}">${isBodySkill(sk) ? 'Exercise' : 'Skill'} settings</button><span class="edit-hint">Tap a stage to rename it, change its criterion or add notes.</span>` : ''}`
-          : ''}
-        ${editing && tab === 'stages' ? '' : `<button class="btn sm primary push" data-act="log-reps" data-skill="${sk.id}">${I.plus} Log today</button>`}
+        ${tab === 'stages' && !sk.key ? `<button class="btn sm" data-act="edit-skill" data-skill="${sk.id}">${isBodySkill(sk) ? 'Exercise' : 'Skill'} settings</button>` : ''}
+        <button class="btn sm primary push" data-act="log-reps" data-skill="${sk.id}">${I.plus} Log today</button>
       </div>
       ${lp ? `<p class="practiced">${lp === todayISO() ? `✓ Trained today${todaysReps(sk).length ? ` · ${esc(todaysReps(sk).map((e) => fmtWork(e) + fmtAdded(e.addedKg)).join(' · '))}` : ''}` : `Last practiced ${esc(relDays(lp))} · ${esc(fmtDate(lp))}`}</p>` : ''}
-      ${tab === 'stages' ? renderStages(sk, editing) : renderReps(sk)}
+      ${tab === 'stages' ? renderStages(sk) : renderReps(sk)}
     </div>`;
   }
 
-  function renderStages(sk, editing) {
+  function renderStages(sk) {
     const nx = nextStage(sk);
     const current = nx ? nx.id : null;
     let prevGroup = null;
@@ -990,20 +986,14 @@
       if (s.group && s.group !== prevGroup) label = `<li class="group-label">${esc(s.group)}</li>`;
       prevGroup = s.group;
       const cls = ['stage', s.done ? 'done' : '', s.id === current ? 'current' : '',
-        i === 0 ? 'first' : '', i === sk.stages.length - 1 ? 'last' : '', editing ? 'editing' : ''].filter(Boolean).join(' ');
+        i === 0 ? 'first' : '', i === sk.stages.length - 1 ? 'last' : ''].filter(Boolean).join(' ');
       const meta = s.done
         ? `<div class="stage-date">✓ ${esc(fmtDate(s.completedAt))}</div>`
         : (s.id === current ? '<span class="stage-next-tag">Next up</span>' : '');
       const note = s.notes ? `<div class="stage-note">${I.note}<span>${esc(s.notes)}</span></div>` : '';
-      const right = editing
-        ? `<div class="edit-controls">
-             <button class="mini" data-act="move-up" data-skill="${sk.id}" data-stage="${s.id}" aria-label="Move ${esc(s.name)} up" ${i === 0 ? 'disabled' : ''}>${I.up}</button>
-             <button class="mini" data-act="move-down" data-skill="${sk.id}" data-stage="${s.id}" aria-label="Move ${esc(s.name)} down" ${i === sk.stages.length - 1 ? 'disabled' : ''}>${I.down}</button>
-             <button class="mini danger" data-act="delete-stage" data-skill="${sk.id}" data-stage="${s.id}" aria-label="Delete ${esc(s.name)}">${I.trash}</button>
-           </div>`
-        : `<div class="stage-btns">${demoOf(sk, s) ? `<button class="stage-play" data-act="edit-stage" data-skill="${sk.id}" data-stage="${s.id}" aria-label="Watch the demo video for ${esc(s.name)}" title="Watch demo">${I.play}</button>` : ''}<button class="stage-more" data-act="edit-stage" data-skill="${sk.id}" data-stage="${s.id}" aria-label="Details and notes for ${esc(s.name)}">${I.dots}</button></div>`;
+      const right = `<button type="button" class="btn sm stage-info" data-act="edit-stage" data-skill="${sk.id}" data-stage="${s.id}" aria-label="Info: ${esc(s.name)}">Info</button>`;
       return `${label}<li class="${cls}" data-stage-row="${s.id}">
-          <button class="stage-tap" data-act="${editing ? 'edit-stage' : 'toggle'}" data-skill="${sk.id}" data-stage="${s.id}"
+          <button class="stage-tap" data-act="toggle" data-skill="${sk.id}" data-stage="${s.id}"
             aria-pressed="${s.done}" aria-label="${esc(s.name)}${s.done ? ', completed ' + esc(fmtDate(s.completedAt)) : ''}">
             <span class="node">${I.check}</span>
             <span class="stage-text">
@@ -1016,7 +1006,7 @@
         </li>`;
     }).join('');
     return `<ul class="stages">${items || '<li class="group-label" style="padding-left:16px">No stages. Add one below.</li>'}</ul>
-      ${editing ? `<div class="add-row"><button class="btn block" data-act="add-stage" data-skill="${sk.id}">${I.plus} Add stage</button></div>` : ''}`;
+      ${!sk.key ? `<div class="add-row"><button class="btn block" data-act="add-stage" data-skill="${sk.id}">${I.plus} Add stage</button></div>` : ''}`;
   }
 
   /* ---------- Best reps: chart + history ---------- */
@@ -1033,15 +1023,15 @@
       <div class="best-chips">${best.map((b) => `<div class="best-chip"><span class="n">${b.reps}</span><span class="m">${esc(b.movement)}${esc(fmtExtra(b))}</span></div>`).join('')}</div>
       ${renderChart(ranked)}
       <h3 class="sub-h">History</h3>
-      <ul class="rep-list">${hist.map((e) => `<li>
-          <button class="rep-row" data-act="edit-reps" data-skill="${sk.id}" data-rep="${e.id}">
+      <ul class="rep-list prog-list" data-hold="reps" data-owner="${sk.id}">${hist.map((e) => `<li class="prog-item" data-prog="${e.id}"><button type="button" class="prog-del" data-act="swipe-del" data-id="${e.id}" tabindex="-1" aria-hidden="true"><span>Delete</span></button>
+          <button class="prog-row rep-row" data-act="edit-reps" data-skill="${sk.id}" data-rep="${e.id}">
             <span class="rep-n">${e.reps}</span>
             <span class="rep-text">
               <span class="rep-m">${esc(e.movement)}${esc(fmtExtra(e))}
                 ${e.status === 'pr' ? '<span class="pr-badge">PR</span>' : e.status === 'first' ? '<span class="first-badge">First log</span>' : ''}</span>
               <span class="rep-d">${e.sets ? `${esc(fmtWork(e))} · ` : ''}${esc(fmtDate(e.date))}${e.note ? ' · ' + esc(e.note) : ''}</span>
             </span><span class="row-edit">${I.pencil}<span class="sr">Edit</span></span>
-          </button></li>`).join('')}</ul>
+          </button></li>`).join('')}</ul><p class="hint-line prog-hint">Swipe left to delete.</p>
     </div>`;
   }
 
@@ -1113,16 +1103,13 @@
 
   function renderLiftEditList() {
     const list = pageLifts(); const n = list.length; const one = onMachines() ? 'machine' : 'lift';
-    return `<div class="card"><ul class="stages lift-edit">${list.map((l, i) => `<li class="stage editing">
+    return `<div class="card"><ul class="stages lift-edit prog-list" data-hold="lifts">${list.map((l) => `<li class="prog-item" data-prog="${l.id}"><button type="button" class="prog-del" data-act="swipe-del" data-id="${l.id}" tabindex="-1" aria-hidden="true"><span>Delete</span></button><div class="prog-row stage editing">
         <button class="stage-tap" data-act="edit-lift" data-lift="${l.id}">
           <span class="stage-text"><div class="stage-name">${esc(l.name)}</div>
           <div class="stage-crit">${l.sessions.length} session${l.sessions.length === 1 ? '' : 's'} · tap to rename</div></span>
         </button>
-        <div class="edit-controls">
-          <button class="mini" data-act="lift-up" data-lift="${l.id}" aria-label="Move ${esc(l.name)} up" ${i === 0 ? 'disabled' : ''}>${I.up}</button>
-          <button class="mini" data-act="lift-down" data-lift="${l.id}" aria-label="Move ${esc(l.name)} down" ${i === n - 1 ? 'disabled' : ''}>${I.down}</button>
-          <button class="mini danger" data-act="lift-delete" data-lift="${l.id}" aria-label="Delete ${esc(l.name)}">${I.trash}</button>
         </div></li>`).join('') || `<li class="group-label" style="padding-left:16px">No ${one}s.</li>`}</ul>
+      ${n ? '<p class="hint-line prog-hint in-card">Hold to move. Swipe left to delete.</p>' : ''}
       <div class="add-row"><button class="btn block" data-act="add-lift">${I.plus} Add ${one}</button></div></div>`;
   }
 
@@ -1155,9 +1142,9 @@
         <button class="btn sm ghost push" data-act="edit-lift" data-lift="${l.id}">${l.machine ? 'Machine' : 'Lift'} settings</button>
       </div>`;
     const tab = ui.tab[l.id] === 'guide' ? 'guide' : 'log';
-    const tabs = `<div class="tabs lift-tabs" role="group" aria-label="Lift page section">${[['log', 'Log'], ['guide', 'How to']].map(([k, t]) => `<button class="tab ${tab === k ? 'on' : ''}" aria-pressed="${tab === k}" data-act="lift-tab" data-lift="${l.id}" data-tab="${k}">${t}</button>`).join('')}</div>`;
+    const tabs = `<div class="tabs lift-tabs" role="group" aria-label="Lift page section">${[['log', 'Log'], ['guide', 'Info']].map(([k, t]) => `<button class="tab ${tab === k ? 'on' : ''}" aria-pressed="${tab === k}" data-act="lift-tab" data-lift="${l.id}" data-tab="${k}">${t}</button>`).join('')}</div>`;
     if (tab === 'guide') {
-      return `<div class="card-body">${tabs}<div class="lift-guide">${guideHTML(liftGuide(l), `<button class="btn sm ghost" data-act="edit-guide" data-lift="${l.id}">${I.pencil} Edit</button>`)}</div></div>`;
+      return `<div class="card-body">${tabs}<div class="lift-guide">${guideHTML(liftGuide(l), '')}</div></div>`;
     }
     if (!ranked.length) {
       return `<div class="card-body">${tabs}${tools}<div class="empty-reps"><p><b>No sessions yet.</b></p><p>Log your working sets (reps and weight). The app estimates your 1RM and flags new bests with a PR badge.</p></div></div>`;
@@ -1170,15 +1157,15 @@
         <div class="best-chips">${rms.map((m) => `<div class="best-chip"><span class="n">${fmtNum(m.kg)}<small>${unitLabel()}</small></span><span class="m">${m.reps}RM · ${esc(fmtShort(m.date))}</span></div>`).join('')}</div>
         ${renderLiftChart(ranked)}
         <h3 class="sub-h">History</h3>
-        <ul class="rep-list">${hist.map((e) => `<li>
-          <button class="rep-row" data-act="edit-session" data-lift="${l.id}" data-session="${e.id}">
+        <ul class="rep-list prog-list" data-hold="sessions" data-owner="${l.id}">${hist.map((e) => `<li class="prog-item" data-prog="${e.id}"><button type="button" class="prog-del" data-act="swipe-del" data-id="${e.id}" tabindex="-1" aria-hidden="true"><span>Delete</span></button>
+          <button class="prog-row rep-row" data-act="edit-session" data-lift="${l.id}" data-session="${e.id}">
             <span class="rep-n lift-n">${fmtNum(e.e1)}<small>e1RM</small></span>
             <span class="rep-text">
               <span class="rep-m">${esc(fmtSets(e.sets) + handTxt(l))}</span>
               <span class="rep-badges">${e.status === 'pr' ? '<span class="pr-badge">1RM PR</span>' : e.status === 'first' ? '<span class="first-badge">First log</span>' : ''}${e.repPRs.map((r) => `<span class="pr-badge alt">${r}RM PR</span>`).join('')}</span>
               <span class="rep-d">${esc(fmtDate(e.date))}${e.note ? ' · ' + esc(e.note) : ''}</span>
             </span><span class="row-edit">${I.pencil}<span class="sr">Edit</span></span>
-          </button></li>`).join('')}</ul>
+          </button></li>`).join('')}</ul><p class="hint-line prog-hint">Swipe left to delete.</p>
       </div></div>`;
   }
 
@@ -1250,40 +1237,6 @@
         <div class="howto-body">${g.howTo ? formatHowTo(g.howTo) : `<p class="howto-empty">No technique notes yet.${editBtn ? ' Tap Edit to add your own.' : ''}</p>`}</div></section>
       ${noVideo}`;
   }
-  function guideSheet(id) {
-    const l = findLift(id); if (!l) return;
-    const start = liftGuide(l); const def = defaultGuide(l); const level = {};
-    Object.keys(GUIDE.MUSCLES).forEach((m) => { level[m] = start.primary.includes(m) ? 1 : start.secondary.includes(m) ? 2 : 0; });
-    const pick = (n) => Object.keys(level).filter((m) => level[m] === n);
-    // Unchanged from the default is saved as null, so later improvements to the defaults still arrive.
-    const same = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
-    openSheet(`<h2 id="sheetTitle">Edit how-to and muscles</h2><p class="muted">${esc(l.name)}</p>
-      <h3 class="sheet-sub">Muscles</h3><p class="hint-line">Tap a muscle on the body or in the list to switch between primary, secondary and off.</p>
-      <div id="g-map"></div><div class="mm-chips" id="g-chips"></div>
-      <h3 class="sheet-sub">How to do it</h3>
-      <label class="field"><span>One cue per line; start a line with “- ” for a bullet</span><textarea id="g-howto" class="tall">${esc(start.howTo)}</textarea></label>
-      ${def ? '<button type="button" class="btn sm ghost" data-x="reset">Restore defaults</button>' : ''}
-      <div class="sheet-actions"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="save">Save</button></div>`, (root) => {
-      const map = root.querySelector('#g-map'); const chips = root.querySelector('#g-chips'); const txt = root.querySelector('#g-howto');
-      const word = ['Off', 'Primary', 'Secondary'];
-      chips.innerHTML = Object.entries(GUIDE.MUSCLES).map(([m, n]) => `<button type="button" class="mm-chip" data-m="${m}"><b>${esc(n)}</b><span></span></button>`).join('');
-      const draw = () => {
-        map.innerHTML = muscleMapSVG({ primary: pick(1), secondary: pick(2) });
-        chips.querySelectorAll('button').forEach((b) => { const v = level[b.dataset.m]; b.classList.toggle('k1', v === 1); b.classList.toggle('k2', v === 2); b.querySelector('span').textContent = word[v]; });
-      };
-      const cycle = (e) => { const t = e.target.closest('[data-m]'); if (!t) return; level[t.dataset.m] = (level[t.dataset.m] + 1) % 3; draw(); };
-      map.onclick = cycle; chips.onclick = cycle; draw();
-      const reset = root.querySelector('[data-x=reset]');
-      if (reset) reset.onclick = () => { Object.keys(level).forEach((m) => { level[m] = def.primary.includes(m) ? 1 : def.secondary.includes(m) ? 2 : 0; }); txt.value = def.howTo; draw(); toast('Defaults restored. Tap Save to keep them.'); };
-      root.querySelector('[data-x=cancel]').onclick = closeSheet;
-      root.querySelector('[data-x=save]').onclick = () => {
-        const p = pick(1), q = pick(2); const h = txt.value.trim(); const d = def || { howTo: '', primary: [], secondary: [] };
-        l.muscles = same(p, d.primary) && same(q, d.secondary) ? null : { primary: p, secondary: q };
-        l.howTo = h === d.howTo.trim() ? null : h;
-        save(); closeSheet(); render(); toast('How-to updated');
-      };
-    });
-  }
 
   /* ---------- Lift log: actions ---------- */
   const liftByName = (n) => state.lifts.find((l) => norm(l.name) === norm(n))
@@ -1294,13 +1247,6 @@
   // Which tab an item lives under: machines are stored with the lifts, body exercises with the skills.
   const viewOf = (kind, id) => (kind === 'lifts' && (findLift(id) || {}).machine ? 'machines' : kind === 'skills' && isBodySkill(findSkill(id) || {}) ? 'bodyweight' : kind);
 
-  function moveLift(id, dir) {
-    const list = pageLifts(); const at = list.findIndex((l) => l.id === id); const other = list[at + dir];
-    if (at < 0 || !other) return;
-    const i = state.lifts.indexOf(list[at]); const j = state.lifts.indexOf(other);
-    [state.lifts[i], state.lifts[j]] = [state.lifts[j], state.lifts[i]];
-    save(); render();
-  }
   function deleteLift(id) {
     const l = findLift(id); if (!l) return;
     const doIt = () => {
@@ -1428,9 +1374,7 @@
         } else toast('Session updated');
       };
       if (!isNew) root.querySelector('[data-x=delete]').onclick = () => {
-        const idx = l.sessions.indexOf(existing);
-        l.sessions.splice(idx, 1); save(); closeSheet(); render();
-        toast('Session deleted', () => { l.sessions.splice(idx, 0, existing); save(); render(); });
+        deleteSession(l, existing);
       };
       preview();
       if (isNew && !preset) setTimeout(() => box.querySelector('.s-reps')?.focus(), 50);
@@ -1694,15 +1638,15 @@
     const shown = ui.bmAll ? list : list.slice(0, 14);
     const prevKg = (e) => { const i = ents.indexOf(e); for (let j = i - 1; j >= 0; j--) if (ents[j].kg !== null) return ents[j].kg; return null; };
     return `<section class="card" aria-labelledby="bmH"><div class="chart-head"><h2 class="card-title" id="bmH">History</h2></div>
-      <ul class="rep-list bm-list">${shown.map((e) => {
+      <ul class="rep-list bm-list prog-list" data-hold="body">${shown.map((e) => {
         const p = e.kg !== null ? prevKg(e) : null;
         const d = p !== null ? round1(kgToDisplay(e.kg) - kgToDisplay(p)) : null;
         const extras = [e.waistCm !== null ? `Waist ${fmtLen(e.waistCm)}` : '', e.bodyFat !== null ? `${fmtPct(e.bodyFat)} body fat` : '', e.note].filter(Boolean);
-        return `<li><button class="rep-row" data-act="bm-edit" data-entry="${e.id}">
+        return `<li class="prog-item" data-prog="${e.id}"><button type="button" class="prog-del" data-act="swipe-del" data-id="${e.id}" tabindex="-1" aria-hidden="true"><span>Delete</span></button><button class="prog-row rep-row" data-act="bm-edit" data-entry="${e.id}">
           <span class="rep-n lift-n">${e.kg !== null ? `${fmtNum(e.kg)}<small>${unitLabel()}</small>` : '<span class="muted-inline">—</span>'}</span>
           <span class="rep-text"><span class="rep-m">${esc(fmtDate(e.date))}${d !== null && d !== 0 ? ` <span class="delta ${d < 0 ? 'down' : 'up'}">${signed(d, (n) => n.toLocaleString('en', { maximumFractionDigits: 1 }))}</span>` : ''}</span>
           ${extras.length ? `<span class="rep-d">${esc(extras.join(' · '))}</span>` : ''}</span></button></li>`;
-      }).join('')}</ul>
+      }).join('')}</ul><p class="hint-line prog-hint in-card">Swipe left to delete.</p>
       ${list.length > shown.length ? `<div class="add-row"><button class="btn block sm" data-act="bm-all">Show all ${list.length} entries</button></div>` : ''}
     </section>`;
   }
@@ -1751,9 +1695,7 @@
         toast(clash ? `Replaced the entry for ${esc(fmtDate(date))}` : (isNew ? 'Entry saved' : 'Entry updated'), undo);
       };
       if (!isNew) q('[data-x=delete]').onclick = () => {
-        const idx = state.body.entries.indexOf(existing);
-        state.body.entries.splice(idx, 1); save(); closeSheet(); render();
-        toast('Entry deleted', () => { state.body.entries.splice(idx, 0, existing); save(); render(); });
+        deleteBodyEntry(existing);
       };
       if (isNew) setTimeout(() => q('#b-kg')?.focus(), 50);
     });
@@ -1941,12 +1883,12 @@
           <div class="best-chips">${chip(rx, 'Best Rx')}${chip(sc, 'Best scaled')}</div>
           ${renderWodChart(w, ranked)}
           <h3 class="sub-h">History</h3>
-          <ul class="rep-list">${ranked.slice().reverse().map((e) => `<li><button class="rep-row" data-act="edit-result" data-wod="${w.id}" data-result="${e.id}">
+          <ul class="rep-list prog-list" data-hold="results" data-owner="${w.id}">${ranked.slice().reverse().map((e) => `<li class="prog-item" data-prog="${e.id}"><button type="button" class="prog-del" data-act="swipe-del" data-id="${e.id}" tabindex="-1" aria-hidden="true"><span>Delete</span></button><button class="prog-row rep-row" data-act="edit-result" data-wod="${w.id}" data-result="${e.id}">
             <span class="rep-text">
               <span class="rep-m">${esc(fmtScore(w, e, true))} <span class="muted-inline">· ${e.rx ? 'Rx' : 'Scaled'}${w.type !== 'load' && e.kg ? ` · ${esc(fmtW(e.kg))}` : ''}</span></span>
               <span class="rep-badges">${e.status === 'pr' ? `<span class="pr-badge">${e.rx ? 'PR' : 'Scaled PR'}</span>` : e.status === 'first' ? `<span class="first-badge">First ${e.rx ? 'Rx' : 'scaled'}</span>` : ''}</span>
               <span class="rep-d">${esc(fmtDate(e.date))}${e.note ? ' · ' + esc(e.note) : ''}</span>
-            </span><span class="row-edit">${I.pencil}<span class="sr">Edit</span></span></button></li>`).join('')}</ul>
+            </span><span class="row-edit">${I.pencil}<span class="sr">Edit</span></span></button></li>`).join('')}</ul><p class="hint-line prog-hint">Swipe left to delete.</p>
         </div>`}
       </div>
     </section>`;
@@ -2079,8 +2021,7 @@
         else toast(st === 'first' ? `First ${rx ? 'Rx' : 'scaled'} result logged` : 'Result logged', undo);
       };
       if (!isNew) q('[data-x=delete]').onclick = () => {
-        const idx = w.results.indexOf(ex); w.results.splice(idx, 1); save(); closeSheet(); render();
-        toast('Result deleted', () => { w.results.splice(idx, 0, ex); save(); render(); });
+        deleteResult(w, ex);
       };
       if (isNew && !preset) setTimeout(() => first.focus(), 50);
     });
@@ -2183,7 +2124,7 @@
   // Open a skill, lift or workout from the dashboard; its back button returns there.
   function goFromHome(kind, id, tab, key) {
     ui.homeY = window.scrollY; ui.homeKey = key; ui.fromHome = true;
-    const to = viewOf(kind, id); ui.detail[to] = id; if (kind === 'skills') { ui.tab[id] = tab || 'stages'; ui.editing[id] = false; }
+    const to = viewOf(kind, id); ui.detail[to] = id; if (kind === 'skills') { ui.tab[id] = tab || 'stages'; }
     state.settings.view = to; save(); render(); window.scrollTo(0, 0); $('.back-btn').focus({ preventScroll: true });
   }
 
@@ -2332,7 +2273,13 @@
     routine: { save: (ids) => saveRoutineOrder(ids), remove: (id) => removeRoutineItem(id) },
     plan: { save: (ids) => savePlanOrder(ids), remove: (id) => removePlanItem(id) },
     favs: { remove: (id) => removeFav(id) }, // always A to Z
-  };
+    lifts: { save: (ids) => saveLiftOrder(ids), remove: (id) => { render(); deleteLift(id); } }, // asks first if it has sessions
+    // Logged history: a swipe only shows Delete, which has to be tapped.
+    reps: { tapOnly: true, remove: (id, ul) => { const sk = findSkill(ul.dataset.owner); deleteRep(sk, sk && sk.bestReps.find((e) => e.id === id)); } },
+    sessions: { tapOnly: true, remove: (id, ul) => { const l = findLift(ul.dataset.owner); deleteSession(l, l && l.sessions.find((e) => e.id === id)); } },
+    results: { tapOnly: true, remove: (id, ul) => { const w = state.wods.find((x) => x.id === ul.dataset.owner); deleteResult(w, w && w.results.find((e) => e.id === id)); } },
+    body: { tapOnly: true, remove: (id) => deleteBodyEntry(state.body.entries.find((e) => e.id === id)) },
+    };
   // Progressions on Home: settings.progOrder holds the chosen order, settings.progHidden what was taken off this list.
   const idList = (v) => (Array.isArray(v) ? v : []).filter((x) => typeof x === 'string');
   function progressions() {
@@ -2738,15 +2685,6 @@
     });
   }
 
-  function moveStage(skillId, stageId, dir) {
-    const sk = findSkill(skillId); if (!sk) return;
-    const i = sk.stages.findIndex((s) => s.id === stageId);
-    const j = i + dir;
-    if (i < 0 || j < 0 || j >= sk.stages.length) return;
-    [sk.stages[i], sk.stages[j]] = [sk.stages[j], sk.stages[i]];
-    save(); render();
-  }
-
   function deleteStage(skillId, stageId) {
     const sk = findSkill(skillId); const st = findStage(sk, stageId); if (!st) return;
     confirmSheet({
@@ -2770,19 +2708,12 @@
     const groups = [...new Set(sk.stages.map((s) => s.group).filter(Boolean))];
 
     openSheet(`
+      ${isNew ? '' : `<button type="button" class="back-btn sheet-back" data-x="cancel">${I.chev}<span>Back</span></button>`}
       <h2 id="sheetTitle">${isNew ? 'Add stage' : esc(st.name)}</h2>
       <p class="muted">${esc(sk.name)}${st.criterion && !isNew ? ' · ' + esc(st.criterion) : ''}</p>
-      ${!isNew && demoOf(sk, st) ? demoHTML(demoOf(sk, st)) : ''}
-      <section class="howto" aria-labelledby="howtoH">
-        <div class="howto-head"><h3 id="howtoH">How to do it</h3>
-          <button type="button" class="btn sm ghost" data-x="howto-edit">${I.pencil} Edit</button></div>
-        <div class="howto-body" id="howtoView">${st.howTo ? formatHowTo(st.howTo) : '<p class="howto-empty">No technique notes yet. Tap Edit to add your own.</p>'}</div>
-        <div id="howtoEdit" hidden>
-          <label class="field"><span>Technique (one cue per line; start a line with “- ” for a bullet)</span>
-            <textarea id="f-howto" class="tall">${esc(st.howTo)}</textarea></label>
-          ${defaultHowTo(sk.key, st.name) ? '<button type="button" class="btn sm ghost" data-x="howto-reset">Restore default text</button>' : ''}
-        </div>
-      </section>
+      ${isNew ? '' : demoOf(sk, st) ? demoHTML(demoOf(sk, st)) : '<p class="demo-soon">Video coming soon</p>'}
+      ${st.howTo ? `<section class="howto" aria-labelledby="howtoH"><div class="howto-head"><h3 id="howtoH">How to do it</h3></div>
+        <div class="howto-body">${formatHowTo(st.howTo)}</div></section>` : ''}
       <h3 class="sheet-sub">Details</h3>
       <label class="field"><span>Stage name</span><input id="f-name" value="${esc(st.name)}" placeholder="e.g. Strict pull-up — 1 rep" autocomplete="off"></label>
       <label class="field"><span>Completion criterion</span><input id="f-crit" value="${esc(st.criterion)}" placeholder="e.g. 3 strict reps" autocomplete="off"></label>
@@ -2801,7 +2732,7 @@
         <label class="field" id="dateWrap" ${st.done ? '' : 'hidden'}><span>Date completed</span><input type="date" id="f-date" value="${esc(st.completedAt || todayISO())}" max="${todayISO()}"></label>
       </div>
       <div class="sheet-actions">
-        <button class="btn" data-x="cancel">Cancel</button>
+        ${isNew ? '<button class="btn" data-x="cancel">Cancel</button>' : ''}
         <button class="btn primary" data-x="save">${isNew ? 'Add stage' : 'Save'}</button>
       </div>
       ${isNew ? '' : `<div class="divider"></div><button class="btn danger block" data-x="delete">${I.trash} Delete stage</button>`}
@@ -2810,12 +2741,6 @@
       mountDemo(root);
       doneSel.onchange = () => { root.querySelector('#dateWrap').hidden = doneSel.value !== '1'; };
       root.querySelector('[data-x=cancel]').onclick = closeSheet;
-      root.querySelector('[data-x=howto-edit]').onclick = (ev) => {
-        root.querySelector('#howtoView').hidden = true; root.querySelector('#howtoEdit').hidden = false;
-        ev.currentTarget.hidden = true; root.querySelector('#f-howto').focus();
-      };
-      const resetBtn = root.querySelector('[data-x=howto-reset]');
-      if (resetBtn) resetBtn.onclick = () => { root.querySelector('#f-howto').value = defaultHowTo(sk.key, root.querySelector('#f-name').value) || defaultHowTo(sk.key, st.name); };
       if (!isNew) root.querySelector('[data-x=delete]').onclick = () => { closeSheet(); deleteStage(skillId, st.id); };
       root.querySelector('[data-x=save]').onclick = () => {
         const name = root.querySelector('#f-name').value.trim();
@@ -2824,7 +2749,6 @@
         st.name = name;
         st.criterion = root.querySelector('#f-crit').value.trim();
         st.notes = root.querySelector('#f-notes').value.trim();
-        st.howTo = root.querySelector('#f-howto').value.trim();
         const dv = root.querySelector('#f-demo').value;
         st.demo = dv === '__auto' ? null : dv;
         st.group = root.querySelector('#f-group').value.trim();
@@ -2871,7 +2795,7 @@
         if (body !== isBodySkill(sk)) sk.bodyweight = body;
         if (bx.checked !== usesBox(sk)) sk.logBox = bx.checked;
         if (lw.checked !== lowerBox(sk)) sk.lowerBox = lw.checked;
-        if (isNew) { state.skills.push(sk); ui.detail[to] = sk.id; state.settings.view = to; ui.editing[sk.id] = true; }
+        if (isNew) { state.skills.push(sk); ui.detail[to] = sk.id; state.settings.view = to; }
         else if (body !== wasBody && ui.detail[state.settings.view] === sk.id) { ui.detail[state.settings.view] = null; ui.detail[to] = sk.id; state.settings.view = to; }
         save(); closeSheet(); render();
         if (isNew) toast(`${One} added — add its stages`);
@@ -3006,11 +2930,7 @@
         } else toast('Entry updated');
       };
       if (!isNew) root.querySelector('[data-x=delete]').onclick = () => {
-        const idx = sk.bestReps.indexOf(existing); const prevLog = sk.practiceLog.slice(); const day = existing.date;
-        sk.bestReps.splice(idx, 1);
-        unmarkIfEmpty(sk, day);
-        save(); closeSheet(); render();
-        toast('Entry deleted', () => { sk.bestReps.splice(idx, 0, existing); sk.practiceLog = prevLog; save(); render(); });
+        deleteRep(sk, existing);
       };
       if (isNew && !preset) setTimeout(() => root.querySelector('#r-reps')?.focus(), 50);
     });
@@ -4278,9 +4198,9 @@
     function lift() {
       if (!g || !g.li.isConnected) { stop(); return; }
       shut(); g.mode = 'move';
-      g.items = [...g.li.parentNode.children]; g.from = g.items.indexOf(g.li); g.to = g.from;
+      g.items = [...g.li.parentNode.children].filter((el) => el.matches('.prog-item')); g.from = g.items.indexOf(g.li); g.to = g.from;
       g.box = g.items.map((el) => { const q = el.getBoundingClientRect(); return { top: q.top + at(), h: q.height }; });
-      g.gap = g.box.length > 1 ? g.box[1].top - g.box[0].top - g.box[0].h : 0; g.y0 = g.y + at();
+      g.gap = g.box.length > 1 ? Math.max(0, Math.min(...g.box.slice(1).map((q, i) => q.top - g.box[i].top - g.box[i].h))) : 0; g.y0 = g.y + at();
       g.li.parentNode.classList.add('moving'); g.li.classList.add('lifted');
       const sel = window.getSelection && window.getSelection(); if (sel) sel.removeAllRanges();
       const tick = () => { // scroll when the finger is near the top or bottom of the screen
@@ -4323,7 +4243,7 @@
         clearTimeout(g.t); g.mode = 'swipe';
       }
       if (g.mode === 'move') { drag(); return true; }
-      g.pos = Math.min(0, g.base + dx); g.li.classList.add('open'); g.li.classList.toggle('far', -g.pos > g.w * 0.55); slide(g.li, g.pos);
+      g.pos = Math.min(0, g.base + dx); g.li.classList.add('open'); g.li.classList.toggle('far', !listOf(g.li).tapOnly && -g.pos > g.w * 0.55); slide(g.li, g.pos);
       return true;
     }
     function end(cancelled) {
@@ -4334,9 +4254,9 @@
       if (mode === 'move') {
         const ids = items.map((el) => el.dataset.prog);
         items.forEach((el) => { el.style.transform = ''; }); li.classList.remove('lifted'); li.parentNode?.classList.remove('moving');
-        if (!cancelled && to !== from) { ids.splice(to, 0, ids.splice(from, 1)[0]); listOf(li).save(ids); }
-      } else if (!cancelled && -pos > w * 0.55) {
-        open = null; slide(li, -w, true); const id = li.dataset.prog; const { remove } = listOf(li); setTimeout(() => remove(id), 180);
+        if (!cancelled && to !== from) { ids.splice(to, 0, ids.splice(from, 1)[0]); listOf(li).save(ids, li.parentNode); }
+      } else if (!cancelled && !listOf(li).tapOnly && -pos > w * 0.55) {
+        open = null; slide(li, -w, true); const id = li.dataset.prog; const { remove } = listOf(li); const ul = li.parentNode; setTimeout(() => remove(id, ul), 180);
       } else if (!cancelled && -pos > OPEN / 2) { open = li; li.classList.remove('far'); slide(li, -OPEN, true); } else { open = li; shut(); }
       return true;
     }
@@ -4356,12 +4276,12 @@
     document.addEventListener('click', (e) => { if (Date.now() < swallow && e.target.closest('.prog-row')) { swallow = 0; e.preventDefault(); e.stopPropagation(); } }, true);
     // Keyboard: Alt with the arrows moves, Delete removes.
     document.addEventListener('keydown', (e) => {
-      const li = e.target.classList?.contains('prog-row') && e.target.closest('.prog-item'); if (!li) return; // not from a field inside a card
-      const ids = [...li.parentNode.children].map((el) => el.dataset.prog); const id = li.dataset.prog; const i = ids.indexOf(id);
-      if (e.key === 'Delete' || e.key === 'Backspace') { if (listOf(li).remove) { e.preventDefault(); listOf(li).remove(id); } return; }
+      const li = e.target.matches?.('.prog-row, .stage-tap') && e.target.closest('.prog-item'); if (!li) return; // not from a field inside a card
+      const ids = [...li.parentNode.children].filter((el) => el.matches('.prog-item')).map((el) => el.dataset.prog); const id = li.dataset.prog; const i = ids.indexOf(id);
+      if (e.key === 'Delete' || e.key === 'Backspace') { if (listOf(li).remove) { e.preventDefault(); listOf(li).remove(id, li.parentNode); } return; }
       const to = !e.altKey ? -1 : e.key === 'ArrowUp' ? i - 1 : e.key === 'ArrowDown' ? i + 1 : -1;
       if (!listOf(li).save || to < 0 || to >= ids.length) return;
-      e.preventDefault(); ids.splice(to, 0, ids.splice(i, 1)[0]); const hold = li.parentNode.dataset.hold; listOf(li).save(ids); $(`[data-hold="${hold}"] [data-prog="${CSS.escape(id)}"] .prog-row`).focus();
+      e.preventDefault(); ids.splice(to, 0, ids.splice(i, 1)[0]); const hold = li.parentNode.dataset.hold; listOf(li).save(ids, li.parentNode); $(`[data-hold="${hold}"] [data-prog="${CSS.escape(id)}"]`).querySelector('.stage-tap, button.prog-row, .prog-row').focus();
     });
   })();
 
@@ -4388,6 +4308,29 @@
   function saveRoutineOrder(ids) {
     const r = findRoutine(ui.detail.routines); if (!r) return;
     r.items.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); save(); render();
+  }
+
+  // Deleting logged history or a stage. Each can be undone.
+  function dropFrom(list, item, said) {
+    const i = list.indexOf(item); if (i < 0) return;
+    list.splice(i, 1); save(); closeSheet(); render();
+    toast(said, () => { list.splice(i, 0, item); save(); render(); });
+  }
+  function deleteSession(l, e) { if (l && e) dropFrom(l.sessions, e, 'Session deleted'); }
+  function deleteResult(w, e) { if (w && e) dropFrom(w.results, e, 'Result deleted'); }
+  function deleteBodyEntry(e) { if (e) dropFrom(state.body.entries, e, 'Entry deleted'); }
+  function deleteRep(sk, e) {
+    const i = sk ? sk.bestReps.indexOf(e) : -1; if (i < 0) return;
+    const prevLog = sk.practiceLog.slice();
+    sk.bestReps.splice(i, 1);
+    unmarkIfEmpty(sk, e.date);
+    save(); closeSheet(); render();
+    toast('Entry deleted', () => { sk.bestReps.splice(i, 0, e); sk.practiceLog = prevLog; save(); render(); });
+  }
+  // The edit list shows one tab's lifts or machines; only their places in the full list change.
+  function saveLiftOrder(ids) {
+    const next = ids.map(findLift).filter(Boolean); let n = 0;
+    state.lifts = state.lifts.map((l) => (ids.includes(l.id) ? next[n++] : l)); save(); render();
   }
 
   /* ---------- Event delegation ---------- */
@@ -4523,6 +4466,7 @@
         b.setAttribute('aria-expanded', show); document.getElementById(`plan-body-${id}`).hidden = !show;
         break;
       }
+      case 'swipe-del': { const ul = b.closest('[data-hold]'); HOLD_LISTS[ul.dataset.hold].remove(b.dataset.id, ul); break; }
       case 'plan-log': planLog(b.dataset.id); break;
       case 'plan-timer': startTimer(b.dataset.id); break;
       case 'plan-remove': removePlanItem(b.dataset.id); break;
@@ -4551,20 +4495,12 @@
       case 'add-lift': librarySheet('lifts', onMachines()); break;
       case 'edit-lift': liftSheet(lift); break;
       case 'lift-tab': { ui.tab[lift] = b.dataset.tab; render(); const t = document.querySelector(`[data-act=lift-tab][data-tab=${b.dataset.tab}]`); if (t) t.focus({ preventScroll: true }); break; }
-      case 'edit-guide': guideSheet(lift); break;
-      case 'lift-up': moveLift(lift, -1); break;
-      case 'lift-down': moveLift(lift, 1); break;
-      case 'lift-delete': deleteLift(lift); break;
       case 'log-lift': sessionSheet(lift, null); break;
       case 'edit-session': sessionSheet(lift, b.dataset.session); break;
       case 'toggle': toggleStage(skill, stage); break;
       case 'edit-stage': stageSheet(skill, stage); break;
       case 'add-stage': stageSheet(skill, null); break;
-      case 'move-up': moveStage(skill, stage, -1); break;
-      case 'move-down': moveStage(skill, stage, 1); break;
-      case 'delete-stage': deleteStage(skill, stage); break;
-      case 'toggle-edit': ui.editing[skill] = !ui.editing[skill]; render(); break;
-      case 'tab': ui.tab[skill] = b.dataset.tab; ui.editing[skill] = false; render(); break;
+      case 'tab': ui.tab[skill] = b.dataset.tab; render(); break;
       case 'edit-skill': skillSheet(skill); break;
       case 'add-skill': librarySheet('skills', false, state.settings.view === 'bodyweight'); break;
       case 'gear': ui.gear = b.dataset.gear; render(); $(`[data-act=gear][data-gear=${ui.gear}]`).focus({ preventScroll: true }); break;

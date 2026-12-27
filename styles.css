@@ -177,12 +177,6 @@ button { cursor: pointer; }
   color: var(--accent); background: var(--accent-dim); padding: 2px 7px; border-radius: 99px; margin-top: 4px;
 }
 
-.stage-more {
-  flex-shrink: 0; width: 48px; display: grid; place-items: center;
-  background: transparent; border: 0; color: var(--text-3);
-}
-.stage-more svg { width: 20px; height: 20px; }
-.stage-more:active { color: var(--text); background: var(--surface-2); }
 
 /* Edit mode */
 .stage.editing .stage-tap { cursor: default; }
@@ -461,10 +455,6 @@ button { cursor: pointer; }
 .demo .nw { white-space: nowrap; }
 
 /* Play icon on stages that have a demo clip */
-.stage-btns { display: flex; align-items: stretch; align-self: stretch; flex-shrink: 0; }
-.stage-play { width: 40px; display: grid; place-items: center; border: 0; background: transparent; color: var(--accent); border-radius: 10px; }
-.stage-play svg { width: 22px; height: 22px; }
-.stage-play:active { background: var(--surface-2); }
 
 /* ===== Body metrics ===== */
 .stat-card { padding: 14px 16px; }
@@ -1036,3 +1026,10 @@ p.td-line { min-height: 32px; }
 .plan-toggle > svg { flex: none; width: 18px; height: 18px; color: var(--text-2); transition: transform .15s ease; }
 .plan-toggle[aria-expanded="true"] > svg { transform: rotate(180deg); }
 .plan-body { padding: 10px 2px 4px; }
+.stages .prog-row { touch-action: pan-y; }
+.rep-list .prog-row.rep-row { background: var(--surface); }
+.rep-list .prog-row.rep-row:active { background: var(--surface-2); }
+.prog-hint.in-card { padding: 0 16px 8px; }
+.stage-info { align-self: center; flex-shrink: 0; margin-right: 12px; min-height: 36px; }
+.sheet-back { margin: 0 0 8px; }
+.demo-soon { display: grid; place-items: center; aspect-ratio: 16 / 9; margin: 4px 0 16px; border: 1px dashed var(--border); border-radius: 12px; color: var(--text-3); font-size: 14px; }

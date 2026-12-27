@@ -2,6 +2,15 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-27 — Step 9c: Hold and swipe for lift lists and history; Info tab (approved, published)
+- Skill stages: no hold to move and no swipe (user decision). "Edit stages" button removed, and the "Edit" button on a stage's how-to (text is read only; saved text still shows). Skills you made yourself keep "Skill settings" and "Add stage". Tapping the three dots still opens the stage details, including Delete stage.
+- Skill stages: one "Info" button replaces the three dots and play button. It opens the video (or "Video coming soon"), how-to and details, with a "Back" button at the top.
+- Lift and machine pages: the "How to" tab is now "Info", and its "Edit" button (how-to text and muscles) is removed. Previously saved edits still show.
+- Lift and machine edit lists: hold to move, swipe left to delete (still asks first if there are logged sessions). Arrows and trash buttons removed.
+- Logged history (skill log, lift and machine sessions, WOD results, body metrics): swipe left to show "Delete", then tap it. A long swipe never deletes on its own. Undo included.
+- Delete buttons in the edit screens are unchanged. Offline cache v91.
+- Tested in a simulated phone browser only.
+
 ## 2026-12-27 — Step 9b3: "Last trained" label (approved, published)
 - Changed: Plan Today cards say "Last trained" instead of "Last time". Offline cache is v85.
 
