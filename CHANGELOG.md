@@ -2,6 +2,19 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-26 — Step 8b: "Back" button (approved, published)
+- Changed: anything opened from Home (Progressions, Recent PRs, favourites, Today, Plan Today) now has a "Back" button instead of "Home". It still returns to the same place on Home. Items opened from a tab still show that tab's name.
+- Technical: offline cache is v81.
+
+## 2026-12-26 — Step 8a: Progressions on Home (approved, published)
+- Changed: "Next milestones" is now "Progressions", on Home and under Dashboard order in Settings.
+- Added: press and hold a movement to drag it up or down. The order is remembered; newly started movements go to the bottom.
+- Added: swipe left to show a red Remove button, or keep swiping to remove straight away, with Undo. This only takes it off the Home list: the skill, stages and log stay in their tab.
+- Added: "removed · add back" under the list when something has been removed.
+- Also: works with a mouse, and with Alt + arrow keys and Delete on a keyboard.
+- Data: two new settings, `progOrder` and `progHidden`, included in JSON backups.
+- Technical: offline cache is v80.
+
 ## 2026-12-25 — Step 7d: Home and Settings buttons swapped (approved, published)
 - Changed: in the top bar, Settings is now to the left of kg/lbs and Home is in the top-right corner. Both work as before.
 - Technical: offline cache is v79.

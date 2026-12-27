@@ -65,7 +65,7 @@
 
   /* ---------- Units: stored in kg, shown in kg or lb ---------- */
   const ACCENTS = [['lime', 'Lime', '#c8f04b'], ['pink', 'Neon pink', '#ff4fb8'], ['blue', 'Electric blue', '#4cc9ff'], ['orange', 'Orange', '#ff9a3c']];
-  const DASH_SECTIONS = { prs: 'Recent PRs', milestones: 'Next milestones' };
+  const DASH_SECTIONS = { prs: 'Recent PRs', milestones: 'Progressions' };
   // The buttons in the “This week” card. New features get added to this list.
   const TOOLS = { calculator: ['Calculator', 'Weight calculator', 'calc'], timer: ['Timer', 'WOD timer', 'timer'] };
   // Light and Dark each keep their own colour: lightAccent for Light, accent for Dark.
@@ -892,7 +892,7 @@
   const shortName = (x) => x.name.split('→').pop().trim() || x.name;
   // Names with spaces wrap at the space, not at a hyphen.
   const capName = (x) => { const n = shortName(x); return n.includes(' ') ? n.replace(/-/g, '\u2011') : n; };
-  const backRow = (label, kind, x) => `<div class="back-row"><button type="button" class="back-btn" data-act="overview">${I.chev}<span>${ui.fromHome ? 'Home' : label}</span></button>${favBtn(favId(kind, x), shortName(x), 'fav')}</div>`;
+  const backRow = (label, kind, x) => `<div class="back-row"><button type="button" class="back-btn" data-act="overview">${I.chev}<span>${ui.fromHome ? 'Back' : label}</span></button>${favBtn(favId(kind, x), shortName(x), 'fav')}</div>`;
   const capsuleGrid = (items, toCapsule) => (items.length ? `<ul class="caps">${items.slice()
     .sort((a, b) => shortName(a).localeCompare(shortName(b), undefined, { sensitivity: 'base', numeric: true }))
     .map((x) => `<li>${toCapsule(x)}</li>`).join('')}</ul>` : '');
@@ -2327,21 +2327,52 @@
     </section>`;
   }
 
-  function renderHomeSkills(today) {
+  // Progressions on Home: settings.progOrder holds the chosen order, settings.progHidden what was taken off this list.
+  const idList = (v) => (Array.isArray(v) ? v : []).filter((x) => typeof x === 'string');
+  function progressions() {
     const started = state.skills.filter((sk) => progressOf(sk).pct > 0 || lastPracticed(sk));
     const main = state.skills.filter((sk) => !isBodySkill(sk)); // body exercises appear here once started
     const rest = started.length ? main.filter((sk) => !started.includes(sk)).length : 0; // nothing started yet: show them all
-    const list = (started.length ? started : main).slice().sort((a, b) => shortName(a).localeCompare(shortName(b), undefined, { sensitivity: 'base', numeric: true }));
-    return `<section class="card dash-card" aria-labelledby="ms-t"><div class="dash-head ms-head"><div><h2 id="ms-t">Next milestones</h2><p>With days since you last practiced</p></div><button type="button" class="icon-btn ms-toggle" data-act="toggle-milestones" aria-label="${state.settings.msClosed ? 'Show' : 'Hide'} next milestones" aria-expanded="${!state.settings.msClosed}" aria-controls="ms-body">${I.chev}</button></div>
+    const order = idList(state.settings.progOrder); const hidden = idList(state.settings.progHidden);
+    const at = (sk) => { const i = order.indexOf(sk.id); return i < 0 ? order.length : i; }; // new ones go last, A to Z
+    const all = (started.length ? started : main).slice().sort((a, b) => at(a) - at(b) || shortName(a).localeCompare(shortName(b), undefined, { sensitivity: 'base', numeric: true }));
+    return { list: all.filter((sk) => !hidden.includes(sk.id)), off: all.filter((sk) => hidden.includes(sk.id)), rest };
+  }
+  function saveProgOrder(ids) {
+    state.settings.progOrder = ids.concat(idList(state.settings.progOrder).filter((x) => !ids.includes(x)));
+    save(); render();
+  }
+  // Only takes it off this list. The skill, its stages and its log stay where they are.
+  function hideProg(id) {
+    const sk = findSkill(id); if (!sk) return;
+    const show = () => { state.settings.progHidden = idList(state.settings.progHidden).filter((x) => x !== id); save(); render(); };
+    state.settings.progHidden = idList(state.settings.progHidden).filter((x) => x !== id).concat(id); save(); render();
+    toast(`${esc(shortName(sk))} removed from Progressions`, show);
+  }
+  function progOffSheet() {
+    openSheet(`<div class="lib-head"><h2 id="sheetTitle">Removed from Progressions</h2><button type="button" class="btn sm ghost" data-x="close">Done</button></div><div id="prog-off"></div>`, (root) => {
+      const draw = () => { const { off } = progressions(); if (!off.length) { closeSheet(); return; }
+        root.querySelector('#prog-off').innerHTML = `<ul class="lib-list">${off.map((sk) => `<li class="lib-row"><span class="lib-info"><img src="${figOf(sk)}" alt="" width="40" height="40"><span class="lib-main"><b>${esc(shortName(sk))}</b></span></span><button type="button" class="btn sm" data-id="${sk.id}" aria-label="Add back ${esc(shortName(sk))}">${I.plus} Add back</button></li>`).join('')}</ul>`; };
+      root.onclick = (e) => { const b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.x) { closeSheet(); return; }
+        state.settings.progHidden = idList(state.settings.progHidden).filter((x) => x !== b.dataset.id); save(); render(); draw(); };
+      draw();
+    });
+  }
+
+  function renderHomeSkills(today) {
+    const { list, off, rest } = progressions();
+    return `<section class="card dash-card" aria-labelledby="ms-t"><div class="dash-head ms-head"><div><h2 id="ms-t">Progressions</h2><p>With days since you last practiced</p></div><button type="button" class="icon-btn ms-toggle" data-act="toggle-milestones" aria-label="${state.settings.msClosed ? 'Show' : 'Hide'} progressions" aria-expanded="${!state.settings.msClosed}" aria-controls="ms-body">${I.chev}</button></div>
       <div id="ms-body" ${state.settings.msClosed ? 'hidden' : ''}>
-      ${list.length ? `<ul class="dash-list">${list.map((sk) => {
+      ${list.length ? `<ul class="dash-list prog-list">${list.map((sk) => {
         const p = progressOf(sk), nx = nextStage(sk), lp = lastPracticed(sk); const n = lp ? Math.max(0, daysBetween(lp, today)) : null;
-        return `<li><button type="button" class="dash-row" data-act="go" data-kind="skills" data-id="${sk.id}" data-k="s-${sk.id}">
+        return `<li class="prog-item" data-prog="${sk.id}"><button type="button" class="prog-del" data-act="prog-remove" data-id="${sk.id}" tabindex="-1" aria-hidden="true"><span>Remove</span></button><button type="button" class="dash-row prog-row" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Delete" data-act="go" data-kind="skills" data-id="${sk.id}" data-k="s-${sk.id}">
           <img src="${figOf(sk)}" alt="" width="44" height="44">
           <span class="dash-main"><b>${esc(shortName(sk))}</b><span>${nx ? esc(nx.name) : p.total ? 'All stages complete' : 'No stages yet'}</span>
             <span class="progress" role="progressbar" aria-label="Stages completed" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p.pct}"><span style="width:${p.pct}%"></span></span></span>
           <span class="dash-side days">${n === null ? 'Not yet' : n === 0 ? '<b>Today</b>' : `<b>${n}</b>day${n === 1 ? '' : 's'}`}</span></button></li>`;
-      }).join('')}</ul>` : '<p class="dash-empty">No skills yet. Add one in the Skills tab.</p>'}
+      }).join('')}</ul><p class="hint-line prog-hint">Hold to move. Swipe left to remove.</p>` : `<p class="dash-empty">${off.length ? 'This list is empty. Your skills and history are still in their tabs.' : 'No skills yet. Add one in the Skills tab.'}</p>`}
+      ${off.length ? `<button type="button" class="btn sm ghost block dash-more" data-act="prog-off">${off.length} removed · add back</button>` : ''}
       ${rest ? `<button type="button" class="btn sm ghost block dash-more" data-act="nav" data-view="skills">${rest} not started · see all skills</button>` : ''}
       </div>
     </section>`;
@@ -3181,7 +3212,7 @@
 
   function renderPlanPage() {
     const items = planToday().items.filter(planFind);
-    return `<button type="button" class="back-btn" data-act="nav" data-view="home">${I.chev}<span>Home</span></button>
+    return `<button type="button" class="back-btn" data-act="nav" data-view="home">${I.chev}<span>Back</span></button>
       <div class="section-head"><div><h1 class="page-title">Plan Today</h1><p class="page-sub">${WEEKDAYS[weekdayOf(todayISO())]} ${esc(fmtDate(todayISO()))}</p></div></div>
       ${items.length ? '' : '<div class="card empty plan-empty">Add what’s on today’s board. You’ll see what you did last time and a target for each one.</div>'}
       <button type="button" class="btn primary block plan-add" data-act="plan-add">${I.plus} Add a movement</button>
@@ -4273,6 +4304,105 @@
   $('#nav').addEventListener('scroll', navFade, { passive: true });
   window.addEventListener('resize', navFade);
 
+  /* ---------- Progressions: hold to move, swipe left to remove ---------- */
+  (() => {
+    const HOLD = 400, SLOP = 9, OPEN = 96;
+    let g = null; let open = null; let swallow = 0;
+    const rowOf = (li) => li.querySelector('.prog-row');
+    const slide = (li, x, anim) => { li.classList.toggle('sliding', !anim); rowOf(li).style.transform = x ? `translateX(${x}px)` : ''; li.querySelector('.prog-del').style.width = `${Math.max(OPEN, -x)}px`; };
+    const shut = () => { if (!open) return; const li = open; open = null; li.classList.remove('open', 'far'); if (li.isConnected) slide(li, 0, true); };
+    const stop = () => { if (!g) return; clearTimeout(g.t); cancelAnimationFrame(g.raf); g = null; };
+
+    function lift() {
+      if (!g || !g.li.isConnected) { stop(); return; }
+      shut(); g.mode = 'move';
+      g.items = [...g.li.parentNode.children]; g.from = g.items.indexOf(g.li); g.to = g.from;
+      g.box = g.items.map((el) => { const q = el.getBoundingClientRect(); return { top: q.top + window.scrollY, h: q.height }; });
+      g.y0 = g.y + window.scrollY;
+      g.li.parentNode.classList.add('moving'); g.li.classList.add('lifted');
+      const sel = window.getSelection && window.getSelection(); if (sel) sel.removeAllRanges();
+      const tick = () => { // scroll when the finger is near the top or bottom of the screen
+        if (!g || g.mode !== 'move') return;
+        const top = $('.topbar').getBoundingClientRect().bottom + 50; const low = window.innerHeight - 70;
+        const last = g.box[g.box.length - 1]; // only while more of the list is out of sight
+        const above = g.box[0].top - window.scrollY < top - 40; const below = last.top + last.h - window.scrollY > window.innerHeight - 24;
+        const v = g.y < top && above ? -Math.min(12, (top - g.y) / 5) : g.y > low && below ? Math.min(12, (g.y - low) / 5) : 0;
+        if (v) { window.scrollBy(0, v); drag(); }
+        g.raf = requestAnimationFrame(tick);
+      };
+      drag(); tick();
+    }
+    function drag() {
+      const b = g.box; const me = b[g.from]; const last = b[b.length - 1];
+      const dy = Math.max(b[0].top - me.top, Math.min(last.top + last.h - me.h - me.top, g.y + window.scrollY - g.y0));
+      const up = me.top + dy; const down = up + me.h; g.to = g.from;
+      b.forEach((q, i) => { const mid = q.top + q.h / 2; if (i < g.from && up < mid) g.to = Math.min(g.to, i); if (i > g.from && down > mid) g.to = i; });
+      g.li.style.transform = `translateY(${dy}px) scale(1.02)`;
+      g.items.forEach((el, i) => { if (i === g.from) return;
+        const by = i < g.from && i >= g.to ? me.h : i > g.from && i <= g.to ? -me.h : 0; el.style.transform = by ? `translateY(${by}px)` : ''; });
+    }
+
+    function begin(target, x, y) {
+      stop(); swallow = 0;
+      const li = target.closest && target.closest('.prog-item');
+      if (open && open !== li) { shut(); if (li) swallow = Date.now() + 700; return; }
+      if (!li || target.closest('.prog-del')) return;
+      g = { li, x0: x, y0: y, x, y, mode: '', base: open === li ? -OPEN : 0, w: li.offsetWidth };
+      g.t = setTimeout(lift, HOLD);
+    }
+    // Returns true when the gesture is ours, so the page should not scroll.
+    function move(x, y) {
+      if (!g) return false;
+      g.x = x; g.y = y;
+      const dx = x - g.x0; const dy = y - g.y0;
+      if (!g.mode) {
+        if (Math.abs(dx) < SLOP && Math.abs(dy) < SLOP) return false;
+        if (Math.abs(dy) >= Math.abs(dx) || (dx > 0 && !g.base)) { stop(); return false; } // scrolling
+        clearTimeout(g.t); g.mode = 'swipe';
+      }
+      if (g.mode === 'move') { drag(); return true; }
+      g.pos = Math.min(0, g.base + dx); g.li.classList.add('open'); g.li.classList.toggle('far', -g.pos > g.w * 0.55); slide(g.li, g.pos);
+      return true;
+    }
+    function end(cancelled) {
+      if (!g) return false;
+      const { li, mode, items, from, to, pos, w, base } = g; stop();
+      if (!mode) { if (base && !cancelled) { shut(); swallow = Date.now() + 700; } return false; }
+      swallow = Date.now() + 700;
+      if (mode === 'move') {
+        const ids = items.map((el) => el.dataset.prog);
+        items.forEach((el) => { el.style.transform = ''; }); li.classList.remove('lifted'); li.parentNode?.classList.remove('moving');
+        if (!cancelled && to !== from) { ids.splice(to, 0, ids.splice(from, 1)[0]); saveProgOrder(ids); }
+      } else if (!cancelled && -pos > w * 0.55) {
+        open = null; slide(li, -w, true); const id = li.dataset.prog; setTimeout(() => hideProg(id), 180);
+      } else if (!cancelled && -pos > OPEN / 2) { open = li; li.classList.remove('far'); slide(li, -OPEN, true); } else { open = li; shut(); }
+      return true;
+    }
+
+    // Touch. touchmove must not be passive, or the page would scroll under the finger.
+    document.addEventListener('touchstart', (e) => { if (e.touches.length > 1) { end(true); return; } begin(e.target, e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+    document.addEventListener('touchmove', (e) => { if (g && move(e.touches[0].clientX, e.touches[0].clientY) && e.cancelable) e.preventDefault(); }, { passive: false });
+    document.addEventListener('touchend', (e) => { if (end(false) && e.cancelable) e.preventDefault(); }, { passive: false });
+    document.addEventListener('touchcancel', () => end(true));
+    // Mouse and trackpad.
+    document.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' && e.button === 0) begin(e.target, e.clientX, e.clientY); });
+    document.addEventListener('pointermove', (e) => { if (g && e.pointerType === 'mouse') move(e.clientX, e.clientY); });
+    document.addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse') end(false); });
+    document.addEventListener('dragstart', (e) => { if (e.target.closest?.('.prog-item')) e.preventDefault(); });
+    document.addEventListener('contextmenu', (e) => { if (e.target.closest?.('.prog-item')) e.preventDefault(); });
+    // The tap that ends a hold or swipe must not open the exercise.
+    document.addEventListener('click', (e) => { if (Date.now() < swallow && e.target.closest('.prog-row')) { swallow = 0; e.preventDefault(); e.stopPropagation(); } }, true);
+    // Keyboard: Alt with the arrows moves, Delete removes.
+    document.addEventListener('keydown', (e) => {
+      const li = e.target.closest?.('.prog-row') && e.target.closest('.prog-item'); if (!li) return;
+      const ids = [...li.parentNode.children].map((el) => el.dataset.prog); const id = li.dataset.prog; const i = ids.indexOf(id);
+      if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); hideProg(id); return; }
+      const to = !e.altKey ? -1 : e.key === 'ArrowUp' ? i - 1 : e.key === 'ArrowDown' ? i + 1 : -1;
+      if (to < 0 || to >= ids.length) return;
+      e.preventDefault(); ids.splice(to, 0, ids.splice(i, 1)[0]); saveProgOrder(ids); $(`[data-prog="${id}"] .prog-row`).focus();
+    });
+  })();
+
   /* ---------- Event delegation ---------- */
   document.addEventListener('change', (e) => {
     const f = e.target.closest('[data-plan]');
@@ -4322,6 +4452,8 @@
       case 'week-day':
         ui.pick = ui.pick === b.dataset.d ? '' : b.dataset.d; render(); $(`[data-act=week-day][data-d="${b.dataset.d}"]`).focus({ preventScroll: true });
         break;
+      case 'prog-remove': hideProg(b.dataset.id); break;
+      case 'prog-off': progOffSheet(); break;
       case 'toggle-milestones': case 'toggle-prs': case 'toggle-favs': {
         const key = { 'toggle-milestones': 'msClosed', 'toggle-prs': 'prsClosed', 'toggle-favs': 'favsClosed' }[b.dataset.act];
         state.settings[key] = !state.settings[key]; save(); render();
