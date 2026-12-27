@@ -1072,7 +1072,10 @@ p.td-line { min-height: 32px; }
 .ms-actions { flex: none; display: flex; align-items: center; gap: 8px; }
 /* All section tabs visible on phones: two rows instead of sideways scrolling. */
 @media (max-width: 699px) {
-  .topbar .topnav { display: grid; grid-template-columns: repeat(4, auto); gap: 2px; overflow: visible; }
+  .topbar .topnav { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; overflow: visible; }
+  .topbar .topnav button { flex: 1 0 auto; order: 0; }
+  .topbar .topnav::after { content: ""; flex-basis: 100%; order: 1; }
+  .topbar .topnav button:nth-child(n+6) { order: 2; }
   .topbar .topnav.fade-l, .topbar .topnav.fade-r { -webkit-mask-image: none; mask-image: none; }
   .topbar .topnav button { padding: 0 4px; }
 }
@@ -1111,3 +1114,9 @@ p.td-line { min-height: 32px; }
 .tb-planwod { margin-top: 14px; padding: 14px; }
 .tb-planhead { display: flex; align-items: center; justify-content: space-between; }
 .tb-note { margin: 0 0 14px; font-size: 14px; line-height: 1.4; color: var(--text-2); }
+
+.stretch-h { margin: 18px 0 8px; font-size: 14px; color: var(--text-2); }
+.tb-num input { appearance: textfield; -moz-appearance: textfield; }
+.tb-num input::-webkit-inner-spin-button, .tb-num input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.page-gear button, .lib-gear button { flex: 1 0 auto; white-space: nowrap; padding-left: 6px; padding-right: 6px; }
+[data-rtab="travel"] { box-shadow: inset 0 0 0 2px var(--accent); }

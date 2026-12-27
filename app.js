@@ -593,17 +593,24 @@
   // Body Exercises: skills that live on their own tab. The library decides, unless the user has moved one.
   const bodyKeys = () => (window.NEXTREP_LIBRARY || {}).BODYWEIGHT || [];
   const cardioKeys = () => (window.NEXTREP_LIBRARY || {}).CARDIO || [];
-  const isBodySkill = (sk) => (typeof sk.bodyweight === 'boolean' ? sk.bodyweight : bodyKeys().includes(sk.key) || cardioKeys().includes(sk.key));
+  // Stretches are simple like body exercises, on a tab of their own.
+  const stretchKeys = () => (window.NEXTREP_LIBRARY || {}).STRETCHES || [];
+  const isStretch = (sk) => (typeof sk.stretch === 'boolean' ? sk.stretch : stretchKeys().includes(sk.key));
+  const isBodySkill = (sk) => isStretch(sk) || (typeof sk.bodyweight === 'boolean' ? sk.bodyweight : bodyKeys().includes(sk.key) || cardioKeys().includes(sk.key));
+  const tabOfSkill = (sk) => (isStretch(sk) ? 'stretches' : isBodySkill(sk) ? 'bodyweight' : 'skills');
+  const SKILL_TABS = { skills: 'Skills', bodyweight: 'Body Exercises', stretches: 'Stretches' };
+  const inPilates = (x) => ((window.NEXTREP_LIBRARY || {}).PILATES || []).includes(x.key);
+  const gearOk = (x, g) => g === 'all' || (g === 'pilates' ? inPilates(x) : g === 'needs' ? needsGear(x) : bodyKeys().includes(x.key) && !needsGear(x));
   const needsGear = (x) => ((window.NEXTREP_LIBRARY || {}).EQUIPMENT || []).includes(x.key);
   // The common ones are put on the tab once. Removed or deleted ones stay gone.
   function addBodyExercises(src, out) {
     out.seededBodyKeys = Array.isArray(src.seededBodyKeys) ? src.seededBodyKeys.slice() : [];
     ((window.NEXTREP_LIBRARY || {}).SKILLS || []).forEach(([key, name, , also, description, movements, stages, howTo]) => {
-      if (!bodyKeys().includes(key) || out.seededBodyKeys.includes(key)) return;
+      if (!(bodyKeys().includes(key) || stretchKeys().includes(key)) || out.seededBodyKeys.includes(key)) return;
       out.seededBodyKeys.push(key);
       const names = [name, ...also].map(norm);
       const own = out.skills.find((x) => x.key === key || names.includes(norm(x.name)));
-      if (own) { if (typeof own.bodyweight !== 'boolean') own.bodyweight = true; return; } // keep the user's own version
+      if (own) { if (typeof own.bodyweight !== 'boolean' && !stretchKeys().includes(key)) own.bodyweight = true; return; } // keep the user's own version
       out.skills.push(blankSkill({ key, name, description, movements: movements.slice(), stages: stages.map(([g, n, c]) => Object.assign(S(g, n, c), { howTo })) }));
     });
   }
@@ -652,7 +659,7 @@
     // Before Light had its own colour, one choice covered both, so start from that.
     if (!ACCENTS.some(([k]) => k === out.settings.lightAccent)) out.settings.lightAccent = out.settings.accent;
     if (out.settings.ratioBasis !== 'single') out.settings.ratioBasis = 'e1';
-    if (!['home', 'routines', 'skills', 'bodyweight', 'lifts', 'machines', 'body', 'ratios', 'wods', 'plan'].includes(out.settings.view)) out.settings.view = 'home';
+    if (!['home', 'routines', 'skills', 'bodyweight', 'stretches', 'lifts', 'machines', 'body', 'ratios', 'wods', 'plan'].includes(out.settings.view)) out.settings.view = 'home';
     out.settings.tabOrder = tabOrder(out.settings.tabOrder);
     out.settings.dashOrder = dashOrder(out.settings.dashOrder);
     out.settings.toolOrder = toolOrder(out.settings.toolOrder);
@@ -667,6 +674,7 @@
         key,
         name: String(sk.name || 'Untitled skill'),
         ...(typeof sk.bodyweight === 'boolean' ? { bodyweight: sk.bodyweight } : {}), // which tab the user chose; absent = the library decides
+        ...(typeof sk.stretch === 'boolean' ? { stretch: sk.stretch } : {}),
         ...(typeof sk.logBox === 'boolean' ? { logBox: sk.logBox } : {}),
         ...(typeof sk.lowerBox === 'boolean' ? { lowerBox: sk.lowerBox } : {}),
         description: String(sk.description || ''),
@@ -748,7 +756,7 @@
   save();
 
   /* ---------- UI state (not saved) ---------- */
-  const ui = { listEdit: '', rtab: 'mine', recSwap: {}, tab: {}, liftEditing: false, gear: 'all', detail: { routines: null, skills: null, bodyweight: null, lifts: null, machines: null, wods: null }, gridY: 0, fromHome: false, homeY: 0, week: 0, day: '' }; // per skill/lift id; tab: 'stages' | 'reps'
+  const ui = { listEdit: '', rtab: 'mine', recSwap: {}, tab: {}, liftEditing: false, gear: 'all', detail: { routines: null, skills: null, bodyweight: null, stretches: null, lifts: null, machines: null, wods: null }, gridY: 0, fromHome: false, homeY: 0, week: 0, day: '' }; // per skill/lift id; tab: 'stages' | 'reps'
 
   /* ---------- Derived ---------- */
   const progressOf = (sk) => {
@@ -847,7 +855,7 @@
     return true;
   }
 
-  const GEAR = [['all', 'All'], ['none', 'No equipment'], ['needs', 'Equipment']];
+  const GEAR = [['all', 'All'], ['none', 'No equipment'], ['needs', 'Equipment'], ['pilates', 'Pilates']];
   // Search on Lifts and Machines: hides capsules in place, so the keyboard stays open while typing.
   function applyFind() {
     const box = $('#list-find'); if (!box) return;
@@ -886,12 +894,14 @@
     if (state.settings.view === 'body') { app.innerHTML = renderBodyPage(); renderBanner(); return; }
     if (state.settings.view === 'ratios') { app.innerHTML = renderRatiosPage(); renderBanner(); return; }
     if (state.settings.view === 'wods') { app.innerHTML = renderWodsPage(); renderBanner(); return; }
-    const bw = state.settings.view === 'bodyweight';
-    const mine = state.skills.filter((x) => isBodySkill(x) === bw);
-    const shown = mine.find((x) => x.id === ui.detail[bw ? 'bodyweight' : 'skills']);
-    if (shown) { app.innerHTML = backRow(bw ? 'All body exercises' : 'All skills', 'skills', shown) + renderSkill(shown) + removedRow('skills', shown); renderBanner(); return; }
+    const tab = ['bodyweight', 'stretches'].includes(state.settings.view) ? state.settings.view : 'skills';
+    const bw = tab === 'bodyweight';
+    const mine = state.skills.filter((x) => tabOfSkill(x) === tab);
+    const shown = mine.find((x) => x.id === ui.detail[tab]);
+    if (tab === 'stretches' && !shown) { app.innerHTML = renderStretchesPage(mine); renderBanner(); return; }
+    if (shown) { app.innerHTML = backRow({ skills: 'All skills', bodyweight: 'All body exercises', stretches: 'All stretches' }[tab], 'skills', shown) + renderSkill(shown) + removedRow('skills', shown); renderBanner(); return; }
     // Your own exercises have no equipment information, so they show only under All.
-    const list = bw && ui.gear !== 'all' ? mine.filter((x) => (ui.gear === 'needs' ? needsGear(x) : bodyKeys().includes(x.key) && !needsGear(x))) : mine;
+    const list = bw && ui.gear !== 'all' ? mine.filter((x) => gearOk(x, ui.gear)) : mine;
     const quick = listEditing(mine.length);
     const all = list.map((sk) => progressOf(sk));
     const doneAll = all.reduce((n, p) => n + p.done, 0);
@@ -912,8 +922,25 @@
     renderBanner();
   }
 
+  /* ---------- Stretches, grouped by part of the body ---------- */
+  function renderStretchesPage(mine) {
+    const quick = listEditing(mine.length);
+    const lib = (window.NEXTREP_LIBRARY || {}).SKILLS || [];
+    const groupOf = (x) => (((lib.find((s) => s[0] === x.key) || [])[2] || '').split('Stretches: ')[1]) || 'your own';
+    const groups = ['neck and shoulders', 'chest and back', 'hips and glutes', 'legs', 'your own'].map((g) => {
+      const list = mine.filter((x) => groupOf(x) === g); if (!list.length) return '';
+      return `<h2 class="stretch-h">${g.charAt(0).toUpperCase() + g.slice(1)}</h2>${capsuleGrid(list, quick ? minusCapsule('skills', skillCapsule) : skillCapsule)}`;
+    }).join('');
+    return `<div class="section-head"><div><h1 class="page-title">Stretches</h1><p class="page-sub">${mine.length} stretch${mine.length === 1 ? '' : 'es'}</p></div>
+        <div class="head-actions"><button class="btn sm" data-act="add-skill">${I.plus} Stretch</button>${editBtn(mine.length, quick)}</div></div>
+      <p class="hint-line">Starting suggestion: hold 10 to 30 seconds, repeat to about 60 seconds, at least 2 to 3 days a week. Ease in without bouncing.</p>
+      ${quick ? editHint : ''}${groups || '<div class="card empty">No stretches yet. Add one to start.</div>'}
+      <p class="footnote">Saved on this device${store.persistent ? '' : ' (temporarily)'}</p>`;
+  }
+
   /* ---------- Capsule overview (Skills, Lifts and WODs) ---------- */
-  const FIGS = ['ctread', 'crower', 'cbike', 'cairbike', 'cski', 'celliptical', 'cstairs', 'deadhang', 'scappullup', 'pikepu', 'boxdip', 'ringpu', 'declinepu', 'shouldertap', 'mountainclimber', 'bicycle', 'russiantwist', 'vup', 'deadbug', 'legraise', 'cossack', 'wallsit', 'broadjump', 'tuckjump', 'bearcrawl', 'birddog', 'calfraise', 'glutebridge', 'highknees', 'inchworm', 'jumpingjack', 'nordic', 'sideplank', 'superman', 'mhack', 'mlegcurl', 'mlyingcurl', 'mcalf', 'mabduct', 'madduct', 'mkickback', 'mincline', 'mpecdeck', 'mcrossover', 'mrow', 'mmachinerow', 'mrevdeck', 'mbackext', 'mshoulder', 'mlateral', 'mcurl', 'mpreacher', 'mcablecurl', 'mpushdown', 'mabcrunch', 'mcablecrunch', 'msmithsq', 'msmithbench', 'mlegpress', 'mpulldown', 'mchest', 'mlegext', 'bmu', 'pullup', 'c2b', 't2b', 'hspu', 'du', 'squat', 'deadlift', 'bench', 'ohp', 'clean', 'snatch', 'fran', 'cindy', 'murph',
+  const FIGS = ['stneck','stcross','sttricep','stwrist','stneedle','stchest','stchild','stcatcow','stcobra','sttwist','stlat','sthipflex','stpigeon','stfigure4','stbutterfly','stworld','stquad','stham','stfold','stcalf','pihalfroll','pihundred','pirollup','pilegcircle','pirollball','pisinglestr','pidoublestr','piscissors','picriss','pispine','pisaw','piswan','piswim','pisidekick','piteaser','clamshell','firehydrant','donkeykick','pelvicfloor','pelvictilt','breathing','heelslide','pogohop','bdpull','bdrow','bdface','bdpress','bdohp','bdsquat','bddead','bdwalk','bdcurl','bdtri',
+    'ctread', 'crower', 'cbike', 'cairbike', 'cski', 'celliptical', 'cstairs', 'deadhang', 'scappullup', 'pikepu', 'boxdip', 'ringpu', 'declinepu', 'shouldertap', 'mountainclimber', 'bicycle', 'russiantwist', 'vup', 'deadbug', 'legraise', 'cossack', 'wallsit', 'broadjump', 'tuckjump', 'bearcrawl', 'birddog', 'calfraise', 'glutebridge', 'highknees', 'inchworm', 'jumpingjack', 'nordic', 'sideplank', 'superman', 'mhack', 'mlegcurl', 'mlyingcurl', 'mcalf', 'mabduct', 'madduct', 'mkickback', 'mincline', 'mpecdeck', 'mcrossover', 'mrow', 'mmachinerow', 'mrevdeck', 'mbackext', 'mshoulder', 'mlateral', 'mcurl', 'mpreacher', 'mcablecurl', 'mpushdown', 'mabcrunch', 'mcablecrunch', 'msmithsq', 'msmithbench', 'mlegpress', 'mpulldown', 'mchest', 'mlegext', 'bmu', 'pullup', 'c2b', 't2b', 'hspu', 'du', 'squat', 'deadlift', 'bench', 'ohp', 'clean', 'snatch', 'fran', 'cindy', 'murph',
     'pushpress', 'curl', 'cj', 'dbcurl', 'dbbench', 'dbohp', 'fsquat', 'hpclean', 'ohsquat', 'pclean', 'psnatch', 'daniel',
     'rmu', 'ringdip', 'hswalk', 'pistol', 'rope', 'pushup', 'wallwalk',
     'ringrow', 'lpullup', 'skincat', 'bardip', 'hshold', 'kte', 'lsit', 'situp', 'ghdsu', 'backext', 'plank', 'hollow', 'airsquat', 'lunge', 'stepup', 'boxjump', 'burpee', 'bbjo', 'wallball', 'su', 'tu', 'zercher', 'boxsquat', 'goblet', 'dbfsquat', 'bulgarian', 'frlunge', 'dblunge', 'sumodl', 'rdl', 'trapdl', 'sdhp', 'goodmorning', 'hipthrust', 'pushjerk', 'splitjerk', 'incline', 'cgbench', 'dbpushpress', 'bbrow', 'dbrow', 'thruster', 'cluster', 'hclean', 'hpsnatch', 'hsnatch', 'snbalance', 'musclesn', 'dbsnatch', 'dbthruster', 'dbclean', 'kbswing', 'tgu', 'amanda', 'angie', 'annie', 'barbara', 'chelsea', 'diane', 'elizabeth', 'eva', 'grace', 'helen', 'isabel', 'jackie', 'karen', 'kelly', 'linda', 'mary', 'nancy', 'nastygirls', 'badger', 'dt', 'jt', 'michael', 'nate', 'randy', 'cftotal', 'fgb', 'filthy50', 'run400', 'run1mi', 'run5k', 'row500', 'row2k'];
@@ -1327,7 +1354,7 @@
   const onMachines = () => state.settings.view === 'machines';
   const pageLifts = () => state.lifts.filter((l) => !!l.machine === onMachines());
   // Which tab an item lives under: machines are stored with the lifts, body exercises with the skills.
-  const viewOf = (kind, id) => (kind === 'lifts' && (findLift(id) || {}).machine ? 'machines' : kind === 'skills' && isBodySkill(findSkill(id) || {}) ? 'bodyweight' : kind);
+  const viewOf = (kind, id) => (kind === 'lifts' && (findLift(id) || {}).machine ? 'machines' : kind === 'skills' ? tabOfSkill(findSkill(id) || {}) : kind);
 
   function deleteLift(id) {
     const l = findLift(id); if (!l) return;
@@ -2427,6 +2454,7 @@
     ['routines', 'Routines', ''],
     ['skills', 'Skills', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M12 8l-5 4M12 8l5 4M12 14l-4 3M12 14l4 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'],
     ['bodyweight', 'Body Exercises', ''],
+    ['stretches', 'Stretches', ''],
     ['machines', 'Machines', ''],
     ['lifts', 'Lifts', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'],
     ['body', 'Metrics', ''],
@@ -2435,11 +2463,12 @@
   ];
   // Home always stays first; the other buttons follow the order chosen in Settings.
   function tabOrder(saved) {
-    const keys = ['routines', 'skills', 'bodyweight', 'lifts', 'machines', 'body', 'ratios', 'wods'];
+    const keys = ['routines', 'skills', 'bodyweight', 'stretches', 'lifts', 'machines', 'body', 'ratios', 'wods'];
     const picked = (Array.isArray(saved) ? saved : []).filter((k, i, a) => keys.includes(k) && a.indexOf(k) === i);
     if (picked.length && !picked.includes('routines')) picked.unshift('routines'); // an order saved before Routines existed
     // An order saved before Body Exercises existed: put it next to Skills.
     if (picked.includes('skills') && !picked.includes('bodyweight')) picked.splice(picked.indexOf('skills') + 1, 0, 'bodyweight');
+    if (picked.includes('bodyweight') && !picked.includes('stretches')) picked.splice(picked.indexOf('bodyweight') + 1, 0, 'stretches');
     return picked.concat(keys.filter((k) => !picked.includes(k)));
   }
   function dashOrder(saved) {
@@ -2563,7 +2592,7 @@
   const libItems = (() => {
     const L = LIBRARY; const out = { skills: [], lifts: [], wods: [] };
     SEED_ORDER.forEach((key) => { const s = SEEDS[key](); out.skills.push({ key, name: shortName(s), group: BUILT_IN_GROUPS.skills[key], also: [...(BUILT_IN_ALSO[key] || []), s.name], info: () => (bodyKeys().includes(key) ? s.description : `${s.description} ${s.stages.length} stages.`), make: () => seedSkill(key) }); });
-    L.SKILLS.forEach(([key, name, group, also, description, movements, stages, howTo]) => out.skills.push({ key, name, group, also, info: () => (bodyKeys().includes(key) || cardioKeys().includes(key) ? description : `${description} ${stages.length} stages.`),
+    L.SKILLS.forEach(([key, name, group, also, description, movements, stages, howTo]) => out.skills.push({ key, name, group, also, info: () => (bodyKeys().includes(key) || cardioKeys().includes(key) || stretchKeys().includes(key) ? description : `${description} ${stages.length} stages.`),
       make: () => blankSkill({ key, name, description, movements: movements.slice(), stages: stages.map(([g, n, c]) => Object.assign(S(g, n, c), { howTo })) }) }));
     LIFT_SEEDS.forEach(([key, name]) => out.lifts.push({ key, name, group: BUILT_IN_GROUPS.lifts[key] || 'Olympic lifts and complexes', also: BUILT_IN_ALSO[key] || [], info: () => (PER_HAND_KEYS.includes(key) ? 'Weight logged per hand' : ''), make: () => seedLift(key) }));
     L.LIFTS.forEach(([key, name, group, also, note, perHand]) => out.lifts.push({ key, name, group, also, info: () => note + (perHand ? ' · weight logged per hand' : ''), make: () => blankLift({ key, name, perHand: !!perHand }) }));
@@ -2578,7 +2607,7 @@
     return out;
   })();
   const LIB_GROUPS = {
-    skills: ['Pulling', 'Pressing', 'Core', 'Legs', 'Jumping and conditioning', 'Cardio machines'],
+    skills: ['Pulling', 'Pressing', 'Core', 'Legs', 'Jumping and conditioning', 'Pilates', 'Glutes and pelvic floor', 'Resistance bands', 'Cardio machines', 'Stretches: neck and shoulders', 'Stretches: chest and back', 'Stretches: hips and glutes', 'Stretches: legs'],
     lifts: ['Squats', 'Deadlifts and hinges', 'Presses', 'Rows', 'Curls', 'Olympic lifts and complexes', 'Dumbbell and kettlebell'],
     wods: ['Girls', 'Heroes', 'Other benchmarks', 'Running and rowing'],
   };
@@ -2587,7 +2616,7 @@
   const libOwned = (it) => state[it.kind].find((x) => x.key === it.key) || [it.name, ...it.also].map((n) => sameNamed(it.kind, n)).find(Boolean);
   /* ---------- Remove from the list, keeping history ---------- */
   const listName = { skills: 'Progression List', lifts: 'Progression List', wods: 'Progression List' };
-  const removedRow = (kind, x) => `<div class="remove-row"><button type="button" class="btn block" data-act="remove-item" data-kind="${kind}" data-id="${x.id}">Remove from ${kind === 'skills' && isBodySkill(x) ? 'Body Exercises' : listName[kind]}</button><p>Your history is saved. Add it back any time.</p></div>`;
+  const removedRow = (kind, x) => `<div class="remove-row"><button type="button" class="btn block" data-act="remove-item" data-kind="${kind}" data-id="${x.id}">Remove from ${kind === 'skills' && isBodySkill(x) ? SKILL_TABS[tabOfSkill(x)] : listName[kind]}</button><p>Your history is saved. Add it back any time.</p></div>`;
   const removedMatch = (kind, key, names) => state.removed[kind].find((x) => (key && x.key === key) || names.some((n) => n && [x.name, shortName(x)].some((m) => canon(m) === canon(n))));
   function removeItem(kind, id) {
     const i = state[kind].findIndex((x) => x.id === id); if (i < 0) return;
@@ -2612,13 +2641,16 @@
     return libItems[kind].filter((it) => { const hay = canon([it.name, ...it.also, it.group, kind === 'wods' ? it.info() : ''].join(' ')); return words.every((w) => ` ${hay}`.includes(` ${w}`)); });
   }
   // On the Machines tab the library lists only machines, and on Body Exercises only those.
-  function librarySheet(startKind, mach = false, bw = false) {
+  function librarySheet(startKind, mach = false, sub = '') {
     let kind = startKind;
-    const inTab = (x) => !!x.machine === mach && (kind !== 'skills' || isBodySkill(x) === bw);
+    const bw = sub === 'bodyweight'; const st = sub === 'stretches';
+    const inTab = (x) => !!x.machine === mach && (kind !== 'skills' || tabOfSkill(x) === (sub || 'skills'));
+    // Library entries are looked at as if already added, to know which tab they belong to.
+    const tabOfItem = (x) => tabOfSkill({ key: x.key });
     let gear = bw ? ui.gear : 'all'; // Body Exercises only: all, none (no equipment) or needs
-    const hitsFor = (k, q) => libSearch(k, q).filter((x) => !!x.machine === mach && (k !== 'skills' || isBodySkill(x) === bw) && (!bw || gear === 'all' || needsGear(x) === (gear === 'needs')));
-    openSheet(`<div class="lib"><div class="lib-top"><div class="lib-head"><h2 id="sheetTitle">${mach ? 'Add a machine' : bw ? 'Add a body exercise' : 'Add from the library'}</h2><button type="button" class="btn sm ghost" data-x="close">Done</button></div>
-      <div class="seg lib-tabs" role="group" aria-label="Library section" ${mach || bw ? 'hidden' : ''}>${Object.entries(LIB_KINDS).map(([k, [l]]) => `<button type="button" data-kind="${k}">${l}<span class="lib-n"></span></button>`).join('')}</div>
+    const hitsFor = (k, q) => libSearch(k, q).filter((x) => !!x.machine === mach && (k !== 'skills' || tabOfItem(x) === (sub || 'skills')) && (!bw || gearOk(x, gear)));
+    openSheet(`<div class="lib"><div class="lib-top"><div class="lib-head"><h2 id="sheetTitle">${mach ? 'Add a machine' : bw ? 'Add a body exercise' : st ? 'Add a stretch' : 'Add from the library'}</h2><button type="button" class="btn sm ghost" data-x="close">Done</button></div>
+      <div class="seg lib-tabs" role="group" aria-label="Library section" ${mach || sub ? 'hidden' : ''}>${Object.entries(LIB_KINDS).map(([k, [l]]) => `<button type="button" data-kind="${k}">${l}<span class="lib-n"></span></button>`).join('')}</div>
       <div class="find find-lib"><label class="field lib-search"><span class="sr">Search the library</span><input id="lib-q" type="text" inputmode="search" role="searchbox" placeholder="Search by name or type" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label><button type="button" class="find-x" data-find-x aria-label="Clear search"><span aria-hidden="true">✕</span></button></div>
       <div class="seg lib-gear" role="group" aria-label="Equipment" ${bw ? '' : 'hidden'}>${GEAR.map(([k, l]) => `<button type="button" data-gear="${k}">${l}</button>`).join('')}</div></div>
       <div id="lib-list"></div><div id="lib-page" hidden></div></div>`, (body) => {
@@ -2641,12 +2673,12 @@
         const text = q.value.trim();
         root.querySelectorAll('.lib-tabs button').forEach((b) => { const on = b.dataset.kind === kind; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.querySelector('.lib-n').textContent = text ? ` ${hitsFor(b.dataset.kind, text).length}` : ''; });
         root.querySelectorAll('.lib-gear button').forEach((b) => { const on = b.dataset.gear === gear; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-        const hits = hitsFor(kind, text); const one = mach ? 'machine' : bw ? 'exercise' : LIB_KINDS[kind][1];
+        const hits = hitsFor(kind, text); const one = mach ? 'machine' : bw ? 'exercise' : st ? 'stretch' : LIB_KINDS[kind][1];
         const taken = text && sameNamed(kind, text);
         list.innerHTML = `<button type="button" class="btn block lib-own" data-x="own">${I.plus} ${text && !taken ? `Create “${esc(text)}” yourself` : `Create your own ${one}`}</button>
           ${removedHTML(kind, text)}
           ${hits.length ? (mach ? MACHINE_GROUPS : LIB_GROUPS[kind]).map((g) => { const rows = hits.filter((x) => x.group === g && (libOwned(x) || !removedMatch(kind, x.key, [x.name, ...x.also]))).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })); return rows.length ? `<h3 class="sheet-sub lib-g">${g}</h3><ul class="lib-list">${rows.map(row).join('')}</ul>` : ''; }).join('')
-            : `<p class="muted lib-none" role="status">No ${one}s match “${esc(text)}”${bw && gear !== 'all' ? ` under ${gear === 'none' ? 'No equipment' : 'Equipment'}. Try All` : ''}.</p>`}`;
+            : `<p class="muted lib-none" role="status">No ${one === 'stretch' ? 'stretche' : one}s match “${esc(text)}”${bw && gear !== 'all' ? ` under ${(GEAR.find(([k]) => k === gear) || [])[1]}. Try All` : ''}.</p>`}`;
       };
       // Description page for one skill or lift, shown in place of the list.
       const top = root.querySelector('.lib-top'); const page = root.querySelector('#lib-page'); let opened = null; let listY = 0;
@@ -2684,7 +2716,7 @@
         if (b.dataset.info) { openPage(libItems[kind].find((x) => x.key === b.dataset.info)); return; }
         if (b.dataset.kind) { kind = b.dataset.kind; draw(); sheet.scrollTop = 0; return; }
         if (b.dataset.gear) { gear = b.dataset.gear; draw(); sheet.scrollTop = 0; return; }
-        if (b.dataset.x === 'own') { const t = q.value.trim(); const name = t && !sameNamed(kind, t) ? t : ''; if (kind === 'lifts') liftSheet(null, name, mach); else if (kind === 'skills') skillSheet(null, name, bw); else wodSheet(null, name); return; }
+        if (b.dataset.x === 'own') { const t = q.value.trim(); const name = t && !sameNamed(kind, t) ? t : ''; if (kind === 'lifts') liftSheet(null, name, mach); else if (kind === 'skills') skillSheet(null, name, sub); else wodSheet(null, name); return; }
         if (b.dataset.open) { show(kind, b.dataset.open); return; }
         if (b.dataset.restore) {
           const k = kind; const x = state.removed[k].find((y) => y.id === b.dataset.restore); if (!x) return;
@@ -2844,17 +2876,17 @@
   }
 
   /* ---------- Skill actions ---------- */
-  function skillSheet(skillId, name = '', asBody = false) {
+  function skillSheet(skillId, name = '', asTab = '') {
     const isNew = !skillId;
     const sk = isNew ? blankSkill({ name }) : findSkill(skillId);
     if (!sk) return;
-    const wasBody = isNew ? asBody : isBodySkill(sk); const one = wasBody ? 'exercise' : 'skill'; const One = wasBody ? 'Exercise' : 'Skill';
+    const was = isNew ? asTab || 'skills' : tabOfSkill(sk); const wasBody = was !== 'skills'; const one = { skills: 'skill', bodyweight: 'exercise', stretches: 'stretch' }[was]; const One = one.charAt(0).toUpperCase() + one.slice(1);
     openSheet(`
       <h2 id="sheetTitle">${isNew ? `Add ${one}` : `${One} settings`}</h2>
-      <label class="field" style="margin-top:12px"><span>${One} name</span><input id="f-sname" value="${esc(sk.name)}" placeholder="e.g. ${wasBody ? 'Star jump' : 'Ring muscle-up'}" autocomplete="off"></label>
+      <label class="field" style="margin-top:12px"><span>${One} name</span><input id="f-sname" value="${esc(sk.name)}" placeholder="e.g. ${{ skills: 'Ring muscle-up', bodyweight: 'Star jump', stretches: 'Wrist circles' }[was]}" autocomplete="off"></label>
       <label class="field"><span>Short description</span><input id="f-sdesc" value="${esc(sk.description)}" autocomplete="off"></label>
       <label class="field"><span>Movements for the best-reps log (one per line)</span><textarea id="f-smov" placeholder="e.g. Strict pull-up">${esc(sk.movements.join('\n'))}</textarea></label>
-      ${isNew ? '' : `<label class="check-row"><input id="f-body" type="checkbox" ${wasBody ? 'checked' : ''}><span>This is a body exercise (shows under Body Exercises)</span></label>`}
+      ${isNew ? '' : `<label class="field"><span>Shows under</span><select id="f-tab">${Object.entries(SKILL_TABS).map(([k, l]) => `<option value="${k}" ${was === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`}
       <label class="check-row"><input id="f-box" type="checkbox" ${usesBox(sk) ? 'checked' : ''}><span>Log box height</span></label>
       <label class="check-row" id="f-lowrow" ${usesBox(sk) ? '' : 'hidden'}><input id="f-low" type="checkbox" ${lowerBox(sk) ? 'checked' : ''}><span>A lower box is harder (for example, squatting to a box)</span></label>
       <div class="sheet-actions"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="save">${isNew ? `Add ${one}` : 'Save'}</button></div>
@@ -2871,12 +2903,12 @@
         sk.name = n;
         sk.description = root.querySelector('#f-sdesc').value.trim();
         sk.movements = root.querySelector('#f-smov').value.split('\n').map((s) => s.trim()).filter(Boolean);
-        const body = isNew ? asBody : root.querySelector('#f-body').checked; const to = body ? 'bodyweight' : 'skills';
-        if (body !== isBodySkill(sk)) sk.bodyweight = body;
+        const to = isNew ? was : root.querySelector('#f-tab').value;
+        if (isNew || to !== was) { sk.stretch = to === 'stretches'; sk.bodyweight = to !== 'skills'; }
         if (bx.checked !== usesBox(sk)) sk.logBox = bx.checked;
         if (lw.checked !== lowerBox(sk)) sk.lowerBox = lw.checked;
         if (isNew) { state.skills.push(sk); ui.detail[to] = sk.id; state.settings.view = to; }
-        else if (body !== wasBody && ui.detail[state.settings.view] === sk.id) { ui.detail[state.settings.view] = null; ui.detail[to] = sk.id; state.settings.view = to; }
+        else if (to !== was && ui.detail[state.settings.view] === sk.id) { ui.detail[state.settings.view] = null; ui.detail[to] = sk.id; state.settings.view = to; }
         save(); closeSheet(); render();
         if (isNew) toast(wasBody ? 'Exercise added' : `${One} added — add its stages`);
       };
@@ -3311,7 +3343,7 @@
       <div id="plan-page" hidden></div>`, (root) => {
       const q = root.querySelector('#plan-q'); const hits = root.querySelector('#plan-hits');
       const label = KIND_LABEL;
-      const tabName = (kind, x) => (x.machine ? 'Machines' : kind === 'skills' && isBodySkill(x) ? 'Body Exercises' : label[kind]);
+      const tabName = (kind, x) => (x.machine ? 'Machines' : kind === 'skills' && isBodySkill(x) ? SKILL_TABS[tabOfSkill(x)] : label[kind]);
       const draw = () => {
         const words = canon(q.value).split(' ').filter(Boolean);
         const chosen = new Set(toLog ? [] : (routine || planToday()).items.map((x) => x.ref));
@@ -3333,8 +3365,8 @@
         const recentIds = new Set(recent.map((c) => c.x.id));
         const named = (x) => (words.length && canon(shortName(x)).startsWith(words.join(' ')) ? 1 : 0); // typed the name itself
         const top = group('Recent', recent.map((c) => ownRow(c.kind, c.x, `Last done ${relDays(c.d)}`))) + group('★ Favourites', starred);
-        const mine = [['lifts', 'Lifts'], ['machines', 'Machines'], ['skills', 'Skills'], ['bodyweight', 'Body Exercises'], ['wods', 'Workouts']].map(([g, title]) => { const kind = g === 'machines' ? 'lifts' : g === 'bodyweight' ? 'skills' : g; const own = state[kind]
-          .filter((x) => !!x.machine === (g === 'machines') && (kind !== 'skills' || isBodySkill(x) === (g === 'bodyweight')) && !favs.has(favId(kind, x)) && !recentIds.has(x.id) && match(also(kind, x)))
+        const mine = [['lifts', 'Lifts'], ['machines', 'Machines'], ['skills', 'Skills'], ['bodyweight', 'Body Exercises'], ['stretches', 'Stretches'], ['wods', 'Workouts']].map(([g, title]) => { const kind = g === 'machines' ? 'lifts' : g === 'bodyweight' || g === 'stretches' ? 'skills' : g; const own = state[kind]
+          .filter((x) => !!x.machine === (g === 'machines') && (kind !== 'skills' || tabOfSkill(x) === g) && !favs.has(favId(kind, x)) && !recentIds.has(x.id) && match(also(kind, x)))
           .sort((a, b) => named(b) - named(a) || (b[PLAN_LOG[kind]].length > 0) - (a[PLAN_LOG[kind]].length > 0) || shortName(a).localeCompare(shortName(b)));
           return { hit: own.some(named) ? 1 : 0, html: group(title, own.map((x) => ownRow(kind, x, x[PLAN_LOG[kind]].length ? 'Has history' : 'Not logged yet'))) }; }).sort((a, b) => b.hit - a.hit).map((x) => x.html).join('');
         const lib = words.length ? group('From the library', Object.keys(label).flatMap((kind) => libSearch(kind, q.value)
@@ -3515,6 +3547,7 @@
   const FIRST_PICKS = ['ringrow', 'scappullup', 'mpulldown', 'mrow', 'pushup', 'mchest', 'bench', 'ohp', 'airsquat', 'lunge', 'squat', 'goblet', 'glutebridge', 'superman', 'deadlift', 'plank', 'deadbug', 'hollow', 'situp', 'jumpingjack', 'highknees', 'mountainclimber', 'boxjump', 'su', 'pullup', 'du', 't2b'];
   const NAME_PATTERN = [['pull', /pull-?\s?up|chin-?\s?up|muscle-?\s?up|\brows?\b(?! \()|pulldown|rope climb/i], ['push', /push-?\s?up|press|\bdips?\b|handstand|jerk/i], ['squat', /squat|lunge|thruster|wall-?\s?ball|pistol|step-?\s?up/i], ['hinge', /deadlift|clean|snatch|swing|hip thrust|good ?morning/i], ['core', /sit-?\s?up|toes-to|plank|hollow|crunch|\bv-?up/i], ['cond', /\brun|burpee|double-under|jump|-meter row|\bbike|\bski/i]];
   function patternOf(kind, x) {
+    if (kind === 'skills' && isStretch(x)) return ''; // stretches are never recommended as training
     if (x.key in KEY_PATTERN) return KEY_PATTERN[x.key];
     const lib = x.key && libItems[kind].find((i) => i.key === x.key);
     return (lib && GROUP_PATTERN[lib.group]) || (NAME_PATTERN.find(([, re]) => re.test(x.name)) || [''])[0];
@@ -3620,6 +3653,7 @@
     if (!Array.isArray(t.gear)) t.gear = [];
     if (!TB.STYLES.some(([k]) => k === t.style)) t.style = 'strength';
     if (!TB.LEVELS.some(([k]) => k === t.level)) t.level = 2;
+    t.extras = Object.assign({ cool: true, low: false, pelvic: false, bone: false }, t.extras);
     if (t.draft && !Array.isArray(t.draft.items)) t.draft = null;
     return t;
   }
@@ -3635,8 +3669,8 @@
   };
   const tbUnit = (x) => unitOf((x.movements || [])[0]) || 'reps';
   const tbChip = (op, v, label, on) => `<button type="button" class="tb-chip ${on ? 'on' : ''}" data-act="tb" data-op="${op}" data-v="${v}" aria-pressed="${on}">${label}</button>`;
-  const tbTitle = (d) => `${d.style === 'crossfit' ? 'CrossFit, ' : ''}${TB.LEVELS.find(([k]) => k === (d.level || 2))[1]}, ${TB.FOCUS.find(([k]) => k === d.focus)[1]}, ${TB.LENGTHS.find(([k]) => k === d.length)[1]}`;
-  const TB_BLOCKS = [['warm', 'Warm-up'], ['skill', 'Strength and skill'], ['wod', 'Workout'], ['main', 'Main workout'], ['end', 'Finisher']];
+  const tbTitle = (d) => `${{ crossfit: 'CrossFit, ', pilates: 'Pilates, ', stretch: 'Stretch, ' }[d.style] || ''}${d.style === 'stretch' ? '' : `${TB.LEVELS.find(([k]) => k === (d.level || 2))[1]}, `}${TB.FOCUS.find(([k]) => k === d.focus)[1]}, ${TB.LENGTHS.find(([k]) => k === d.length)[1]}`;
+  const TB_BLOCKS = [['warm', 'Warm-up'], ['skill', 'Strength and skill'], ['wod', 'Workout'], ['main', 'Main workout'], ['flow', 'Mat work'], ['end', 'Finisher'], ['bone', 'Impact for bone strength'], ['pelvic', 'Pelvic floor and core'], ['cool', 'Stretch cool-down']];
   const wodHead = (w) => ({ amrap: `As many rounds as possible in ${w.minutes} minutes`, emom: `Every minute on the minute for ${w.minutes} minutes`, time: `${w.rounds} rounds for time, ${w.minutes}-minute limit` })[w.format];
   const wodHow = (w) => ({ amrap: 'Do the list in order, then start again until time is up.', emom: 'Start the next exercise in the list at the top of each minute and rest for what’s left of it.', time: 'Finish every round as quickly as you can with good form.' })[w.format];
   const wodCfg = (w) => Object.assign(wodSettings(), w.format === 'amrap' ? { mode: 'amrap', amrap: w.minutes } : w.format === 'emom' ? { mode: 'emom', every: 60, rounds: w.minutes } : { mode: 'forTime', cap: w.minutes });
@@ -3648,13 +3682,14 @@
       return `<div class="section-head"><div><h1 class="sr">Travel Buddy</h1><p class="page-sub">A workout for wherever you are</p></div></div>
         <div class="card tb-form">
           <h2 class="tb-h">Style</h2><div class="tb-chips" role="group" aria-label="Style">${TB.STYLES.map(([k, l]) => tbChip('style', k, l, t.style === k)).join('')}</div>
-          <h2 class="tb-h">Level</h2><div class="tb-chips" role="group" aria-label="Level">${TB.LEVELS.map(([k, l]) => tbChip('level', k, l, t.level === k)).join('')}</div>
-          <p class="hint-line">${TB.LEVEL_NOTE[t.level]}</p>
+          ${t.style === 'stretch' ? '' : `<h2 class="tb-h">Level</h2><div class="tb-chips" role="group" aria-label="Level">${TB.LEVELS.map(([k, l]) => tbChip('level', k, l, t.level === k)).join('')}</div>
+          <p class="hint-line">${TB.LEVEL_NOTE[t.level]}</p>`}
           <h2 class="tb-h">Focus</h2><div class="tb-chips" role="group" aria-label="Focus">${TB.FOCUS.map(([k, l]) => tbChip('focus', k, l, t.focus === k)).join('')}</div>
           <h2 class="tb-h">Time</h2><div class="tb-chips" role="group" aria-label="Time">${TB.LENGTHS.map(([k, l]) => tbChip('length', k, l, t.length === k)).join('')}</div>
-          ${TB.GEAR.map(([title, list]) => `<h2 class="tb-h">${title}</h2><div class="tb-chips" role="group" aria-label="${title}">${list.map(([k, l]) => tbChip('gear', k, l, t.gear.includes(k))).join('')}</div>`).join('')}
+          ${t.style === 'stretch' ? '' : `<h2 class="tb-h">Extras</h2><div class="tb-chips" role="group" aria-label="Extras">${TB.EXTRAS.filter(([, , styles]) => styles.includes(t.style)).map(([k, l]) => tbChip('extra', k, l, t.extras[k])).join('')}</div>`}
+          ${t.style === 'stretch' || t.style === 'pilates' ? `<p class="hint-line">No equipment needed, just a little floor space.</p>` : `${TB.GEAR.map(([title, list]) => `<h2 class="tb-h">${title}</h2><div class="tb-chips" role="group" aria-label="${title}">${list.map(([k, l]) => tbChip('gear', k, l, t.gear.includes(k))).join('')}</div>`).join('')}
           <p class="hint-line">Pick everything you can use. Bodyweight exercises are always included.</p>
-          <div class="tb-quick"><button type="button" class="btn sm" data-act="tb" data-op="none">Bodyweight only</button><button type="button" class="btn sm" data-act="tb" data-op="all">Full gym</button></div>
+          <div class="tb-quick"><button type="button" class="btn sm" data-act="tb" data-op="none">Bodyweight only</button><button type="button" class="btn sm" data-act="tb" data-op="all">Full gym</button></div>`}
           <button type="button" class="btn primary block" data-act="tb" data-op="make">Suggest a workout</button>
         </div>`;
     }
@@ -3679,7 +3714,7 @@
           <p class="tb-wodhead">${wodHead(w)}</p><p class="tb-note">${wodHow(w)}</p>
           <div class="tb-row">${w.format === 'time' ? box('rounds', 'Rounds', w.rounds) : ''}${box('minutes', 'Minutes', w.minutes)}<button type="button" class="btn sm tb-timer" data-act="tb" data-op="timer">Start workout timer</button></div>`;
       }
-      return `<section class="card tb-card"><h2 class="rec-title">${title}</h2>${top}${body}</section>`;
+      return `<section class="card tb-card"><h2 class="rec-title">${b === 'flow' && d.style === 'stretch' ? 'Stretches' : title}</h2>${top}${body}</section>`;
     }).join('');
     return `<div class="section-head"><div><h1 class="sr">Travel Buddy</h1><p class="page-sub">${esc(tbTitle(d))} · change anything you like</p></div>
         <button type="button" class="btn sm" data-act="tb" data-op="back">Options</button></div>
@@ -3693,15 +3728,17 @@
   function tbItems(d) {
     return d.items.filter((it) => tbLib(it.key)).map((it) => {
       const lib = tbLib(it.key); const x = tbOwn(lib) || ownItem(lib.kind, null, lib.key);
-      return newRoutineItem(lib.kind, x, { sets: it.sets, reps: it.reps, rest: it.block === 'main' ? TB.REST[d.level || 2] : it.block === 'skill' ? TB.REST[d.level || 2] + 30 : 0 });
+      return newRoutineItem(lib.kind, x, { sets: it.sets, reps: it.reps, rest: it.block === 'main' || it.block === 'bone' ? TB.REST[d.level || 2] : it.block === 'skill' ? TB.REST[d.level || 2] + 30 : 0 });
     });
   }
   function tbAddSheet(d) {
     const t = travel(); const have = new Set(d.items.map((it) => it.key)); const seen = new Set();
-    const cf = d.style === 'crossfit';
+    const cf = d.style === 'crossfit'; const low = !!(d.extras && d.extras.low);
+    const mat = d.style === 'pilates' ? [['pilates', 'Pilates']] : [];
     const AREAS = cf ? [['cfm', 'Conditioning'], ['cfw', 'Weights'], ['cfg', 'Bodyweight'], ['cfs', 'Strength'], ['cfk', 'Skill']] : [['squat', 'Legs'], ['hinge', 'Hips and back of the legs'], ['push', 'Pushing'], ['pull', 'Pulling'], ['core', 'Core'], ['bi', 'Biceps'], ['tri', 'Triceps'], ['calf', 'Calves'], ['cond', 'Conditioning']];
-    const groups = AREAS.map(([a, title]) => [a, title, TB.candidates(a, t.gear, d.level || 2)])
-      .concat([['cardio', 'Cardio equipment', Object.entries(TB.CARDIO).filter(([g]) => t.gear.includes(g)).map(([, key]) => ({ key, reps: 10 }))]]);
+    const shown = d.style === 'stretch' ? [] : d.style === 'pilates' ? mat.concat([['pelvic', 'Pelvic floor and core']]) : AREAS.concat([['glute', 'Glutes'], ['pelvic', 'Pelvic floor and core'], ['impact', 'Impact']]);
+    const groups = shown.concat([['stretch', 'Stretches']]).map(([a, title]) => [a, title, TB.candidates(a, t.gear, d.level || 2, low)])
+      .concat(d.style === 'strength' || cf ? [['cardio', 'Cardio equipment', Object.entries(TB.CARDIO).filter(([g]) => t.gear.includes(g)).map(([, key]) => ({ key, reps: 10 }))]] : []);
     const html = groups.map(([area, title, list]) => {
       const rows = list.filter((c) => !have.has(c.key) && !seen.has(c.key) && tbLib(c.key)).map((c) => { seen.add(c.key); const x = tbPeek(tbLib(c.key));
         return `<li class="lib-row"><span class="lib-info"><img src="${figOf(x)}" alt="" width="40" height="40" loading="lazy"><span class="lib-main"><b>${esc(shortName(x))}</b></span></span><button type="button" class="btn sm" data-add="${c.key}" data-area="${area}" data-reps="${c.reps}" aria-label="Add ${esc(shortName(x))}">${I.plus} Add</button></li>`; });
@@ -3712,10 +3749,11 @@
         const b = e.target.closest('button'); if (!b) return;
         if (b.dataset.x === 'close') { closeSheet(); return; }
         const { add, area, reps } = b.dataset; if (!add) return;
-        const block = !cf ? 'main' : area === 'cfs' || area === 'cfk' ? 'skill' : 'wod';
-        const at = d.items.findIndex((it) => it.block === 'end');
+        const block = area === 'stretch' ? (d.style === 'stretch' ? 'flow' : 'cool') : area === 'pilates' ? 'flow' : area === 'pelvic' ? 'pelvic' : area === 'impact' ? 'bone' : !cf ? 'main' : area === 'cfs' || area === 'cfk' ? 'skill' : 'wod';
+        const order = TB_BLOCKS.map(([k]) => k);
+        const at = d.items.findIndex((it) => order.indexOf(it.block) > order.indexOf(block));
         const n = block === 'wod' && area === 'cardio' ? 1 : Number(reps);
-        d.items.splice(at < 0 ? d.items.length : at, 0, { key: add, area, block, sets: area === 'cardio' ? 1 : 3, reps: n, base: block === 'wod' ? n : 0 });
+        d.items.splice(at < 0 ? d.items.length : at, 0, { key: add, area, block, sets: area === 'cardio' || block === 'cool' ? 1 : block === 'flow' || block === 'pelvic' ? 2 : 3, reps: n, base: block === 'wod' ? n : 0 });
         if (block === 'wod') TB.shape(d.wod, d.items, d.level);
         save(); closeSheet(); render(); toast('Added');
       };
@@ -3729,8 +3767,9 @@
       else t[op] = op === 'length' || op === 'level' ? Number(v) : v;
       save(); render(); again(`[data-op="${op}"][data-v="${v}"]`); return;
     }
+    if (op === 'extra') { t.extras[v] = !t.extras[v]; save(); render(); again(`[data-op="extra"][data-v="${v}"]`); return; }
     if (op === 'all' || op === 'none') { t.gear = op === 'all' ? TB.GEAR.flatMap(([, list]) => list.map(([k]) => k)) : []; save(); render(); again(`[data-op="${op}"]`); return; }
-    if (op === 'make') { t.draft = (t.style === 'crossfit' ? TB.crossfit : TB.suggest)(t.focus, t.length, t.gear, tbKnown, t.level); save(); render(); window.scrollTo(0, 0); return; }
+    if (op === 'make') { t.draft = TB.build(t, tbKnown); save(); render(); window.scrollTo(0, 0); return; }
     if (op === 'back') { t.draft = null; save(); render(); window.scrollTo(0, 0); return; }
     if (!d) return;
     if (op === 'add') { tbAddSheet(d); return; }
@@ -3743,9 +3782,9 @@
     }
     if (op === 'swap') {
       const it = d.items[Number(v)]; if (!it) return;
-      const all = it.area === 'cardio' ? Object.entries(TB.CARDIO).filter(([g]) => t.gear.includes(g)).map(([, key]) => ({ key, reps: it.reps })) : TB.candidates(it.area, t.gear, d.level || 2);
+      const all = it.area === 'cardio' ? Object.entries(TB.CARDIO).filter(([g]) => t.gear.includes(g)).map(([, key]) => ({ key, reps: it.reps }))  : TB.candidates(it.area, t.gear, d.level || 2, !!(d.extras && d.extras.low));
       // Stay with the chosen body area when there is something for it.
-      const part = { upper: 'u', lower: 'l', core: 'c', arms: 'u' }[d.focus];
+      const part = { upper: 'u', lower: 'l', core: 'c', arms: 'u', glutes: it.area.startsWith('cf') ? 'l' : 'g' }[d.focus];
       const fit = all.filter((c) => !part || !c.parts || c.parts.includes(part) || c.key === it.key);
       const list = fit.length > 1 ? fit : all;
       const used = new Set(d.items.map((x) => x.key)); const at = list.findIndex((c) => c.key === it.key);
@@ -3758,7 +3797,7 @@
     if (op === 'save') {
       const names = state.routines.map((y) => y.name); const base = `Travel: ${tbTitle(d)}`; let n = base; for (let i = 2; names.includes(n); i += 1) n = `${base} ${i}`;
       const w = tbWod(d);
-      const x = { id: uid(), name: n, note: d.style === 'crossfit' ? (w ? `Workout: ${wodHead(w).toLowerCase()}.` : '') : 'Take turns between each pair of exercises in the main workout.', lastStarted: '', items: tbItems(d), wod: w };
+      const x = { id: uid(), name: n, note: d.style === 'crossfit' ? (w ? `Workout: ${wodHead(w).toLowerCase()}.` : '') : d.style === 'strength' ? 'Take turns between each pair of exercises in the main workout.' : '', lastStarted: '', items: tbItems(d), wod: w };
       state.routines.push(x); ui.rtab = 'mine'; ui.detail.routines = x.id; save(); render(); window.scrollTo(0, 0); toast('Saved to My Routines');
     }
   }
@@ -4819,7 +4858,7 @@
       case 'add-stage': stageSheet(skill, null); break;
       case 'tab': ui.tab[skill] = b.dataset.tab; render(); break;
       case 'edit-skill': skillSheet(skill); break;
-      case 'add-skill': librarySheet('skills', false, state.settings.view === 'bodyweight'); break;
+      case 'add-skill': librarySheet('skills', false, state.settings.view === 'skills' ? '' : state.settings.view); break;
       case 'gear': ui.gear = b.dataset.gear; render(); $(`[data-act=gear][data-gear=${ui.gear}]`).focus({ preventScroll: true }); break;
       case 'log-reps': repsSheet(skill, null); break;
       case 'edit-reps': repsSheet(skill, b.dataset.rep); break;

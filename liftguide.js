@@ -181,6 +181,7 @@
   MOVE_MUSCLES.cski = ['upperback triceps abs'.split(' '), 'shoulders glutes hamstrings quads'.split(' ')];
   MOVE_MUSCLES.celliptical = ['quads glutes'.split(' '), 'hamstrings calves shoulders upperback'.split(' ')];
   MOVE_MUSCLES.cstairs = ['quads glutes'.split(' '), 'hamstrings calves abs'.split(' ')];
+  Object.assign(MOVE_MUSCLES, (window.NEXTREP_LIBRARY || {}).MUSCLES);
   window.NEXTREP_LIFTGUIDE = {
     muscles: (key) => { const m = MOVE_MUSCLES[key] || [[], []]; return { primary: m[0], secondary: m[1] }; },
     about: (key) => ABOUT[key] || '',

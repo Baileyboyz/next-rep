@@ -2,6 +2,14 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-27 — Stretches, Pilates, women's focus options and resistance bands (approved, published)
+- New Stretches tab with 20 stretches grouped by body area, your own stretches supported; never recommended as training.
+- 15 Pilates mat moves (new Pilates filter in Body Exercises), 8 glute and pelvic floor moves, 10 resistance band moves; 53 new pictures. New file `moves.js`.
+- Travel Buddy: Pilates and Stretch and mobility styles; Glutes focus; Stretch cool-down (on by default), Low impact, Pelvic floor and core, Bone strength options; Resistance band equipment.
+- "Shows under" now chooses between Skills, Body Exercises and Stretches. Tabs stay in two rows on phones. Sets and reps boxes show three-digit numbers.
+- Travel Buddy tab in Routines has a bright outline in your chosen highlight colour.
+- Pregnancy and postpartum programs deliberately left out (they need individual screening).
+
 ## 2026-12-27 — Travel Buddy, step 2: CrossFit / Functional and levels (approved, published)
 - New Style choice: Strength or CrossFit / Functional. New Level choice for both: Beginner, Intermediate, Advanced (moves, sets and rest change).
 - CrossFit workouts have a warm-up, a strength or skill piece (30 minutes and longer) and a timed workout: as many rounds as possible, every minute on the minute, or for time (not for beginners by default, but can be picked).
