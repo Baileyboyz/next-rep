@@ -2,6 +2,12 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-26 — Step 9a: Hold to move in Settings (approved, published)
+- Changed: Button order, "This week" buttons and Dashboard order are now rearranged by holding and dragging, the same way as Progressions.
+- Removed: all the arrow buttons in Settings. "Reset to original order" stays.
+- Technical: one shared hold and swipe behaviour for every list marked `data-hold`, which also scrolls inside the Settings panel. Offline cache is v82.
+- Next: 9b Routines, Plan Today and Favourites; 9c stages, lift and machine lists, and logged history.
+
 ## 2026-12-26 — Step 8b: "Back" button (approved, published)
 - Changed: anything opened from Home (Progressions, Recent PRs, favourites, Today, Plan Today) now has a "Back" button instead of "Home". It still returns to the same place on Home. Items opened from a tab still show that tab's name.
 - Technical: offline cache is v81.

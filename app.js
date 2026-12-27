@@ -2327,6 +2327,7 @@
     </section>`;
   }
 
+  const HOLD_LISTS = { prog: { save: (ids) => saveProgOrder(ids), remove: (id) => hideProg(id) } };
   // Progressions on Home: settings.progOrder holds the chosen order, settings.progHidden what was taken off this list.
   const idList = (v) => (Array.isArray(v) ? v : []).filter((x) => typeof x === 'string');
   function progressions() {
@@ -2364,7 +2365,7 @@
     const { list, off, rest } = progressions();
     return `<section class="card dash-card" aria-labelledby="ms-t"><div class="dash-head ms-head"><div><h2 id="ms-t">Progressions</h2><p>With days since you last practiced</p></div><button type="button" class="icon-btn ms-toggle" data-act="toggle-milestones" aria-label="${state.settings.msClosed ? 'Show' : 'Hide'} progressions" aria-expanded="${!state.settings.msClosed}" aria-controls="ms-body">${I.chev}</button></div>
       <div id="ms-body" ${state.settings.msClosed ? 'hidden' : ''}>
-      ${list.length ? `<ul class="dash-list prog-list">${list.map((sk) => {
+      ${list.length ? `<ul class="dash-list prog-list" data-hold="prog">${list.map((sk) => {
         const p = progressOf(sk), nx = nextStage(sk), lp = lastPracticed(sk); const n = lp ? Math.max(0, daysBetween(lp, today)) : null;
         return `<li class="prog-item" data-prog="${sk.id}"><button type="button" class="prog-del" data-act="prog-remove" data-id="${sk.id}" tabindex="-1" aria-hidden="true"><span>Remove</span></button><button type="button" class="dash-row prog-row" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Delete" data-act="go" data-kind="skills" data-id="${sk.id}" data-k="s-${sk.id}">
           <img src="${figOf(sk)}" alt="" width="44" height="44">
@@ -2410,27 +2411,15 @@
     const picked = (Array.isArray(saved) ? saved : []).filter((k, i, a) => keys.includes(k) && a.indexOf(k) === i);
     return picked.concat(keys.filter((k) => !picked.includes(k)));
   }
-  function toolOrderRows() {
-    const list = toolOrder(state.settings.toolOrder);
-    return list.map((k, i) => `<li><span class="tool-ico">${I[TOOLS[k][2]]}</span><span>${TOOLS[k][0]}</span>
-      <span class="tool-move"><button type="button" class="icon-btn" data-move="${k}" data-dir="-1" aria-label="Move ${TOOLS[k][0]} left" ${i === 0 ? 'disabled' : ''}>←</button><button type="button" class="icon-btn" data-move="${k}" data-dir="1" aria-label="Move ${TOOLS[k][0]} right" ${i === list.length - 1 ? 'disabled' : ''}>→</button></span></li>`).join('');
-  }
-  function dashOrderRows() {
-    const list = dashOrder(state.settings.dashOrder);
-    return list.map((k, i) => `<li><span>${DASH_SECTIONS[k]}</span>
-      <button type="button" class="icon-btn" data-move="${k}" data-dir="-1" aria-label="Move ${DASH_SECTIONS[k]} up" ${i === 0 ? 'disabled' : ''}>↑</button>
-      <button type="button" class="icon-btn" data-move="${k}" data-dir="1" aria-label="Move ${DASH_SECTIONS[k]} down" ${i === list.length - 1 ? 'disabled' : ''}>↓</button></li>`).join('');
-  }
+  // Rows for the order lists in Settings: hold to move, no arrows.
+  const holdRows = (list) => list.map(([k, label, ico], i) => `<li class="prog-item" data-prog="${k}"><div class="prog-row" tabindex="0" role="group" aria-label="${label}, ${i + 1} of ${list.length}" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown">${ico ? `<span class="tool-ico">${I[ico]}</span>` : ''}<span>${label}</span></div></li>`).join('');
+  const toolOrderRows = () => holdRows(toolOrder(state.settings.toolOrder).map((k) => [k, TOOLS[k][0], TOOLS[k][2]]));
+  const dashOrderRows = () => holdRows(dashOrder(state.settings.dashOrder).map((k) => [k, DASH_SECTIONS[k]]));
   function orderedViews() {
     const home = VIEWS.filter(([k]) => k === 'home');
     return home.concat(tabOrder(state.settings.tabOrder).map((k) => VIEWS.find((x) => x[0] === k)));
   }
-  function tabOrderRows() {
-    const list = orderedViews().slice(1); // Home is the house button in the top bar
-    return list.map(([k, label], i) => `<li><span>${label}</span>
-      <button type="button" class="icon-btn" data-move="${k}" data-dir="-1" aria-label="Move ${label} left" ${i === 0 ? 'disabled' : ''}>↑</button>
-      <button type="button" class="icon-btn" data-move="${k}" data-dir="1" aria-label="Move ${label} right" ${i === list.length - 1 ? 'disabled' : ''}>↓</button></li>`).join('');
-  }
+  const tabOrderRows = () => holdRows(orderedViews().slice(1).map(([k, label]) => [k, label])); // Home is the house button in the top bar
   function renderNav() {
     const v = state.settings.view;
     const hb = $('#homeBtn'); hb.classList.toggle('on', v === 'home'); hb.setAttribute('aria-current', v === 'home' ? 'page' : 'false');
@@ -4202,18 +4191,18 @@
       ${swatchRow('accent', 'Dark colour', ACCENTS)}
       <div class="divider"></div>
       <h3 class="sheet-sub">Button order</h3>
-      <p class="muted">The top of this list is the left-most button. Home is the house button in the top-right corner.</p>
-      <ol class="tab-order">${tabOrderRows()}</ol>
+      <p class="muted">Hold to move. The top of this list is the left-most button. Home is the house button in the top-right corner.</p>
+      <ol class="tab-order prog-list" data-hold="tabs">${tabOrderRows()}</ol>
       <button type="button" class="btn sm ghost block" data-x="taborder">Reset to original order</button>
       <div class="divider"></div>
       <h3 class="sheet-sub">“This week” buttons</h3>
-      <p class="muted">Use the arrows to move a button left or right.</p>
-      <ol class="tool-order">${toolOrderRows()}</ol>
+      <p class="muted">Hold to move. The top of this list is the left-most button.</p>
+      <ol class="tool-order prog-list" data-hold="tools">${toolOrderRows()}</ol>
       <button type="button" class="btn sm ghost block" data-x="toolorder">Reset to original order</button>
       <div class="divider"></div>
       <h3 class="sheet-sub">Dashboard order</h3>
-      <p class="muted">The sections under “Today” on Home.</p>
-      <ol class="tab-order dash-order">${dashOrderRows()}</ol>
+      <p class="muted">Hold to move. The sections under “Today” on Home.</p>
+      <ol class="tab-order dash-order prog-list" data-hold="dash">${dashOrderRows()}</ol>
       <button type="button" class="btn sm ghost block" data-x="dashorder">Reset to original order</button>
       <div class="divider"></div>
       <h3 class="sheet-sub">Import and spreadsheets</h3>
@@ -4244,48 +4233,14 @@
           root.querySelectorAll(`[data-accent-for="${b.dataset.accentFor}"]`).forEach((o) => { const on = o === b; o.classList.toggle('on', on); o.setAttribute('aria-pressed', on); });
         };
       });
-      const list = root.querySelector('.tab-order');
-      const saveOrder = (order) => { state.settings.tabOrder = order; save(); render(); list.innerHTML = tabOrderRows(); };
-      list.onclick = (e) => {
-        const b = e.target.closest('[data-move]'); if (!b) return;
-        const { move, dir } = b.dataset;
-        const order = tabOrder(state.settings.tabOrder);
-        const i = order.indexOf(move); const j = i + Number(dir);
-        if (j < 0 || j >= order.length) return;
-        [order[i], order[j]] = [order[j], order[i]];
-        saveOrder(order);
-        const again = list.querySelector(`[data-move="${move}"][data-dir="${dir}"]:not([disabled])`) || list.querySelector(`[data-move="${move}"]:not([disabled])`);
-        if (again) again.focus({ preventScroll: true });
+      const orderList = (hold, key, clean, rows, reset) => {
+        const set = (order) => { state.settings[key] = clean(order); save(); render(); root.querySelector(`[data-hold=${hold}]`).innerHTML = rows(); };
+        HOLD_LISTS[hold] = { save: set };
+        root.querySelector(`[data-x=${reset}]`).onclick = () => set();
       };
-      root.querySelector('[data-x=taborder]').onclick = () => saveOrder(tabOrder());
-      const tList = root.querySelector('.tool-order');
-      const saveTools = (order) => { state.settings.toolOrder = order; save(); render(); tList.innerHTML = toolOrderRows(); };
-      tList.onclick = (e) => {
-        const b = e.target.closest('[data-move]'); if (!b) return;
-        const { move, dir } = b.dataset;
-        const order = toolOrder(state.settings.toolOrder);
-        const i = order.indexOf(move); const j = i + Number(dir);
-        if (j < 0 || j >= order.length) return;
-        [order[i], order[j]] = [order[j], order[i]];
-        saveTools(order);
-        const again = tList.querySelector(`[data-move="${move}"][data-dir="${dir}"]:not([disabled])`) || tList.querySelector(`[data-move="${move}"]:not([disabled])`);
-        if (again) again.focus({ preventScroll: true });
-      };
-      root.querySelector('[data-x=toolorder]').onclick = () => saveTools(toolOrder());
-      const dList = root.querySelector('.dash-order');
-      const saveDash = (order) => { state.settings.dashOrder = order; save(); render(); dList.innerHTML = dashOrderRows(); };
-      dList.onclick = (e) => {
-        const b = e.target.closest('[data-move]'); if (!b) return;
-        const { move, dir } = b.dataset;
-        const order = dashOrder(state.settings.dashOrder);
-        const i = order.indexOf(move); const j = i + Number(dir);
-        if (j < 0 || j >= order.length) return;
-        [order[i], order[j]] = [order[j], order[i]];
-        saveDash(order);
-        const again = dList.querySelector(`[data-move="${move}"][data-dir="${dir}"]:not([disabled])`) || dList.querySelector(`[data-move="${move}"]:not([disabled])`);
-        if (again) again.focus({ preventScroll: true });
-      };
-      root.querySelector('[data-x=dashorder]').onclick = () => saveDash(dashOrder());
+      orderList('tabs', 'tabOrder', tabOrder, tabOrderRows, 'taborder');
+      orderList('tools', 'toolOrder', toolOrder, toolOrderRows, 'toolorder');
+      orderList('dash', 'dashOrder', dashOrder, dashOrderRows, 'dashorder');
       root.querySelector('[data-x=json]').onclick = () => { closeSheet(); exportJSON(); };
       root.querySelector('[data-x=csv]').onclick = () => { closeSheet(); exportStagesCSV(); };
       root.querySelector('[data-x=csvr]').onclick = () => { closeSheet(); exportRepsCSV(); };
@@ -4304,10 +4259,13 @@
   $('#nav').addEventListener('scroll', navFade, { passive: true });
   window.addEventListener('resize', navFade);
 
-  /* ---------- Progressions: hold to move, swipe left to remove ---------- */
+  /* ---------- Hold to move, swipe left to remove (shared by every list marked data-hold) ---------- */
+  // A list saves its new order with save(ids); lists that also have remove(id) can be swiped.
   (() => {
     const HOLD = 400, SLOP = 9, OPEN = 96;
     let g = null; let open = null; let swallow = 0;
+    const listOf = (li) => HOLD_LISTS[li.parentNode?.dataset.hold] || {};
+    const at = () => (g.sc ? g.sc.scrollTop : window.scrollY); // Settings scrolls inside its own panel
     const rowOf = (li) => li.querySelector('.prog-row');
     const slide = (li, x, anim) => { li.classList.toggle('sliding', !anim); rowOf(li).style.transform = x ? `translateX(${x}px)` : ''; li.querySelector('.prog-del').style.width = `${Math.max(OPEN, -x)}px`; };
     const shut = () => { if (!open) return; const li = open; open = null; li.classList.remove('open', 'far'); if (li.isConnected) slide(li, 0, true); };
@@ -4317,29 +4275,29 @@
       if (!g || !g.li.isConnected) { stop(); return; }
       shut(); g.mode = 'move';
       g.items = [...g.li.parentNode.children]; g.from = g.items.indexOf(g.li); g.to = g.from;
-      g.box = g.items.map((el) => { const q = el.getBoundingClientRect(); return { top: q.top + window.scrollY, h: q.height }; });
-      g.y0 = g.y + window.scrollY;
+      g.box = g.items.map((el) => { const q = el.getBoundingClientRect(); return { top: q.top + at(), h: q.height }; });
+      g.gap = g.box.length > 1 ? g.box[1].top - g.box[0].top - g.box[0].h : 0; g.y0 = g.y + at();
       g.li.parentNode.classList.add('moving'); g.li.classList.add('lifted');
       const sel = window.getSelection && window.getSelection(); if (sel) sel.removeAllRanges();
       const tick = () => { // scroll when the finger is near the top or bottom of the screen
         if (!g || g.mode !== 'move') return;
-        const top = $('.topbar').getBoundingClientRect().bottom + 50; const low = window.innerHeight - 70;
+        const top = (g.sc ? g.sc.querySelector('.sheet-head') || g.sc : $('.topbar')).getBoundingClientRect().bottom + 50; const low = window.innerHeight - 70;
         const last = g.box[g.box.length - 1]; // only while more of the list is out of sight
-        const above = g.box[0].top - window.scrollY < top - 40; const below = last.top + last.h - window.scrollY > window.innerHeight - 24;
+        const above = g.box[0].top - at() < top - 40; const below = last.top + last.h - at() > window.innerHeight - 24;
         const v = g.y < top && above ? -Math.min(12, (top - g.y) / 5) : g.y > low && below ? Math.min(12, (g.y - low) / 5) : 0;
-        if (v) { window.scrollBy(0, v); drag(); }
+        if (v) { (g.sc || window).scrollBy(0, v); drag(); }
         g.raf = requestAnimationFrame(tick);
       };
       drag(); tick();
     }
     function drag() {
       const b = g.box; const me = b[g.from]; const last = b[b.length - 1];
-      const dy = Math.max(b[0].top - me.top, Math.min(last.top + last.h - me.h - me.top, g.y + window.scrollY - g.y0));
+      const dy = Math.max(b[0].top - me.top, Math.min(last.top + last.h - me.h - me.top, g.y + at() - g.y0));
       const up = me.top + dy; const down = up + me.h; g.to = g.from;
       b.forEach((q, i) => { const mid = q.top + q.h / 2; if (i < g.from && up < mid) g.to = Math.min(g.to, i); if (i > g.from && down > mid) g.to = i; });
       g.li.style.transform = `translateY(${dy}px) scale(1.02)`;
       g.items.forEach((el, i) => { if (i === g.from) return;
-        const by = i < g.from && i >= g.to ? me.h : i > g.from && i <= g.to ? -me.h : 0; el.style.transform = by ? `translateY(${by}px)` : ''; });
+        const by = i < g.from && i >= g.to ? me.h + g.gap : i > g.from && i <= g.to ? -me.h - g.gap : 0; el.style.transform = by ? `translateY(${by}px)` : ''; });
     }
 
     function begin(target, x, y) {
@@ -4347,7 +4305,7 @@
       const li = target.closest && target.closest('.prog-item');
       if (open && open !== li) { shut(); if (li) swallow = Date.now() + 700; return; }
       if (!li || target.closest('.prog-del')) return;
-      g = { li, x0: x, y0: y, x, y, mode: '', base: open === li ? -OPEN : 0, w: li.offsetWidth };
+      g = { li, sc: li.closest('.sheet'), x0: x, y0: y, x, y, mode: '', base: open === li ? -OPEN : 0, w: li.offsetWidth };
       g.t = setTimeout(lift, HOLD);
     }
     // Returns true when the gesture is ours, so the page should not scroll.
@@ -4357,7 +4315,7 @@
       const dx = x - g.x0; const dy = y - g.y0;
       if (!g.mode) {
         if (Math.abs(dx) < SLOP && Math.abs(dy) < SLOP) return false;
-        if (Math.abs(dy) >= Math.abs(dx) || (dx > 0 && !g.base)) { stop(); return false; } // scrolling
+        if (Math.abs(dy) >= Math.abs(dx) || (dx > 0 && !g.base) || !listOf(g.li).remove) { stop(); return false; } // scrolling
         clearTimeout(g.t); g.mode = 'swipe';
       }
       if (g.mode === 'move') { drag(); return true; }
@@ -4372,9 +4330,9 @@
       if (mode === 'move') {
         const ids = items.map((el) => el.dataset.prog);
         items.forEach((el) => { el.style.transform = ''; }); li.classList.remove('lifted'); li.parentNode?.classList.remove('moving');
-        if (!cancelled && to !== from) { ids.splice(to, 0, ids.splice(from, 1)[0]); saveProgOrder(ids); }
+        if (!cancelled && to !== from) { ids.splice(to, 0, ids.splice(from, 1)[0]); listOf(li).save(ids); }
       } else if (!cancelled && -pos > w * 0.55) {
-        open = null; slide(li, -w, true); const id = li.dataset.prog; setTimeout(() => hideProg(id), 180);
+        open = null; slide(li, -w, true); const id = li.dataset.prog; const { remove } = listOf(li); setTimeout(() => remove(id), 180);
       } else if (!cancelled && -pos > OPEN / 2) { open = li; li.classList.remove('far'); slide(li, -OPEN, true); } else { open = li; shut(); }
       return true;
     }
@@ -4396,10 +4354,10 @@
     document.addEventListener('keydown', (e) => {
       const li = e.target.closest?.('.prog-row') && e.target.closest('.prog-item'); if (!li) return;
       const ids = [...li.parentNode.children].map((el) => el.dataset.prog); const id = li.dataset.prog; const i = ids.indexOf(id);
-      if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); hideProg(id); return; }
+      if (e.key === 'Delete' || e.key === 'Backspace') { if (listOf(li).remove) { e.preventDefault(); listOf(li).remove(id); } return; }
       const to = !e.altKey ? -1 : e.key === 'ArrowUp' ? i - 1 : e.key === 'ArrowDown' ? i + 1 : -1;
       if (to < 0 || to >= ids.length) return;
-      e.preventDefault(); ids.splice(to, 0, ids.splice(i, 1)[0]); saveProgOrder(ids); $(`[data-prog="${id}"] .prog-row`).focus();
+      e.preventDefault(); ids.splice(to, 0, ids.splice(i, 1)[0]); const hold = li.parentNode.dataset.hold; listOf(li).save(ids); $(`[data-hold="${hold}"] [data-prog="${CSS.escape(id)}"] .prog-row`).focus();
     });
   })();
 
