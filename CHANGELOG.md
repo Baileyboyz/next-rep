@@ -2,6 +2,19 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-27 — Info videos play in the window, arrow for full screen (approved, published)
+- The video starts by itself in the window at the top. A new arrow button opens full screen; if the phone opens full screen on its own, the app closes it.
+- In some in-app browsers on iPhone that force full screen, it waits for a tap instead.
+
+## 2026-12-27 — Simpler stage Info screen (approved, published)
+- Removed "Demo clip", "Group", "Completed" and "Date completed" from stage details (Skills and Body Exercises). Notes, stage name, completion criterion and Delete stage stay. Saved values are kept; stages are still ticked off on the previous page.
+- Step 2 (iPhone app) is on hold until these changes are done.
+
+## 2026-12-27 — Step 2: iPhone project (waiting for approval)
+- Added a Capacitor 9 iOS project (app name Next Rep, bundle ID com.baileyboyz.nextrep), delivered as ios/nextrep-ios.zip with a README ("Run on iPhone").
+- Added app icon, dark launch screen and status bar text that follows Light or Dark.
+- No change to the web app. Not yet built in Xcode or run on a phone.
+
 ## 2026-12-27 — Step 9c: Hold and swipe for lift lists and history; Info tab (approved, published)
 - Skill stages: no hold to move and no swipe (user decision). "Edit stages" button removed, and the "Edit" button on a stage's how-to (text is read only; saved text still shows). Skills you made yourself keep "Skill settings" and "Add stage". Tapping the three dots still opens the stage details, including Delete stage.
 - Skill stages: one "Info" button replaces the three dots and play button. It opens the video (or "Video coming soon"), how-to and details, with a "Back" button at the top.

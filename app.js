@@ -2621,11 +2621,15 @@
 
   /* ---------- Demo clip player ---------- */
   const reducedMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Some in-app browsers on iPhone force any playing video into full screen, so don't auto-start there.
+  const canPlayInWindow = () => !/iPhone|iPod/.test(navigator.userAgent) || navigator.standalone === true || /Safari\//.test(navigator.userAgent) || !!window.Capacitor;
+  const autoDemo = () => !reducedMotion() && canPlayInWindow();
   function demoHTML(k) {
     return `<figure class="demo">
-      <div class="demo-frame"><video src="./videos/${k}.mp4" poster="./videos/${k}.jpg" muted loop playsinline preload="auto"
-        ${reducedMotion() ? '' : 'autoplay'} aria-label="${esc(DEMO_CLIPS[k])} demo, looping slow motion"></video>
-        <button type="button" class="demo-play" data-x="demo-toggle" aria-label="Pause demo">${reducedMotion() ? '▶' : 'II'}</button></div>
+      <div class="demo-frame"><video src="./videos/${k}.mp4" poster="./videos/${k}.jpg" muted loop playsinline webkit-playsinline disablepictureinpicture preload="auto"
+        ${autoDemo() ? 'autoplay' : ''} aria-label="${esc(DEMO_CLIPS[k])} demo, looping slow motion"></video>
+        <button type="button" class="demo-play" data-x="demo-toggle" aria-label="Play demo">▶</button>
+        <button type="button" class="demo-full" data-x="demo-full" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button></div>
       <figcaption><span>Slow motion · <span class="nw">AI-generated</span> demo</span>
         <span class="demo-speed" role="group" aria-label="Playback speed">
           <button type="button" data-x="demo-rate" data-rate="0.5">0.5×</button><button type="button" data-x="demo-rate" data-rate="1" class="on">1×</button>
@@ -2639,6 +2643,15 @@
     v.addEventListener('play', sync); v.addEventListener('pause', sync);
     btn.onclick = () => { if (v.paused) v.play().catch(() => {}); else v.pause(); };
     v.onclick = btn.onclick;
+    // Full screen only when the arrow button is tapped; leave it again if the phone opens it by itself.
+    let chosen = false;
+    v.addEventListener('webkitbeginfullscreen', () => { if (!chosen) v.webkitExitFullscreen(); });
+    v.addEventListener('webkitendfullscreen', () => { if (chosen) { chosen = false; v.play().catch(() => {}); } });
+    root.querySelector('[data-x=demo-full]').onclick = () => {
+      chosen = true; v.play().catch(() => {});
+      if (v.requestFullscreen) v.requestFullscreen().catch(() => {});
+      else if (v.webkitEnterFullscreen) { try { v.webkitEnterFullscreen(); } catch (e) { chosen = false; } }
+    };
     root.querySelectorAll('[data-x=demo-rate]').forEach((b) => {
       b.onclick = () => {
         v.playbackRate = Number(b.dataset.rate);
@@ -2646,7 +2659,7 @@
         if (v.paused) v.play().catch(() => {});
       };
     });
-    if (!reducedMotion()) v.play().catch(() => sync());
+    if (autoDemo()) v.play().catch(() => sync());
   }
 
   /* ---------- How-to text formatting ---------- */
@@ -2705,7 +2718,6 @@
     const isNew = !stageId;
     const st = isNew ? S(sk.stages.length ? sk.stages[sk.stages.length - 1].group : '', '', '') : findStage(sk, stageId);
     if (!st) return;
-    const groups = [...new Set(sk.stages.map((s) => s.group).filter(Boolean))];
 
     openSheet(`
       ${isNew ? '' : `<button type="button" class="back-btn sheet-back" data-x="cancel">${I.chev}<span>Back</span></button>`}
@@ -2718,43 +2730,21 @@
       <label class="field"><span>Stage name</span><input id="f-name" value="${esc(st.name)}" placeholder="e.g. Strict pull-up — 1 rep" autocomplete="off"></label>
       <label class="field"><span>Completion criterion</span><input id="f-crit" value="${esc(st.criterion)}" placeholder="e.g. 3 strict reps" autocomplete="off"></label>
       <label class="field"><span>Notes — cues, what held you back</span><textarea id="f-notes" placeholder="e.g. Keep hollow, pull the bar to the hips. Grip failed after rep 3.">${esc(st.notes)}</textarea></label>
-      <label class="field"><span>Demo clip</span>
-        <select id="f-demo">
-          <option value="__auto" ${st.demo === null ? 'selected' : ''}>Automatic${defaultDemo(sk.key, st.name) ? ' (' + esc(DEMO_CLIPS[defaultDemo(sk.key, st.name)]) + ')' : ' (none for this stage)'}</option>
-          <option value="" ${st.demo === '' ? 'selected' : ''}>No clip</option>
-          ${Object.entries(DEMO_CLIPS).map(([k, label]) => `<option value="${k}" ${st.demo === k ? 'selected' : ''}>${esc(label)}</option>`).join('')}
-        </select></label>
-      <label class="field"><span>Group (optional)</span><input id="f-group" value="${esc(st.group)}" list="groupList" placeholder="e.g. Transition drills" autocomplete="off">
-        <datalist id="groupList">${groups.map((g) => `<option value="${esc(g)}">`).join('')}</datalist></label>
-      <div class="row">
-        <label class="field" style="flex:0 0 auto"><span>Completed</span>
-          <select id="f-done"><option value="0" ${!st.done ? 'selected' : ''}>Not yet</option><option value="1" ${st.done ? 'selected' : ''}>Yes</option></select></label>
-        <label class="field" id="dateWrap" ${st.done ? '' : 'hidden'}><span>Date completed</span><input type="date" id="f-date" value="${esc(st.completedAt || todayISO())}" max="${todayISO()}"></label>
-      </div>
       <div class="sheet-actions">
         ${isNew ? '<button class="btn" data-x="cancel">Cancel</button>' : ''}
         <button class="btn primary" data-x="save">${isNew ? 'Add stage' : 'Save'}</button>
       </div>
       ${isNew ? '' : `<div class="divider"></div><button class="btn danger block" data-x="delete">${I.trash} Delete stage</button>`}
     `, (root) => {
-      const doneSel = root.querySelector('#f-done');
       mountDemo(root);
-      doneSel.onchange = () => { root.querySelector('#dateWrap').hidden = doneSel.value !== '1'; };
       root.querySelector('[data-x=cancel]').onclick = closeSheet;
       if (!isNew) root.querySelector('[data-x=delete]').onclick = () => { closeSheet(); deleteStage(skillId, st.id); };
       root.querySelector('[data-x=save]').onclick = () => {
         const name = root.querySelector('#f-name').value.trim();
         if (!name) { root.querySelector('#f-name').focus(); return; }
-        const wasDone = st.done;
         st.name = name;
         st.criterion = root.querySelector('#f-crit').value.trim();
         st.notes = root.querySelector('#f-notes').value.trim();
-        const dv = root.querySelector('#f-demo').value;
-        st.demo = dv === '__auto' ? null : dv;
-        st.group = root.querySelector('#f-group').value.trim();
-        st.done = doneSel.value === '1';
-        st.completedAt = st.done ? (root.querySelector('#f-date').value || todayISO()) : null;
-        if (st.done && !wasDone) markPracticed(sk, st.completedAt);
         if (isNew) sk.stages.push(st);
         save(); closeSheet(); render();
         toast(isNew ? 'Stage added' : 'Stage saved');
