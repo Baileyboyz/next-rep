@@ -955,7 +955,7 @@
   }
 
   /* ---------- Capsule overview (Skills, Lifts and WODs) ---------- */
-  const FIGS = ['pirollover','piopenrocker','picorkscrew','pisinglekick','pidoublekick','pineckpull','pihighscissors','pibicycle','pishoulderbridge','pispinetwist','pijackknife','pihiptwist','pilegpullfront','pilegpullback','pikneelkick','pisidebend','piboomerang','piseal','picrab','pirocking','pibalance','pipushup','kbdl','kbpress','kbrow','kbswing1','kbclean','kbhalo','kbdclean','kbdpress','kbfsquat','stneck','stcross','sttricep','stwrist','stneedle','stchest','stchild','stcatcow','stcobra','sttwist','stlat','sthipflex','stpigeon','stfigure4','stbutterfly','stworld','stquad','stham','stfold','stcalf','pihalfroll','pihundred','pirollup','pilegcircle','pirollball','pisinglestr','pidoublestr','piscissors','picriss','pispine','pisaw','piswan','piswim','pisidekick','piteaser','clamshell','firehydrant','donkeykick','pelvicfloor','pelvictilt','breathing','heelslide','pogohop','bdpull','bdrow','bdface','bdpress','bdohp','bdsquat','bddead','bdwalk','bdcurl','bdtri',
+  const FIGS = ['pirgbridge', 'pirghundred', 'pirgrollup', 'pirgpress', 'pirgoverhead', 'pirgsidepress', 'pirgstretch', 'pirgteaser', 'piblcurl', 'piblbridge', 'piblchest', 'pibltoetap', 'pibltwist', 'piblswan', 'piblsidelift', 'piblhundred', 'pibnfootwork', 'pibncircle', 'pibnrollback', 'pibnhundred', 'pibnrow', 'pibnchest', 'pibnsidekick', 'pibnswan', 'pirollover','piopenrocker','picorkscrew','pisinglekick','pidoublekick','pineckpull','pihighscissors','pibicycle','pishoulderbridge','pispinetwist','pijackknife','pihiptwist','pilegpullfront','pilegpullback','pikneelkick','pisidebend','piboomerang','piseal','picrab','pirocking','pibalance','pipushup','kbdl','kbpress','kbrow','kbswing1','kbclean','kbhalo','kbdclean','kbdpress','kbfsquat','stneck','stcross','sttricep','stwrist','stneedle','stchest','stchild','stcatcow','stcobra','sttwist','stlat','sthipflex','stpigeon','stfigure4','stbutterfly','stworld','stquad','stham','stfold','stcalf','pihalfroll','pihundred','pirollup','pilegcircle','pirollball','pisinglestr','pidoublestr','piscissors','picriss','pispine','pisaw','piswan','piswim','pisidekick','piteaser','clamshell','firehydrant','donkeykick','pelvicfloor','pelvictilt','breathing','heelslide','pogohop','bdpull','bdrow','bdface','bdpress','bdohp','bdsquat','bddead','bdwalk','bdcurl','bdtri',
     'ctread', 'crower', 'cbike', 'cairbike', 'cski', 'celliptical', 'cstairs', 'deadhang', 'scappullup', 'pikepu', 'boxdip', 'ringpu', 'declinepu', 'shouldertap', 'mountainclimber', 'bicycle', 'russiantwist', 'vup', 'deadbug', 'legraise', 'cossack', 'wallsit', 'broadjump', 'tuckjump', 'bearcrawl', 'birddog', 'calfraise', 'glutebridge', 'highknees', 'inchworm', 'jumpingjack', 'nordic', 'sideplank', 'superman', 'mhack', 'mlegcurl', 'mlyingcurl', 'mcalf', 'mabduct', 'madduct', 'mkickback', 'mincline', 'mpecdeck', 'mcrossover', 'mrow', 'mmachinerow', 'mrevdeck', 'mbackext', 'mshoulder', 'mlateral', 'mcurl', 'mpreacher', 'mcablecurl', 'mpushdown', 'mabcrunch', 'mcablecrunch', 'msmithsq', 'msmithbench', 'mlegpress', 'mpulldown', 'mchest', 'mlegext', 'bmu', 'pullup', 'c2b', 't2b', 'hspu', 'du', 'squat', 'deadlift', 'bench', 'ohp', 'clean', 'snatch', 'fran', 'cindy', 'murph',
     'pushpress', 'curl', 'cj', 'dbcurl', 'dbbench', 'dbohp', 'fsquat', 'hpclean', 'ohsquat', 'pclean', 'psnatch', 'daniel',
     'rmu', 'ringdip', 'hswalk', 'pistol', 'rope', 'pushup', 'wallwalk',
@@ -3820,7 +3820,7 @@
       const timed = unitOf(movement) === 'seconds' || isStretch(x);
       const amount = Number(it.reps) || (timed ? 30 : 8);
       // A set of reps gets at least 50 seconds; the hundred is counted at a beat a second.
-      const secs = timed ? amount : Math.max(50, x.key === 'pihundred' ? amount : amount * 5);
+      const secs = timed ? amount : Math.max(50, x.key.endsWith('hundred') ? amount : amount * 5);
       const sides = eachSide(x.key, from) ? ['Left side', 'Right side'] : [''];
       const sets = Math.max(1, Math.min(20, it.sets || 1));
       for (let s = 0; s < sets; s += 1) sides.forEach((side) => steps.push({ x, m, s, sets, side, movement, timed, amount, secs, done: false }));
@@ -3864,9 +3864,9 @@
     g.el.classList.toggle('go', !ready);
     g.el.innerHTML = `<div class="guide-bar" role="progressbar" aria-label="Session progress" aria-valuemin="0" aria-valuemax="${g.steps.length}" aria-valuenow="${g.i}"><i style="width:${(g.i / g.steps.length) * 100}%"></i></div>
       <p class="timer-name">Movement ${step.m + 1} of ${moves}</p>
-      <img class="guide-fig" src="${figOf(step.x)}" alt="">
+      <img class="guide-fig" src="${MOVING.includes(step.x.key) && !g.paused && !reducedMotion() ? `./figs/${step.x.key}_move.webp` : figOf(step.x)}" alt="">
       <p class="timer-set" aria-live="polite">${esc(shortName(step.x))}</p>
-      <p class="guide-what">${ready ? 'Get ready · ' : ''}${step.timed ? `Hold ${step.amount} seconds` : `${step.amount} ${step.x.key === 'pihundred' ? 'beats' : 'slow reps'}`}${extra ? ` · ${extra}` : ''}</p>
+      <p class="guide-what">${ready ? 'Get ready · ' : ''}${step.timed ? `Hold ${step.amount} seconds` : `${step.amount} ${step.x.key.endsWith('hundred') ? 'beats' : 'slow reps'}`}${extra ? ` · ${extra}` : ''}</p>
       <p class="timer-clock"></p>
       <p class="timer-sub">${esc(cue)}</p>
       <p class="timer-next">${next ? `Next: ${esc(next.m === step.m ? [next.side || shortName(next.x), next.side ? '' : `set ${next.s + 1}`].filter(Boolean).join(', ') : shortName(next.x))}` : 'Last one'}</p>
@@ -3875,6 +3875,8 @@
       <div class="guide-foot"><label>Change-over <select data-g="gap" aria-label="Change-over time between steps">${GAPS.map((n) => `<option value="${n}" ${n === guideGap() ? 'selected' : ''}>${n} s</option>`).join('')}</select></label><button type="button" class="btn sm ghost" data-g="end">End session</button></div>`;
     guideClock();
   }
+  // Movements with a slow moving picture for the follow-along screen.
+  const MOVING = ['pirgbridge'];
   function guideClock() {
     const g = guide; if (!g || g.phase === 'end') return;
     const ms = g.paused ? g.left : Math.max(0, g.until - Date.now());
@@ -3907,6 +3909,9 @@
     if (on) g.left = Math.max(0, g.until - Date.now()); else { g.until = Date.now() + g.left; if (g.audio) g.audio.resume(); guideAwake(); }
     g.paused = on;
     const b = g.el.querySelector('[data-g=pause]'); if (b) b.textContent = on ? 'Resume' : 'Pause';
+    // A moving picture can't be paused, so swap it for the still one.
+    const key = g.steps[g.i].x.key; const fig = g.el.querySelector('.guide-fig');
+    if (fig && MOVING.includes(key) && !reducedMotion()) fig.src = on ? figOf(g.steps[g.i].x) : `./figs/${key}_move.webp`;
     guideClock();
   }
   function guideClick(e) {
@@ -3953,12 +3958,12 @@
 
   /* ---------- Pilates mat sessions (in moves.js) ---------- */
   const PI = window.NEXTREP_PILATES;
-  const piName = (r) => `Pilates: ${PI.LEVELS.find(([k]) => k === r.level)[1]}, ${r.length} minutes`;
-  const piPick = () => Object.assign({ level: 'b', len: 'all' }, state.settings.pilates);
+  const piName = (r) => `${r.prop === 'mat' ? 'Pilates' : `Pilates ${r.prop.split('-').join(', ').replace(/, (\w+)$/, ' and $1')}`}: ${PI.LEVELS.find(([k]) => k === r.level)[1]}, ${r.length} minutes`;
+  const piPick = () => Object.assign({ props: [], level: 'b', len: 'all' }, state.settings.pilates);
   function renderPilatesSessions() {
     const pick = piPick();
     const chips = (label, what, list) => `<h2 class="tb-h">${label}</h2><div class="tb-chips" role="group" aria-label="${label}">${list.map(([k, l]) => `<button type="button" class="tb-chip ${pick[what] === k ? 'on' : ''}" data-act="pi-pick" data-what="${what}" data-v="${k}" aria-pressed="${pick[what] === k}">${l}</button>`).join('')}</div>`;
-    const shown = PI.SESSIONS.filter((r) => r.level === pick.level && (pick.len === 'all' || String(r.length) === pick.len));
+    const shown = PI.SESSIONS.filter((r) => r.prop === (pick.props.join('-') || 'mat') && r.level === pick.level && (pick.len === 'all' || String(r.length) === pick.len));
     const cards = catOrder('pilates', shown).map((r) => {
       const worked = { primary: [], secondary: [] };
       const rows = r.rows.map(([key, sets, reps, note]) => {
@@ -3972,8 +3977,9 @@
         ${catMap('Muscles used', primary, secondary)}
         <div class="rec-actions"><button type="button" class="btn primary" data-act="pi-start" data-id="${r.id}" aria-label="Start ${esc(piName(r))}">Start</button></div>`);
     }).join('');
-    return `${chips('Level', 'level', PI.LEVELS)}${chips('Length', 'len', [['all', 'All'], ...PI.LENGTHS.map((n) => [String(n), `${n} min`])])}
-      <p class="hint-line">Mat sessions. Check with a professional first if you are pregnant or have neck, back or bone concerns, and stop if anything hurts.</p><ul class="rt-list prog-list" data-hold="catpi">${cards}</ul>
+    const propChips = `<h2 class="tb-h">Props you have</h2><div class="tb-chips" role="group" aria-label="Props you have">${PI.PROPS.map(([k, l]) => `<button type="button" class="tb-chip ${pick.props.includes(k) ? 'on' : ''}" data-act="pi-prop" data-v="${k}" aria-pressed="${pick.props.includes(k)}">${l}</button>`).join('')}</div>`;
+    return `${propChips}${chips('Level', 'level', PI.LEVELS)}${chips('Length', 'len', [['all', 'All'], ...PI.LENGTHS.map((n) => [String(n), `${n} min`])])}
+      <p class="hint-line">${pick.props.length ? 'Uses the props you picked, plus mat movements.' : 'Mat only. Tap any props you have to add them.'} Check with a professional first if you are pregnant or have neck, back or bone concerns, and stop if anything hurts.</p><ul class="rt-list prog-list" data-hold="catpi">${cards}</ul>
       <button type="button" class="btn block" data-act="nav" data-view="pilates">All Pilates movements</button>
       <p class="footnote">Suggestions only, not instructor-approved programmes. Tap to open, hold to move, star to save.</p>`;
   }
@@ -5123,6 +5129,11 @@
       case 'plan-wod-x': { const plan = planToday(); const w = plan.wod; delete plan.wod; save(); render(); toast('Workout removed', () => { plan.wod = w; save(); render(); }); break; }
       case 'st-how': case 'st-start': stAct(b); break;
       case 'pi-pick': state.settings.pilates = Object.assign(piPick(), { [b.dataset.what]: b.dataset.v }); save(); render(); break;
+      case 'pi-prop': {
+        const have = piPick().props; const v = b.dataset.v;
+        const props = PI.PROPS.map(([k]) => k).filter((k) => (k === v ? !have.includes(k) : have.includes(k)));
+        state.settings.pilates = Object.assign(piPick(), { props }); save(); render(); break;
+      }
       case 'pi-start': { const p = PI.SESSIONS.find((r) => r.id === b.dataset.id); startGuide(piName(p), stItems(p), p); break; }
       case 'rt-star': toggleStar(b.dataset.from); break;
       case 'cat-open': { const on = !catOpen.has(b.dataset.id); catOpen[on ? 'add' : 'delete'](b.dataset.id); const li = b.closest('.cat-item'); li.classList.toggle('open', on); b.setAttribute('aria-expanded', on); li.querySelector('.cat-body').hidden = !on; break; }

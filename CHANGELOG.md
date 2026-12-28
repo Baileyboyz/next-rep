@@ -2,6 +2,15 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-28 — Ring, ball and band Pilates (approved, published)
+- Routines, Pilates: "Props you have" buttons (Ring, Ball, Band). Choose any mix; none gives the mat session.
+- With two or three props, sessions blend their movements, keep each prop's movements together and stay about the same length.
+- 24 new movements with pictures (8 ring, 8 small ball, 8 band), with cues and muscles used.
+- Beginner, intermediate and advanced sessions in 15, 30, 45 and 60 minutes for every mix of props. Mat sessions are unchanged.
+- Ring and ball hundreds count in beats on the follow-along screen, like the mat hundred.
+- Test: the ring bridge now moves slowly on the follow-along screen (made from the still picture, no video). It holds still while paused or if the phone's Reduce Motion is on.
+- Sessions are suggestions and can be starred and edited in My Routines.
+
 ## 2026-12-27 — Purple calendar dot for routines (approved, published)
 - Anything logged from a routine (follow-along screen, or Start then logging in Plan Today) shows as a purple "Routine" dot on the Home week and the month calendar, not as Skill, Lift or WOD.
 

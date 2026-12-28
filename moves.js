@@ -65,7 +65,42 @@ window.NEXTREP_STRETCH_SETS = (function () {
   });
 })();
 
-/* Mat sessions. Each row is [key, sets, reps or seconds, note]; the classic order is kept. */
+/* Ring, ball and band movements. */
+(function () {
+  const L = window.NEXTREP_LIBRARY;
+  [
+    ['pirgbridge', 'Ring bridge', 'Glutes and inner thighs together.', 'Ring between the knees, lift the hips to a straight line and lower slowly.', 'Squeeze the ring gently as you lift.', 'Press evenly through both feet.', 'Arching the lower back to get higher.', 'glutes adductors', 'hamstrings abs'],
+    ['pirghundred', 'Ring hundred', 'The hundred with the ring between the ankles.', 'Head and shoulders curled up, arms beating by your sides, ring held between the ankles.', 'Keep a steady squeeze.', 'Bend the knees or put the feet down if the back lifts.', 'Straining the neck.', 'abs', 'adductors quads'],
+    ['pirgrollup', 'Ring roll-up', 'The roll-up with the ring in your hands.', 'Peel up and reach forward holding the ring, then roll down one vertebra at a time.', 'Press lightly on the pads.', 'Bend the knees if you need help.', 'Jerking up with momentum.', 'abs', 'hamstrings chest'],
+    ['pirgpress', 'Ring chest press', 'Wakes up the chest and arms.', 'Sit tall, ring at chest height, press the palms into the pads and release slowly.', 'Elbows soft and wide.', 'Breathe out as you press.', 'Shoulders creeping up.', 'chest', 'biceps shoulders'],
+    ['pirgoverhead', 'Ring overhead press', 'Shoulders and upper back.', 'Sit tall with the ring overhead, press the pads in and release.', 'Keep the ribs down.', 'Arms slightly forward of the ears is fine.', 'Arching the lower back.', 'shoulders', 'chest traps'],
+    ['pirgsidepress', 'Ring side-lying press', 'Inner and outer thighs.', 'Lie on your side with the ring between the ankles, press down with the top leg and release.', 'Stay in one long line.', 'Keep the hips stacked.', 'Rolling backward.', 'adductors', 'glutes obliques'],
+    ['pirgstretch', 'Ring single-leg stretch', 'Alternating legs with the ring held high.', 'Curled up, ring between the palms, draw one knee in as the other leg reaches long, then change.', 'Keep the ring still.', 'Raise the long leg higher if the back lifts.', 'Rocking side to side.', 'abs', 'quads shoulders'],
+    ['pirgteaser', 'Ring teaser', 'The teaser with the ring in your hands.', 'Balance in a V with the arms reaching forward holding the ring, then roll down with control.', 'Bend the knees to make it easier.', 'Lift from the middle, not the neck.', 'Collapsing in the lower back.', 'abs', 'quads adductors'],
+    ['piblcurl', 'Ball roll-back', 'A supported way to curl the spine.', 'Ball behind the lower back, knees bent, curl back over it and return.', 'Scoop the stomach in.', 'Go only as far as you can control.', 'Dropping back with a flat spine.', 'abs', 'quads'],
+    ['piblbridge', 'Ball bridge', 'Glutes and inner thighs together.', 'Ball between the knees, lift the hips to a straight line and lower slowly.', 'Keep a gentle squeeze.', 'Roll down one vertebra at a time.', 'Letting the ball slip as the knees open.', 'glutes adductors', 'hamstrings abs'],
+    ['piblchest', 'Ball chest curl', 'A supported curl for the middle.', 'Ball under the shoulder blades, hands behind the head, curl up and lower.', 'Elbows stay wide.', 'Breathe out as you lift.', 'Pulling on the neck.', 'abs', 'obliques'],
+    ['pibltoetap', 'Ball toe taps', 'Deep control with the hips on the ball.', 'Ball under the hips, lower one bent leg to tap the floor, return and switch.', 'Keep the hips quiet on the ball.', 'Move from the hip, knee stays bent.', 'Back arching as the foot lowers.', 'abs', 'quads'],
+    ['pibltwist', 'Ball twist', 'Rotation for the waist.', 'Lean back a little holding the ball and turn the chest to one side, then the other.', 'Turn from the ribs.', 'Sit taller if the back tires.', 'Only the arms moving.', 'obliques abs', 'shoulders'],
+    ['piblswan', 'Ball swan', 'Gentle back extension for posture.', 'Face down with the hands on the ball, roll it in as the chest lifts, then lower.', 'Draw the stomach up from the floor.', 'Shoulders away from the ears.', 'Throwing the head back.', 'lowerback upperback', 'glutes triceps'],
+    ['piblsidelift', 'Ball side leg lift', 'Waist and inner thighs.', 'Lie on your side with the ball between the ankles and lift both legs a little.', 'Squeeze the ball first, then lift.', 'A small lift is enough.', 'Rolling backward.', 'obliques adductors', 'glutes'],
+    ['piblhundred', 'Ball hundred', 'The hundred with the ball between the knees.', 'Head and shoulders curled up, arms beating by your sides, ball held between the knees.', 'Breathe in for five beats, out for five.', 'Put the feet down if the back lifts.', 'Holding your breath.', 'abs', 'adductors quads'],
+    ['pibnfootwork', 'Band leg press', 'Legs and middle, like reformer footwork.', 'Band round the soles, hands by the ribs, press the legs out and bend back in.', 'Keep the elbows heavy.', 'Lower back stays steady.', 'Legs dropping too low.', 'quads glutes', 'abs hamstrings'],
+    ['pibncircle', 'Band leg circle', 'Hip control with support.', 'Band round one foot, leg to the ceiling, draw small circles.', 'Keep the hips still.', 'Change direction halfway.', 'Circles too big.', 'abs adductors', 'hamstrings glutes'],
+    ['pibnrollback', 'Band roll-back', 'A supported curl for the spine.', 'Band round the feet, curl halfway back and return.', 'Round the lower back first.', 'Let the band help, not pull.', 'Hauling up with the arms.', 'abs', 'biceps quads'],
+    ['pibnhundred', 'Band hundred', 'The hundred with the band across the shins.', 'Head and shoulders curled up, small arm beats against the band, legs in tabletop.', 'Keep the band just taut.', 'Put the feet down if the back lifts.', 'Straining the neck.', 'abs', 'shoulders lats'],
+    ['pibnrow', 'Band Pilates row', 'Posture and upper back.', 'Sit tall with the band round the feet and draw the elbows back.', 'Squeeze the shoulder blades.', 'Sit on a cushion if the back rounds.', 'Leaning back to pull.', 'upperback lats', 'biceps'],
+    ['pibnchest', 'Band chest expansion', 'Opens the chest and works the back of the arms.', 'Kneel on the band and press straight arms back just past the hips.', 'Stay tall through the hips.', 'Breathe in as you press.', 'Ribs pushing forward.', 'upperback triceps', 'reardelts abs'],
+    ['pibnsidekick', 'Band side-lying press', 'Outer hip and thigh.', 'Lie on your side with the band round the top foot and press the leg out long.', 'Keep the hips stacked.', 'Press at hip height.', 'Rolling backward.', 'glutes quads', 'adductors obliques'],
+    ['pibnswan', 'Band swan', 'Back extension with the arms long.', 'Face down holding the band taut ahead, lift the chest and lower.', 'Gently pull the band apart.', 'Look down and forward.', 'Throwing the head back.', 'lowerback upperback', 'glutes shoulders'],
+  ].forEach(([key, name, about, standard, cueA, cueB, fault, primary, secondary]) => {
+    L.SKILLS.push([key, name, 'Pilates', [], about, [name], [['Start', '5 controlled reps', '5 slow reps']], `Standard: ${standard}\nCues:\n- ${cueA}\n- ${cueB}\nCommon faults:\n- ${fault}`]);
+    L.MUSCLES[key] = [primary.split(' '), secondary.split(' ')];
+    L.PILATES.push(key); L.BODYWEIGHT.push(key);
+  });
+})();
+
+/* Pilates sessions (mat, ring, ball, band). Each row is [key, sets, reps or seconds, note]; the classic order is kept. */
 window.NEXTREP_PILATES = (function () {
   const LEVELS = [['b', 'Beginner'], ['i', 'Intermediate'], ['a', 'Advanced']];
   const LENGTHS = [15, 30, 45, 60];
@@ -84,17 +119,93 @@ window.NEXTREP_PILATES = (function () {
   MAIN.i[45] = MAIN.i[30]; MAIN.i[60] = MAIN.i[30]; MAIN.a[60] = MAIN.a[45];
   const WARM = { b: 'breathing pelvictilt', i: 'breathing pelvictilt', a: 'breathing' };
   const COOL = { 15: 'stchild', 30: 'stchild stcatcow stfigure4*', 45: 'stchild stcatcow stfigure4* stham*', 60: 'stchild stcatcow stfigure4* stham* sttwist*' };
+  // Short prop sessions are written out. Longer ones start from the mat session and swap in prop movements.
+  const SHORT = {
+    ring: { b: 'pirgpress pihalfroll pihundred pirgbridge pisinglestr pispine piswan pirgsidepress*', i: 'pirghundred pirgrollup pilegcircle* pirgstretch pidoublestr pirgbridge pispine pisaw pirgsidepress* piteaser', a: 'pirghundred pirgrollup pirollover pirgstretch picorkscrew pijackknife pirgteaser pirgsidepress* piboomerang pipushup' },
+    ball: { b: 'piblchest piblcurl pihundred piblbridge pibltoetap pispine piblswan piblsidelift*', i: 'piblhundred pirollup pibltoetap pisinglestr piblbridge pibltwist pisaw piblsidelift* piteaser piseal', a: 'piblhundred pirollover piblbridge picorkscrew pibltwist pijackknife piteaser piblsidelift* piboomerang pipushup' },
+    band: { b: 'pibnfootwork pibnrollback pihundred pibncircle* pisinglestr pibnrow pibnchest pibnsidekick*', i: 'pibnfootwork pibnhundred pirollup pibncircle* pisinglestr pibnrow pibnchest pibnsidekick* piteaser pibnswan', a: 'pibnfootwork pibnhundred pirollover pibncircle* picorkscrew pibnrow pijackknife piteaser pibnsidekick* pibnswan pipushup' },
+  };
+  // [movement, lowest level, mat movements it replaces, otherwise goes after ('' = start)]
+  const SWAPS = {
+    ring: [['pirgpress', 'b', '', ''], ['pirgoverhead', 'b', '', 'pirgpress'], ['pirghundred', 'i', 'pihundred', ''], ['pirgrollup', 'i', 'pirollup', ''], ['pirgstretch', 'i', 'pisinglestr', ''], ['pirgbridge', 'b', 'glutebridge pishoulderbridge', 'pidoublestr'], ['pirgsidepress', 'b', 'pisidekick', 'piswan'], ['pirgteaser', 'a', 'piteaser', '']],
+    ball: [['piblchest', 'b', '', ''], ['piblcurl', 'b', 'pihalfroll', 'piblchest'], ['piblhundred', 'i', 'pihundred', ''], ['piblbridge', 'b', 'glutebridge pishoulderbridge', 'pisinglestr'], ['pibltoetap', 'b', '', 'pidoublestr'], ['pibltwist', 'i', '', 'pisaw'], ['piblswan', 'b', 'piswan', ''], ['piblsidelift', 'b', 'pisidekick', 'piblswan']],
+    band: [['pibnfootwork', 'b', '', ''], ['pibnrollback', 'b', 'pihalfroll', 'pibnfootwork'], ['pibnhundred', 'i', 'pihundred', ''], ['pibncircle', 'b', 'pilegcircle', 'pisinglestr'], ['pibnrow', 'b', '', 'pispine'], ['pibnchest', 'b', '', 'pibnrow'], ['pibnswan', 'i', 'piswan', ''], ['pibnsidekick', 'b', 'pisidekick', 'pibnchest']],
+  };
+  const PROPS = [['ring', 'Ring'], ['ball', 'Ball'], ['band', 'Band']];
+  const PREFIX = { ring: 'pirg', ball: 'pibl', band: 'pibn' };
+  const SIDED = ['pirgsidepress', 'piblsidelift', 'pibnsidekick', 'pibncircle'];
+  // Movements that do the same job, so a mixed session only has one of each.
+  const FAMILIES = ['pihundred pirghundred piblhundred pibnhundred', 'glutebridge pishoulderbridge pirgbridge piblbridge', 'pisidekick pirgsidepress piblsidelift pibnsidekick', 'pihalfroll pirollup pirgrollup piblcurl pibnrollback', 'piswan piblswan pibnswan', 'pisinglestr pirgstretch', 'piteaser pirgteaser', 'pilegcircle pibncircle'].map((f) => f.split(' '));
+  const bare = (x) => x.replace('*', '');
+  const family = (k) => FAMILIES.find((f) => f.includes(k)) || [k];
+  const propOf = (x) => Object.keys(PREFIX).find((p) => x.startsWith(PREFIX[p]));
+  // Two or three props: take turns picking movements, then keep each prop's movements together.
+  const mixList = (props, level, length) => {
+    const list = MAIN[level][length].split(' ');
+    const size = list.length;
+    const queues = props.map((p) => {
+      const allowed = SWAPS[p].filter(([, min]) => 'bia'.indexOf(level) >= 'bia'.indexOf(min)).map(([k]) => k);
+      const first = SHORT[p][level].split(' ').map(bare).filter((k) => allowed.includes(k));
+      return first.concat(allowed.filter((k) => !first.includes(k)));
+    });
+    const limit = length === 15 ? 6 : size - 4;
+    const picked = [];
+    for (let turn = 0; picked.length < limit && queues.some((q) => q.length); turn += 1) {
+      const q = queues[turn % queues.length];
+      const key = q.find((k) => !picked.some((x) => family(k).includes(x)));
+      q.splice(0, key ? q.indexOf(key) + 1 : q.length);
+      if (key) picked.push(key);
+    }
+    picked.forEach((key) => {
+      const item = key + (SIDED.includes(key) ? '*' : '');
+      const i = list.findIndex((x) => !propOf(x) && family(key).includes(bare(x)));
+      if (i >= 0) list[i] = item;
+      else list.splice(Math.round(list.length / 2), 0, item);
+    });
+    while (list.length > size) {
+      const spare = list.filter((x) => !propOf(x) && !/^(piteaser|piseal|pipushup)/.test(x));
+      list.splice(list.indexOf(spare[Math.floor(spare.length / 2)]), 1);
+    }
+    let out = list;
+    props.forEach((p) => {
+      const block = out.filter((x) => propOf(x) === p);
+      if (!block.length) return;
+      const at = out.indexOf(block[0]);
+      out = out.slice(0, at).concat(block, out.slice(at).filter((x) => propOf(x) !== p));
+    });
+    return out.join(' ');
+  };
+  const mainList = (prop, level, length) => {
+    if (prop === 'mat') return MAIN[level][length];
+    if (prop.includes('-')) return mixList(prop.split('-'), level, length);
+    if (length === 15) return SHORT[prop][level];
+    const list = MAIN[level][length].split(' ');
+    const at = (k) => list.findIndex((x) => x.replace('*', '') === k);
+    SWAPS[prop].forEach(([key, min, replaces, after]) => {
+      if ('bia'.indexOf(level) < 'bia'.indexOf(min)) return;
+      const star = ['pirgsidepress', 'piblsidelift', 'pibnsidekick', 'pibncircle'].includes(key) ? '*' : '';
+      const old = replaces.split(' ').find((k) => k && at(k) >= 0);
+      if (old) list[at(old)] = key + star;
+      else list.splice(after ? (at(after) >= 0 ? at(after) + 1 : list.length) : 0, 0, key + star);
+    });
+    // Drop a few mat movements so the session keeps the same length as its mat version.
+    const extra = list.length - MAIN[level][length].split(' ').length;
+    const spare = list.filter((x) => !x.startsWith('pirg') && !x.startsWith('pibl') && !x.startsWith('pibn') && !/^(piteaser|piseal|piswim|pipushup)/.test(x));
+    for (let n = 0; n < extra; n += 1) list.splice(list.indexOf(spare[Math.floor(((n + 0.5) * spare.length) / extra)]), 1);
+    return list.join(' ');
+  };
   const sides = (note) => (note ? 2 : 1);
-  const build = (level, length) => {
+  const build = (level, length, prop) => {
     const split = (s) => s.split(' ').map((k) => [k.replace('*', ''), k.endsWith('*') ? 'each side' : '']);
-    const reps = (k) => (k === 'pihundred' ? (level === 'b' ? 50 : 100) : level === 'b' ? 6 : 8);
+    const reps = (k) => (k.endsWith('hundred') ? (level === 'b' ? 50 : 100) : level === 'b' ? 6 : 8);
     const warm = split(WARM[level]).map(([k, n]) => [k, 1, 8, n]);
     const cool = split(COOL[length]).map(([k, n]) => [k, length < 30 ? 1 : 2, 30, n]);
-    const main = split(MAIN[level][length]).map(([k, n]) => [k, 1, reps(k), n]);
+    const main = split(mainList(prop, level, length)).map(([k, n]) => [k, 1, reps(k), n]);
     // Allow about a minute a set, then add sets evenly until the session fills its time.
     const mins = () => warm.concat(main).reduce((t, r) => t + r[1] * sides(r[3]), 0) + cool.reduce((t, r) => t + r[1] * sides(r[3]) * 0.6, 0);
     for (let pass = 2; pass <= 4; pass += 1) main.forEach((r) => { if (r[1] < pass && mins() + sides(r[3]) <= length + 1) r[1] += 1; });
-    return { id: `pi-${level}-${length}`, level, length, minutes: Math.round(mins()), title: `${length} minutes`, why: WHY[level], rows: warm.concat(main, cool) };
+    return { id: prop === 'mat' ? `pi-${level}-${length}` : `pi-${prop}-${level}-${length}`, prop, level, length, minutes: Math.round(mins()), title: `${length} minutes`, why: WHY[level], rows: warm.concat(main, cool) };
   };
-  return { LEVELS, LENGTHS, SESSIONS: LEVELS.flatMap(([l]) => LENGTHS.map((n) => build(l, n))) };
+  const COMBOS = ['mat', 'ring', 'ball', 'band', 'ring-ball', 'ring-band', 'ball-band', 'ring-ball-band'];
+  return { PROPS, LEVELS, LENGTHS, SESSIONS: COMBOS.flatMap((p) => LEVELS.flatMap(([l]) => LENGTHS.map((n) => build(l, n, p)))) };
 }());
