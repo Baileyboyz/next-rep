@@ -2,6 +2,9 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-28 — Moving pictures, batch 2 (approved, published)
+- Slow moving pictures on the follow-along screen for ball bridge, ball side leg lift, side-lying leg lift, band swan, swimming and rolling like a ball. Made from the still pictures, no picture or video credits.
+
 ## 2026-12-28 — Ring, ball and band Pilates (approved, published)
 - Routines, Pilates: "Props you have" buttons (Ring, Ball, Band). Choose any mix; none gives the mat session.
 - With two or three props, sessions blend their movements, keep each prop's movements together and stay about the same length.
