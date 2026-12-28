@@ -15,3 +15,86 @@
   L.BODYWEIGHT.push(...L.PILATES, ...L.CORE, ...L.BANDS);
   L.EQUIPMENT.push(...L.BANDS);
 })();
+
+/* Ready-made stretch routines: [key, sets, seconds, note]. Starting suggestions only. */
+window.NEXTREP_STRETCH_SETS = (function () {
+  const make = (id, title, why, keys) => ({ id, title, why, rows: keys.split(' ').map((k) => [k.replace('*', ''), 2, 30, k.endsWith('*') ? 'each side' : '']) });
+  return [
+    make('st-daily', 'Daily flexibility', 'A short all-over routine to keep your range.', 'stcatcow stworld* sthipflex* stham* stchest stchild'),
+    make('st-morning', 'Morning wake-up', 'Gentle movement to start the day.', 'stcatcow stneck* stcross* stchest stworld*'),
+    make('st-run', 'After running', 'Calves, thighs and hips while you are still warm.', 'stcalf* stham* stquad* sthipflex* stfigure4*'),
+    make('st-upper', 'After upper body', 'Chest, back, shoulders and wrists.', 'stchest stlat stcross* sttricep* stwrist*'),
+    make('st-lower', 'After lower body', 'Thighs, hips and inner thighs.', 'stquad* stham* sthipflex* stpigeon* stbutterfly'),
+    make('st-desk', 'Desk relief for neck and hips', 'For long spells of sitting.', 'stneck* stchest sthipflex* stfigure4* stneedle*'),
+    make('st-evening', 'Evening wind-down', 'Slow, relaxed holds before bed. Breathe out long.', 'stchild sttwist* stfigure4* stfold stbutterfly'),
+  ];
+}());
+
+/* The rest of the classic mat repertoire, and ready-made Pilates sessions. Starting suggestions only. */
+(function () {
+  'use strict';
+  const L = window.NEXTREP_LIBRARY; if (!L) return;
+  // [key, name, description, standard, cue, cue, fault, primary, secondary]
+  [
+    ['pirollover', 'Roll-over', 'Legs travel overhead with control.', 'Lying on your back, lift both legs and carry them over your head, then roll down slowly.', 'Press your arms into the floor.', 'Keep the weight on your shoulders, not your neck.', 'Swinging the legs over.', 'abs', 'lowerback'],
+    ['piopenrocker', 'Open-leg rocker', 'Balance and rock with legs wide.', 'Holding your ankles with legs in a V, rock back to the shoulder blades and return to balance.', 'Keep the arms long.', 'Stay rounded in the lower back.', 'Rolling onto the neck.', 'abs', 'hamstrings'],
+    ['picorkscrew', 'Corkscrew', 'Legs circle together over a steady middle.', 'On your back with legs to the ceiling, draw a small circle with both legs, then reverse.', 'Start with small circles.', 'Keep the hips and shoulders down.', 'Arching the lower back.', 'abs', 'obliques adductors'],
+    ['pisinglekick', 'Single-leg kick', 'Back of the thigh, lying face down.', 'Propped on your forearms, kick one heel twice toward your seat, then switch.', 'Lift your stomach away from the floor.', 'Press the hips down.', 'Sinking into the shoulders.', 'hamstrings', 'glutes lowerback'],
+    ['pidoublekick', 'Double-leg kick', 'Kick, then lift the chest.', 'Face down with hands clasped on your back, kick both heels three times, then reach back and lift the chest.', 'Keep the knees together.', 'Lift only as far as is comfortable.', 'Lifting the hips to kick.', 'hamstrings lowerback', 'glutes upperback'],
+    ['pineckpull', 'Neck pull', 'A harder roll-up with hands behind the head.', 'With legs straight and hands behind your head, roll down and up one bone at a time.', 'Keep the elbows wide.', 'Press the heels away.', 'Pulling on the neck.', 'abs', 'lowerback'],
+    ['pihighscissors', 'High scissors', 'Legs split with the hips lifted.', 'Supporting your hips with your hands, split the legs wide and switch.', 'Keep the weight on your shoulders and elbows.', 'Move the legs equally.', 'Putting weight into the neck.', 'abs', 'hamstrings quads'],
+    ['pibicycle', 'Pilates bicycle', 'Pedal with the hips lifted.', 'Supporting your hips with your hands, pedal slowly in one direction, then reverse.', 'Make the circles long.', 'Keep the hips still.', 'Putting weight into the neck.', 'abs', 'hamstrings quads'],
+    ['pishoulderbridge', 'Shoulder bridge', 'Bridge with one leg lifting.', 'Lift your hips, raise one straight leg, lower and lift it, then switch.', 'Press through the standing foot.', 'Keep the hips level.', 'Letting one hip drop.', 'glutes hamstrings', 'abs lowerback'],
+    ['pispinetwist', 'Spine twist', 'Seated rotation, sitting tall.', 'Sitting tall with arms wide, turn the ribs to one side and return.', 'Grow taller as you turn.', 'Bend the knees if you cannot sit upright.', 'Turning only the arms.', 'obliques', 'upperback abs'],
+    ['pijackknife', 'Jackknife', 'Legs reach up from the shoulders.', 'Take the legs overhead, reach them toward the ceiling, then roll down slowly.', 'Press the arms down.', 'Stay on the shoulders, not the neck.', 'Kicking up with momentum.', 'abs', 'glutes triceps'],
+    ['pihiptwist', 'Hip twist', 'Leg circles while leaning on your hands.', 'Leaning on straight arms with legs raised, circle both legs one way, then the other.', 'Keep the chest lifted.', 'Bend the knees to make it easier.', 'Sinking into the shoulders.', 'abs', 'obliques quads'],
+    ['pilegpullfront', 'Leg pull front', 'A plank with a leg lift.', 'In a straight-arm plank, lift one leg a little and lower, then switch.', 'Keep a straight line from head to heel.', 'Push the floor away.', 'Hips rolling to one side.', 'abs', 'glutes shoulders'],
+    ['pilegpullback', 'Leg pull back', 'A face-up plank with a leg lift.', 'Hands behind you and hips high, lift one straight leg, lower, then switch.', 'Open the chest.', 'Keep the hips up.', 'Hips sagging.', 'glutes hamstrings', 'triceps abs'],
+    ['pikneelkick', 'Kneeling side kick', 'Side kick balanced on one knee.', 'On one knee and one hand, swing the free leg forward and back at hip height.', 'Keep the hips stacked.', 'Stay long through the waist.', 'Rocking the body with the leg.', 'glutes', 'obliques shoulders'],
+    ['pisidebend', 'Pilates side bend', 'A side plank that arches up.', 'From sitting on one hip, lift into a side arch with the top arm overhead, then lower.', 'Press down through the hand.', 'Bend the bottom knee to make it easier.', 'Letting the shoulder collapse.', 'obliques', 'shoulders abs'],
+    ['piboomerang', 'Boomerang', 'A flowing roll, cross and balance.', 'Roll back with legs crossed overhead, switch the cross, return to a V balance with hands clasped behind.', 'Learn the roll-over and teaser first.', 'Keep it slow.', 'Rushing on momentum.', 'abs', 'quads shoulders'],
+    ['piseal', 'Seal', 'A playful rocking balance.', 'Holding your ankles from inside the legs, clap the feet, roll back and return.', 'Stay round.', 'Stop at the shoulder blades.', 'Rolling onto the neck.', 'abs', 'adductors'],
+    ['picrab', 'Crab', 'Advanced rolling with legs crossed.', 'Holding your feet with legs crossed, roll back and up, changing the cross.', 'Keep very little weight on the head.', 'Skip it if your neck objects.', 'Dropping onto the head.', 'abs', 'quads'],
+    ['pirocking', 'Rocking', 'A bow shape that rocks.', 'Face down holding your ankles, lift chest and thighs and rock gently.', 'Press the feet into the hands.', 'Keep the knees close.', 'Jerking the neck to start.', 'lowerback glutes', 'quads upperback'],
+    ['pibalance', 'Control balance', 'Advanced balance on the shoulders.', 'On your shoulders, hold one ankle behind your head with the other leg to the ceiling, then switch.', 'Learn the roll-over first.', 'Keep the weight off the neck.', 'Twisting the head.', 'abs', 'hamstrings glutes'],
+    ['pipushup', 'Pilates push-up', 'A narrow push-up.', 'From a plank, bend the elbows close to the ribs and press back up.', 'Keep one straight line.', 'Drop to the knees to make it easier.', 'Elbows flaring out.', 'triceps chest', 'abs shoulders'],
+  ].forEach(([key, name, about, standard, cueA, cueB, fault, primary, secondary]) => {
+    L.SKILLS.push([key, name, 'Pilates', [], about, [name], [['Start', '5 controlled reps', '5 slow reps']], `Standard: ${standard}\nCues:\n- ${cueA}\n- ${cueB}\nCommon faults:\n- ${fault}`]);
+    L.MUSCLES[key] = [primary.split(' '), secondary.split(' ')];
+    L.PILATES.push(key); L.BODYWEIGHT.push(key);
+  });
+})();
+
+/* Mat sessions. Each row is [key, sets, reps or seconds, note]; the classic order is kept. */
+window.NEXTREP_PILATES = (function () {
+  const LEVELS = [['b', 'Beginner'], ['i', 'Intermediate'], ['a', 'Advanced']];
+  const LENGTHS = [15, 30, 45, 60];
+  const WHY = { b: 'Learn the shapes slowly. Bend the knees or keep the head down whenever you need to.', i: 'Flowing work for people comfortable with the basics.', a: 'Demanding work, including rolling onto the shoulders. Be sure of the intermediate moves first.' };
+  // * = each side
+  const MAIN = {
+    b: { 15: 'pihalfroll pihundred pilegcircle* pirollball pisinglestr pispine piswan pisidekick*', 30: 'pihalfroll pihundred pirollup pilegcircle* pirollball pisinglestr pidoublestr pispine piswan piswim glutebridge pisidekick* clamshell*' },
+    i: { 15: 'pihundred pirollup pilegcircle* pisinglestr pidoublestr pispine pisaw pisidekick* piteaser piseal', 30: 'pihundred pirollup pilegcircle* pirollball pisinglestr pidoublestr piscissors picriss pispine piopenrocker picorkscrew pisaw piswan pisinglekick pidoublekick pineckpull pisidekick* piteaser piswim piseal' },
+    a: {
+      15: 'pihundred pirollover pirollball picorkscrew pisaw pijackknife piteaser pisidebend* piboomerang pipushup',
+      30: 'pihundred pirollup pirollover pilegcircle* pirollball pisinglestr pidoublestr piopenrocker picorkscrew pisaw piswan pineckpull pihighscissors pibicycle pijackknife piteaser pihiptwist piswim pilegpullfront pilegpullback pisidebend* piboomerang piseal pipushup',
+      45: 'pihundred pirollup pirollover pilegcircle* pirollball pisinglestr pidoublestr pispine piopenrocker picorkscrew pisaw piswan pisinglekick pidoublekick pineckpull pihighscissors pibicycle pishoulderbridge* pispinetwist pijackknife pisidekick* piteaser pihiptwist piswim pilegpullfront pilegpullback pikneelkick* pisidebend* piboomerang piseal picrab pirocking pibalance pipushup',
+    },
+  };
+  MAIN.b[45] = MAIN.b[30]; MAIN.b[60] = `${MAIN.b[30]} firehydrant* donkeykick* heelslide*`;
+  MAIN.i[45] = MAIN.i[30]; MAIN.i[60] = MAIN.i[30]; MAIN.a[60] = MAIN.a[45];
+  const WARM = { b: 'breathing pelvictilt', i: 'breathing pelvictilt', a: 'breathing' };
+  const COOL = { 15: 'stchild', 30: 'stchild stcatcow stfigure4*', 45: 'stchild stcatcow stfigure4* stham*', 60: 'stchild stcatcow stfigure4* stham* sttwist*' };
+  const sides = (note) => (note ? 2 : 1);
+  const build = (level, length) => {
+    const split = (s) => s.split(' ').map((k) => [k.replace('*', ''), k.endsWith('*') ? 'each side' : '']);
+    const reps = (k) => (k === 'pihundred' ? (level === 'b' ? 50 : 100) : level === 'b' ? 6 : 8);
+    const warm = split(WARM[level]).map(([k, n]) => [k, 1, 8, n]);
+    const cool = split(COOL[length]).map(([k, n]) => [k, length < 30 ? 1 : 2, 30, n]);
+    const main = split(MAIN[level][length]).map(([k, n]) => [k, 1, reps(k), n]);
+    // Allow about a minute a set, then add sets evenly until the session fills its time.
+    const mins = () => warm.concat(main).reduce((t, r) => t + r[1] * sides(r[3]), 0) + cool.reduce((t, r) => t + r[1] * sides(r[3]) * 0.6, 0);
+    for (let pass = 2; pass <= 4; pass += 1) main.forEach((r) => { if (r[1] < pass && mins() + sides(r[3]) <= length + 1) r[1] += 1; });
+    return { id: `pi-${level}-${length}`, level, length, minutes: Math.round(mins()), title: `${length} minutes`, why: WHY[level], rows: warm.concat(main, cool) };
+  };
+  return { LEVELS, LENGTHS, SESSIONS: LEVELS.flatMap(([l]) => LENGTHS.map((n) => build(l, n))) };
+}());

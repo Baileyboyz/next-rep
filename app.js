@@ -108,6 +108,7 @@
       items: (Array.isArray(p.items) ? p.items : []).filter((x) => x && PLAN_LOG[x.kind] && x.ref).map((x) => ({
         id: x.id || uid(), kind: x.kind, ref: String(x.ref), sets: Number(x.sets) || null, reps: Number(x.reps) || null,
         movement: String(x.movement || ''), my: String(x.my || ''), logged: String(x.logged || ''),
+        ...(x.routine ? { routine: true } : {}), 
         build: !!x.build, start: String(x.start || ''), every: Math.max(0, Math.min(900, Math.round(Number(x.every) || 0))),
         rest: Math.max(0, Math.min(900, Math.round(Number(x.rest) || 0))),
         loads: (Array.isArray(x.loads) ? x.loads : []).map((v) => (Number.isFinite(v) && v >= 0 ? v : null)),
@@ -128,7 +129,9 @@
       items: (Array.isArray(r.items) ? r.items : []).filter((x) => x && PLAN_LOG[x.kind] && x.ref).map((x) => ({
         id: x.id || uid(), kind: x.kind, ref: String(x.ref), name: String(x.name || ''), sets: count(x.sets, 20), reps: count(x.reps, 999),
         movement: String(x.movement || ''), build: !!x.build, every: secs(x.every), rest: secs(x.rest),
+        ...(Number(x.kg) > 0 ? { kg: Number(x.kg) } : {}),
       })),
+      ...(r.from ? { from: String(r.from), sig: String(r.sig || '') } : {}), // saved with a star
     }));
   }
 
@@ -404,6 +407,7 @@
         date: String(s.date || todayISO()).slice(0, 10),
         note: String(s.note || ''),
         feel: feelOf(s.feel),
+        ...(s.routine ? { routine: true } : {}), 
         sets: (Array.isArray(s.sets) ? s.sets : []).map((x) => ({
           reps: Math.max(0, Math.round(Number(x.reps) || 0)),
           kg: Math.max(0, Number(x.kg) || 0),
@@ -511,7 +515,7 @@
       });
       o.results = (Array.isArray(w.results) ? w.results : []).map((x) => ({
         id: x.id || uid(), date: String(x.date || todayISO()).slice(0, 10), seconds: wholeNum(x.seconds), rounds: wholeNum(x.rounds),
-        reps: wholeNum(x.reps), kg: posNum(x.kg, 1000), rx: x.rx !== false, note: String(x.note || ''), feel: feelOf(x.feel),
+        reps: wholeNum(x.reps), kg: posNum(x.kg, 1000), rx: x.rx !== false, note: String(x.note || ''), feel: feelOf(x.feel), ...(x.routine ? { routine: true } : {}), 
       })).filter((x) => wodValid(o, x));
       return o;
     });
@@ -596,9 +600,10 @@
   // Stretches are simple like body exercises, on a tab of their own.
   const stretchKeys = () => (window.NEXTREP_LIBRARY || {}).STRETCHES || [];
   const isStretch = (sk) => (typeof sk.stretch === 'boolean' ? sk.stretch : stretchKeys().includes(sk.key));
-  const isBodySkill = (sk) => isStretch(sk) || (typeof sk.bodyweight === 'boolean' ? sk.bodyweight : bodyKeys().includes(sk.key) || cardioKeys().includes(sk.key));
-  const tabOfSkill = (sk) => (isStretch(sk) ? 'stretches' : isBodySkill(sk) ? 'bodyweight' : 'skills');
-  const SKILL_TABS = { skills: 'Skills', bodyweight: 'Body Exercises', stretches: 'Stretches' };
+  const isPilates = (sk) => !isStretch(sk) && (typeof sk.pilates === 'boolean' ? sk.pilates : sk.bodyweight !== false && ((window.NEXTREP_LIBRARY || {}).PILATES || []).includes(sk.key));
+  const isBodySkill = (sk) => isStretch(sk) || isPilates(sk) || (typeof sk.bodyweight === 'boolean' ? sk.bodyweight : bodyKeys().includes(sk.key) || cardioKeys().includes(sk.key));
+  const tabOfSkill = (sk) => (isStretch(sk) ? 'stretches' : isPilates(sk) ? 'pilates' : isBodySkill(sk) ? 'bodyweight' : 'skills');
+  const SKILL_TABS = { skills: 'Skills', bodyweight: 'Body Exercises', stretches: 'Stretches', pilates: 'Pilates' };
   const inPilates = (x) => ((window.NEXTREP_LIBRARY || {}).PILATES || []).includes(x.key);
   const gearOk = (x, g) => g === 'all' || (g === 'pilates' ? inPilates(x) : g === 'needs' ? needsGear(x) : bodyKeys().includes(x.key) && !needsGear(x));
   const needsGear = (x) => ((window.NEXTREP_LIBRARY || {}).EQUIPMENT || []).includes(x.key);
@@ -659,7 +664,7 @@
     // Before Light had its own colour, one choice covered both, so start from that.
     if (!ACCENTS.some(([k]) => k === out.settings.lightAccent)) out.settings.lightAccent = out.settings.accent;
     if (out.settings.ratioBasis !== 'single') out.settings.ratioBasis = 'e1';
-    if (!['home', 'routines', 'skills', 'bodyweight', 'stretches', 'lifts', 'machines', 'body', 'ratios', 'wods', 'plan'].includes(out.settings.view)) out.settings.view = 'home';
+    if (!['home', 'routines', 'skills', 'bodyweight', 'stretches', 'pilates', 'lifts', 'machines', 'body', 'ratios', 'wods', 'plan'].includes(out.settings.view)) out.settings.view = 'home';
     out.settings.tabOrder = tabOrder(out.settings.tabOrder);
     out.settings.dashOrder = dashOrder(out.settings.dashOrder);
     out.settings.toolOrder = toolOrder(out.settings.toolOrder);
@@ -675,6 +680,7 @@
         name: String(sk.name || 'Untitled skill'),
         ...(typeof sk.bodyweight === 'boolean' ? { bodyweight: sk.bodyweight } : {}), // which tab the user chose; absent = the library decides
         ...(typeof sk.stretch === 'boolean' ? { stretch: sk.stretch } : {}),
+        ...(typeof sk.pilates === 'boolean' ? { pilates: sk.pilates } : {}),
         ...(typeof sk.logBox === 'boolean' ? { logBox: sk.logBox } : {}),
         ...(typeof sk.lowerBox === 'boolean' ? { lowerBox: sk.lowerBox } : {}),
         description: String(sk.description || ''),
@@ -702,6 +708,7 @@
           boxIn: boxNum(r.boxIn),
           note: String(r.note || ''),
           feel: feelOf(r.feel),
+          ...(r.routine ? { routine: true } : {}), 
         })),
         practiceLog: [...new Set((Array.isArray(sk.practiceLog) ? sk.practiceLog : []).map((d) => String(d).slice(0, 10)))].sort(),
         focus: Object.assign({ stageId: null, drills: [], weeklyVolume: '' }, sk.focus || {}),
@@ -756,7 +763,7 @@
   save();
 
   /* ---------- UI state (not saved) ---------- */
-  const ui = { listEdit: '', rtab: 'mine', recSwap: {}, tab: {}, liftEditing: false, gear: 'all', detail: { routines: null, skills: null, bodyweight: null, stretches: null, lifts: null, machines: null, wods: null }, gridY: 0, fromHome: false, homeY: 0, week: 0, day: '' }; // per skill/lift id; tab: 'stages' | 'reps'
+  const ui = { listEdit: '', rtab: 'mine', recSwap: {}, tab: {}, liftEditing: false, gear: 'all', detail: { routines: null, skills: null, bodyweight: null, stretches: null, pilates: null, lifts: null, machines: null, wods: null }, gridY: 0, fromHome: false, homeY: 0, week: 0, day: '' }; // per skill/lift id; tab: 'stages' | 'reps'
 
   /* ---------- Derived ---------- */
   const progressOf = (sk) => {
@@ -855,7 +862,7 @@
     return true;
   }
 
-  const GEAR = [['all', 'All'], ['none', 'No equipment'], ['needs', 'Equipment'], ['pilates', 'Pilates']];
+  const GEAR = [['all', 'All'], ['none', 'No equipment'], ['needs', 'Equipment']];
   // Search on Lifts and Machines: hides capsules in place, so the keyboard stays open while typing.
   function applyFind() {
     const box = $('#list-find'); if (!box) return;
@@ -894,12 +901,13 @@
     if (state.settings.view === 'body') { app.innerHTML = renderBodyPage(); renderBanner(); return; }
     if (state.settings.view === 'ratios') { app.innerHTML = renderRatiosPage(); renderBanner(); return; }
     if (state.settings.view === 'wods') { app.innerHTML = renderWodsPage(); renderBanner(); return; }
-    const tab = ['bodyweight', 'stretches'].includes(state.settings.view) ? state.settings.view : 'skills';
+    const tab = ['bodyweight', 'stretches', 'pilates'].includes(state.settings.view) ? state.settings.view : 'skills';
     const bw = tab === 'bodyweight';
     const mine = state.skills.filter((x) => tabOfSkill(x) === tab);
     const shown = mine.find((x) => x.id === ui.detail[tab]);
+    if (tab === 'pilates' && !shown) { app.innerHTML = renderAllPilates(mine); renderBanner(); return; }
     if (tab === 'stretches' && !shown) { app.innerHTML = renderStretchesPage(mine); renderBanner(); return; }
-    if (shown) { app.innerHTML = backRow({ skills: 'All skills', bodyweight: 'All body exercises', stretches: 'All stretches' }[tab], 'skills', shown) + renderSkill(shown) + removedRow('skills', shown); renderBanner(); return; }
+    if (shown) { app.innerHTML = backRow({ skills: 'All skills', bodyweight: 'All body exercises', stretches: 'All stretches', pilates: 'All Pilates movements' }[tab], 'skills', shown) + renderSkill(shown) + removedRow('skills', shown); renderBanner(); return; }
     // Your own exercises have no equipment information, so they show only under All.
     const list = bw && ui.gear !== 'all' ? mine.filter((x) => gearOk(x, ui.gear)) : mine;
     const quick = listEditing(mine.length);
@@ -922,6 +930,14 @@
     renderBanner();
   }
 
+  function renderAllPilates(mine) {
+    const quick = listEditing(mine.length);
+    return `<button type="button" class="back-btn" data-act="nav" data-view="routines">${I.chev}<span>Pilates sessions</span></button><div class="section-head"><div><h1 class="page-title">All Pilates movements</h1><p class="page-sub">${mine.length} movement${mine.length === 1 ? '' : 's'}</p></div>
+        <div class="head-actions"><button class="btn sm" data-act="add-skill">${I.plus} Movement</button>${editBtn(mine.length, quick)}</div></div>
+      ${quick ? editHint : ''}${capsuleGrid(mine, quick ? minusCapsule('skills', skillCapsule) : skillCapsule) || '<div class="card empty">No Pilates movements yet. Add one to start.</div>'}
+      <p class="footnote">Saved on this device${store.persistent ? '' : ' (temporarily)'}</p>`;
+  }
+
   /* ---------- Stretches, grouped by part of the body ---------- */
   function renderStretchesPage(mine) {
     const quick = listEditing(mine.length);
@@ -931,7 +947,7 @@
       const list = mine.filter((x) => groupOf(x) === g); if (!list.length) return '';
       return `<h2 class="stretch-h">${g.charAt(0).toUpperCase() + g.slice(1)}</h2>${capsuleGrid(list, quick ? minusCapsule('skills', skillCapsule) : skillCapsule)}`;
     }).join('');
-    return `<div class="section-head"><div><h1 class="page-title">Stretches</h1><p class="page-sub">${mine.length} stretch${mine.length === 1 ? '' : 'es'}</p></div>
+    return `<button type="button" class="back-btn" data-act="nav" data-view="routines">${I.chev}<span>Stretch routines</span></button><div class="section-head"><div><h1 class="page-title">All stretches</h1><p class="page-sub">${mine.length} stretch${mine.length === 1 ? '' : 'es'}</p></div>
         <div class="head-actions"><button class="btn sm" data-act="add-skill">${I.plus} Stretch</button>${editBtn(mine.length, quick)}</div></div>
       <p class="hint-line">Starting suggestion: hold 10 to 30 seconds, repeat to about 60 seconds, at least 2 to 3 days a week. Ease in without bouncing.</p>
       ${quick ? editHint : ''}${groups || '<div class="card empty">No stretches yet. Add one to start.</div>'}
@@ -939,7 +955,7 @@
   }
 
   /* ---------- Capsule overview (Skills, Lifts and WODs) ---------- */
-  const FIGS = ['stneck','stcross','sttricep','stwrist','stneedle','stchest','stchild','stcatcow','stcobra','sttwist','stlat','sthipflex','stpigeon','stfigure4','stbutterfly','stworld','stquad','stham','stfold','stcalf','pihalfroll','pihundred','pirollup','pilegcircle','pirollball','pisinglestr','pidoublestr','piscissors','picriss','pispine','pisaw','piswan','piswim','pisidekick','piteaser','clamshell','firehydrant','donkeykick','pelvicfloor','pelvictilt','breathing','heelslide','pogohop','bdpull','bdrow','bdface','bdpress','bdohp','bdsquat','bddead','bdwalk','bdcurl','bdtri',
+  const FIGS = ['pirollover','piopenrocker','picorkscrew','pisinglekick','pidoublekick','pineckpull','pihighscissors','pibicycle','pishoulderbridge','pispinetwist','pijackknife','pihiptwist','pilegpullfront','pilegpullback','pikneelkick','pisidebend','piboomerang','piseal','picrab','pirocking','pibalance','pipushup','kbdl','kbpress','kbrow','kbswing1','kbclean','kbhalo','kbdclean','kbdpress','kbfsquat','stneck','stcross','sttricep','stwrist','stneedle','stchest','stchild','stcatcow','stcobra','sttwist','stlat','sthipflex','stpigeon','stfigure4','stbutterfly','stworld','stquad','stham','stfold','stcalf','pihalfroll','pihundred','pirollup','pilegcircle','pirollball','pisinglestr','pidoublestr','piscissors','picriss','pispine','pisaw','piswan','piswim','pisidekick','piteaser','clamshell','firehydrant','donkeykick','pelvicfloor','pelvictilt','breathing','heelslide','pogohop','bdpull','bdrow','bdface','bdpress','bdohp','bdsquat','bddead','bdwalk','bdcurl','bdtri',
     'ctread', 'crower', 'cbike', 'cairbike', 'cski', 'celliptical', 'cstairs', 'deadhang', 'scappullup', 'pikepu', 'boxdip', 'ringpu', 'declinepu', 'shouldertap', 'mountainclimber', 'bicycle', 'russiantwist', 'vup', 'deadbug', 'legraise', 'cossack', 'wallsit', 'broadjump', 'tuckjump', 'bearcrawl', 'birddog', 'calfraise', 'glutebridge', 'highknees', 'inchworm', 'jumpingjack', 'nordic', 'sideplank', 'superman', 'mhack', 'mlegcurl', 'mlyingcurl', 'mcalf', 'mabduct', 'madduct', 'mkickback', 'mincline', 'mpecdeck', 'mcrossover', 'mrow', 'mmachinerow', 'mrevdeck', 'mbackext', 'mshoulder', 'mlateral', 'mcurl', 'mpreacher', 'mcablecurl', 'mpushdown', 'mabcrunch', 'mcablecrunch', 'msmithsq', 'msmithbench', 'mlegpress', 'mpulldown', 'mchest', 'mlegext', 'bmu', 'pullup', 'c2b', 't2b', 'hspu', 'du', 'squat', 'deadlift', 'bench', 'ohp', 'clean', 'snatch', 'fran', 'cindy', 'murph',
     'pushpress', 'curl', 'cj', 'dbcurl', 'dbbench', 'dbohp', 'fsquat', 'hpclean', 'ohsquat', 'pclean', 'psnatch', 'daniel',
     'rmu', 'ringdip', 'hswalk', 'pistol', 'rope', 'pushup', 'wallwalk',
@@ -2154,18 +2170,24 @@
   }
 
   /* ---------- Dashboard (home screen): everything here is derived, nothing extra is stored ---------- */
-  const KINDS = { skills: ['Skill', SERIES_COLORS[0]], lifts: ['Lift', SERIES_COLORS[1]], wods: ['WOD', SERIES_COLORS[2]] };
+  const KINDS = { skills: ['Skill', SERIES_COLORS[0]], lifts: ['Lift', SERIES_COLORS[1]], wods: ['WOD', SERIES_COLORS[2]], routines: ['Routine', 'var(--routine)'] };
   const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   const addDays = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return isoOf(d); };
   const weekdayOf = (iso) => (new Date(iso + 'T12:00:00').getDay() + 6) % 7; // Monday = 0
 
-  // What was trained per day: Map(date -> [{ kind, x }]), each item once a day.
+  // What was trained per day: Map(date -> [{ kind, x, tags }]), each item once a day.
+  // tags pick the dot colour: anything logged from a routine counts as a routine.
   function trainingByDay() {
     const m = new Map();
-    const add = (kind, x, dates) => new Set(dates).forEach((d) => { if (!m.has(d)) m.set(d, []); m.get(d).push({ kind, x }); });
-    state.skills.forEach((sk) => add('skills', sk, sk.practiceLog));
-    state.lifts.forEach((l) => add('lifts', l, l.sessions.map((e) => e.date)));
-    state.wods.forEach((w) => add('wods', w, w.results.map((e) => e.date)));
+    const add = (kind, x, entries, marked) => new Set(entries.map((e) => e.date).concat(marked || [])).forEach((d) => {
+      const day = entries.filter((e) => e.date === d); const tags = [];
+      if (day.some((e) => e.routine)) tags.push('routines');
+      if (!day.length || day.some((e) => !e.routine)) tags.push(kind);
+      if (!m.has(d)) m.set(d, []); m.get(d).push({ kind, x, tags });
+    });
+    state.skills.forEach((sk) => add('skills', sk, sk.bestReps.filter((e) => sk.practiceLog.includes(e.date)), sk.practiceLog));
+    state.lifts.forEach((l) => add('lifts', l, l.sessions));
+    state.wods.forEach((w) => add('wods', w, w.results));
     return m;
   }
 
@@ -2226,14 +2248,14 @@
     const title = ui.week === 0 ? 'This week' : ui.week === -1 ? 'Last week' : `${fmtShort(days[0])} – ${fmtShort(days[6])}`;
     const dot = (k) => `<i style="background:${KINDS[k][1]}"></i>`;
     const pick = days.includes(ui.pick) ? ui.pick : '';
-    const kindsOf = (d) => Object.keys(KINDS).filter((k) => (log.get(d) || []).some((e) => e.kind === k));
+    const kindsOf = (d) => Object.keys(KINDS).filter((k) => (log.get(d) || []).some((e) => e.tags.includes(k)));
     return `<section class="card dash-card wk-card" aria-labelledby="wk-t">
       <div class="dash-head wk-head"><div><h2 id="wk-t">${esc(title)}</h2><p>${trained.length ? `${trained.length} training day${trained.length === 1 ? '' : 's'}` : 'Nothing logged'}</p></div>
         <span class="wk-nav"><button type="button" class="icon-btn" data-act="calendar" aria-label="Month calendar">${I.cal}</button><button type="button" class="btn sm wk-today" data-act="week-today" ${ui.week === 0 ? 'disabled' : ''}>Today</button><button type="button" class="icon-btn prev" data-act="week" data-dir="-1" aria-label="Previous week">${I.chev}</button><button type="button" class="icon-btn next" data-act="week" data-dir="1" aria-label="Next week" ${ui.week === 0 ? 'disabled' : ''}>${I.chev}</button></span></div>
       <div class="wk-tools">${toolOrder(state.settings.toolOrder).map((k) => `<button type="button" class="icon-btn wk-big" data-act="${k}" aria-label="${TOOLS[k][1]}">${I[TOOLS[k][2]]}</button>`).join('')}</div>
       <div class="wk-strip">${days.map((d, i) => `<button type="button" class="wk-day ${d === today ? 'today' : ''} ${log.has(d) ? 'on' : ''} ${d === pick ? 'sel' : ''}" data-act="week-day" data-d="${d}" ${d > today ? 'disabled' : ''} aria-expanded="${d === pick}" aria-label="${esc(fmtDate(d))}${kindsOf(d).length ? `: ${kindsOf(d).map((k) => KINDS[k][0]).join(', ')}` : ''}"><span>${WEEKDAYS[i]}</span><b>${Number(d.slice(8))}</b><em>${kindsOf(d).map(dot).join('')}</em></button>`).join('')}</div>
       ${pick ? `<div class="wk-picked"><h3 class="sheet-sub">${pick === today ? 'Today' : `${WEEKDAYS[weekdayOf(pick)]} ${esc(fmtDate(pick))}`}</h3>
-        ${log.has(pick) ? `<div class="wk-items">${log.get(pick).map(({ kind, x }) => `<button type="button" class="wk-chip" data-act="go" data-kind="${kind}" data-id="${x.id}" data-k="w-${pick}-${x.id}">${dot(kind)}${esc(shortName(x))}</button>`).join('')}</div>` : '<p class="muted">Nothing logged on this day.</p>'}</div>` : ''}
+        ${log.has(pick) ? `<div class="wk-items">${log.get(pick).map(({ kind, x, tags }) => `<button type="button" class="wk-chip" data-act="go" data-kind="${kind}" data-id="${x.id}" data-k="w-${pick}-${x.id}">${dot(tags[0])}${esc(shortName(x))}</button>`).join('')}</div>` : '<p class="muted">Nothing logged on this day.</p>'}</div>` : ''}
       ${trained.length ? `<div class="legend wk-legend">${Object.keys(KINDS).map((k) => `<span class="lg">${dot(k)}${KINDS[k][0]}</span>`).join('')}</div>` : ''}
     </section>`;
   }
@@ -2347,13 +2369,13 @@
         box.innerHTML = `<div class="dash-head cal-head"><div><h2>${esc(name)}</h2><p>${trained ? `${trained} training day${trained === 1 ? '' : 's'}` : 'Nothing logged'}</p></div>
             <span class="wk-nav"><button type="button" class="btn sm wk-today" data-c="today" ${month === thisMonth && sel === today ? 'disabled' : ''}>Today</button><button type="button" class="icon-btn prev" data-c="prev" aria-label="Previous month">${I.chev}</button><button type="button" class="icon-btn next" data-c="next" aria-label="Next month" ${month >= thisMonth ? 'disabled' : ''}>${I.chev}</button></span></div>
           <div class="cal-grid">${WEEKDAYS.map((w) => `<span class="cal-w" aria-hidden="true">${w}</span>`).join('')}${'<span></span>'.repeat(weekdayOf(first))}${days.map((d) => {
-            const kinds = Object.keys(KINDS).filter((k) => (log.get(d) || []).some((e) => e.kind === k));
+            const kinds = Object.keys(KINDS).filter((k) => (log.get(d) || []).some((e) => e.tags.includes(k)));
             return `<button type="button" class="wk-day ${log.has(d) ? 'on' : ''} ${d === today ? 'today' : ''} ${d === sel ? 'sel' : ''}" data-d="${d}" ${d > today ? 'disabled' : ''} aria-pressed="${d === sel}" aria-label="${esc(fmtDate(d))}${kinds.length ? `: ${kinds.map((k) => KINDS[k][0]).join(', ')}` : ''}"><b>${Number(d.slice(8))}</b><em>${kinds.map(dot).join('')}</em></button>`;
           }).join('')}</div>
           <div class="legend wk-legend">${Object.keys(KINDS).map((k) => `<span class="lg">${dot(k)}${KINDS[k][0]}</span>`).join('')}</div>
           <div class="divider"></div>
           <h3 class="sheet-sub">${sel === today ? 'Today' : `${WEEKDAYS[weekdayOf(sel)]} ${esc(fmtDate(sel))}`}</h3>
-          ${items.length ? `<div class="wk-items">${items.map(({ kind, x }) => `<button type="button" class="wk-chip" data-kind="${kind}" data-id="${x.id}">${dot(kind)}${esc(shortName(x))}</button>`).join('')}</div>` : '<p class="muted">Nothing logged on this day.</p>'}`;
+          ${items.length ? `<div class="wk-items">${items.map(({ kind, x, tags }) => `<button type="button" class="wk-chip" data-kind="${kind}" data-id="${x.id}">${dot(tags[0])}${esc(shortName(x))}</button>`).join('')}</div>` : '<p class="muted">Nothing logged on this day.</p>'}`;
         if (focus) { const f = box.querySelector(`${focus}:not(:disabled)`) || box.querySelector('.cal-grid .sel, .cal-grid button'); if (f) f.focus({ preventScroll: true }); }
       };
       box.addEventListener('click', (e) => {
@@ -2390,6 +2412,9 @@
     routine: { save: (ids) => saveRoutineOrder(ids), remove: (id) => removeRoutineItem(id) },
     plan: { save: (ids) => savePlanOrder(ids), remove: (id) => removePlanItem(id) },
     favs: { remove: (id) => removeFav(id) }, // always A to Z
+    catkb: { save: (ids) => saveCatOrder('kb', ids) },
+    catst: { save: (ids) => saveCatOrder('stretch', ids) },
+    catpi: { save: (ids) => saveCatOrder('pilates', ids) },
     lifts: { save: (ids) => saveLiftOrder(ids), remove: (id) => { render(); deleteLift(id); } }, // asks first if it has sessions
     // Logged history: a swipe only shows Delete, which has to be tapped.
     reps: { tapOnly: true, remove: (id, ul) => { const sk = findSkill(ul.dataset.owner); deleteRep(sk, sk && sk.bestReps.find((e) => e.id === id)); } },
@@ -2455,6 +2480,7 @@
     ['skills', 'Skills', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M12 8l-5 4M12 8l5 4M12 14l-4 3M12 14l4 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'],
     ['bodyweight', 'Body Exercises', ''],
     ['stretches', 'Stretches', ''],
+    ['pilates', 'Pilates', ''],
     ['machines', 'Machines', ''],
     ['lifts', 'Lifts', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'],
     ['body', 'Metrics', ''],
@@ -2489,12 +2515,12 @@
     const home = VIEWS.filter(([k]) => k === 'home');
     return home.concat(tabOrder(state.settings.tabOrder).map((k) => VIEWS.find((x) => x[0] === k)));
   }
-  const tabOrderRows = () => holdRows(orderedViews().slice(1).map(([k, label]) => [k, label])); // Home is the house button in the top bar
+  const tabOrderRows = () => holdRows(orderedViews().slice(1).filter(([k]) => k !== 'stretches' && k !== 'pilates').map(([k, label]) => [k, label])); // Home is the house button in the top bar
   function renderNav() {
     const v = state.settings.view;
     const hb = $('#homeBtn'); hb.classList.toggle('on', v === 'home'); hb.setAttribute('aria-current', v === 'home' ? 'page' : 'false');
-    $('#nav').innerHTML = orderedViews().slice(1).map(([k, label, icon]) =>
-      `<button type="button" data-act="nav" data-view="${k}" class="${v === k ? 'on' : ''}" aria-current="${v === k ? 'page' : 'false'}">${label}</button>`).join('');
+    $('#nav').innerHTML = orderedViews().slice(1).filter(([k]) => k !== 'stretches' && k !== 'pilates').map(([k, label, icon]) =>
+      `<button type="button" data-act="nav" data-view="${k}" class="${v === k || ((v === 'stretches' || v === 'pilates') && k === 'routines') ? 'on' : ''}" aria-current="${v === k ? 'page' : 'false'}">${label}</button>`).join('');
     const nav = $('#nav'); const on = nav.querySelector('.on');
     if (on) { const l = on.offsetLeft - nav.offsetLeft; if (l < nav.scrollLeft || l + on.offsetWidth > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = l - 8; }
     navFade();
@@ -2643,13 +2669,13 @@
   // On the Machines tab the library lists only machines, and on Body Exercises only those.
   function librarySheet(startKind, mach = false, sub = '') {
     let kind = startKind;
-    const bw = sub === 'bodyweight'; const st = sub === 'stretches';
+    const bw = sub === 'bodyweight'; const st = sub === 'stretches'; const pm = sub === 'pilates';
     const inTab = (x) => !!x.machine === mach && (kind !== 'skills' || tabOfSkill(x) === (sub || 'skills'));
     // Library entries are looked at as if already added, to know which tab they belong to.
     const tabOfItem = (x) => tabOfSkill({ key: x.key });
     let gear = bw ? ui.gear : 'all'; // Body Exercises only: all, none (no equipment) or needs
     const hitsFor = (k, q) => libSearch(k, q).filter((x) => !!x.machine === mach && (k !== 'skills' || tabOfItem(x) === (sub || 'skills')) && (!bw || gearOk(x, gear)));
-    openSheet(`<div class="lib"><div class="lib-top"><div class="lib-head"><h2 id="sheetTitle">${mach ? 'Add a machine' : bw ? 'Add a body exercise' : st ? 'Add a stretch' : 'Add from the library'}</h2><button type="button" class="btn sm ghost" data-x="close">Done</button></div>
+    openSheet(`<div class="lib"><div class="lib-top"><div class="lib-head"><h2 id="sheetTitle">${mach ? 'Add a machine' : bw ? 'Add a body exercise' : st ? 'Add a stretch' : pm ? 'Add a Pilates movement' : 'Add from the library'}</h2><button type="button" class="btn sm ghost" data-x="close">Done</button></div>
       <div class="seg lib-tabs" role="group" aria-label="Library section" ${mach || sub ? 'hidden' : ''}>${Object.entries(LIB_KINDS).map(([k, [l]]) => `<button type="button" data-kind="${k}">${l}<span class="lib-n"></span></button>`).join('')}</div>
       <div class="find find-lib"><label class="field lib-search"><span class="sr">Search the library</span><input id="lib-q" type="text" inputmode="search" role="searchbox" placeholder="Search by name or type" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label><button type="button" class="find-x" data-find-x aria-label="Clear search"><span aria-hidden="true">✕</span></button></div>
       <div class="seg lib-gear" role="group" aria-label="Equipment" ${bw ? '' : 'hidden'}>${GEAR.map(([k, l]) => `<button type="button" data-gear="${k}">${l}</button>`).join('')}</div></div>
@@ -2673,7 +2699,7 @@
         const text = q.value.trim();
         root.querySelectorAll('.lib-tabs button').forEach((b) => { const on = b.dataset.kind === kind; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.querySelector('.lib-n').textContent = text ? ` ${hitsFor(b.dataset.kind, text).length}` : ''; });
         root.querySelectorAll('.lib-gear button').forEach((b) => { const on = b.dataset.gear === gear; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-        const hits = hitsFor(kind, text); const one = mach ? 'machine' : bw ? 'exercise' : st ? 'stretch' : LIB_KINDS[kind][1];
+        const hits = hitsFor(kind, text); const one = mach ? 'machine' : bw ? 'exercise' : st ? 'stretch' : pm ? 'movement' : LIB_KINDS[kind][1];
         const taken = text && sameNamed(kind, text);
         list.innerHTML = `<button type="button" class="btn block lib-own" data-x="own">${I.plus} ${text && !taken ? `Create “${esc(text)}” yourself` : `Create your own ${one}`}</button>
           ${removedHTML(kind, text)}
@@ -2880,10 +2906,10 @@
     const isNew = !skillId;
     const sk = isNew ? blankSkill({ name }) : findSkill(skillId);
     if (!sk) return;
-    const was = isNew ? asTab || 'skills' : tabOfSkill(sk); const wasBody = was !== 'skills'; const one = { skills: 'skill', bodyweight: 'exercise', stretches: 'stretch' }[was]; const One = one.charAt(0).toUpperCase() + one.slice(1);
+    const was = isNew ? asTab || 'skills' : tabOfSkill(sk); const wasBody = was !== 'skills'; const one = { skills: 'skill', bodyweight: 'exercise', stretches: 'stretch', pilates: 'movement' }[was]; const One = one.charAt(0).toUpperCase() + one.slice(1);
     openSheet(`
       <h2 id="sheetTitle">${isNew ? `Add ${one}` : `${One} settings`}</h2>
-      <label class="field" style="margin-top:12px"><span>${One} name</span><input id="f-sname" value="${esc(sk.name)}" placeholder="e.g. ${{ skills: 'Ring muscle-up', bodyweight: 'Star jump', stretches: 'Wrist circles' }[was]}" autocomplete="off"></label>
+      <label class="field" style="margin-top:12px"><span>${One} name</span><input id="f-sname" value="${esc(sk.name)}" placeholder="e.g. ${{ skills: 'Ring muscle-up', bodyweight: 'Star jump', stretches: 'Wrist circles', pilates: 'Mermaid' }[was]}" autocomplete="off"></label>
       <label class="field"><span>Short description</span><input id="f-sdesc" value="${esc(sk.description)}" autocomplete="off"></label>
       <label class="field"><span>Movements for the best-reps log (one per line)</span><textarea id="f-smov" placeholder="e.g. Strict pull-up">${esc(sk.movements.join('\n'))}</textarea></label>
       ${isNew ? '' : `<label class="field"><span>Shows under</span><select id="f-tab">${Object.entries(SKILL_TABS).map(([k, l]) => `<option value="${k}" ${was === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`}
@@ -2904,7 +2930,7 @@
         sk.description = root.querySelector('#f-sdesc').value.trim();
         sk.movements = root.querySelector('#f-smov').value.split('\n').map((s) => s.trim()).filter(Boolean);
         const to = isNew ? was : root.querySelector('#f-tab').value;
-        if (isNew || to !== was) { sk.stretch = to === 'stretches'; sk.bodyweight = to !== 'skills'; }
+        if (isNew || to !== was) { sk.stretch = to === 'stretches'; sk.pilates = to === 'pilates'; sk.bodyweight = to !== 'skills'; }
         if (bx.checked !== usesBox(sk)) sk.logBox = bx.checked;
         if (lw.checked !== lowerBox(sk)) sk.lowerBox = lw.checked;
         if (isNew) { state.skills.push(sk); ui.detail[to] = sk.id; state.settings.view = to; }
@@ -3210,7 +3236,7 @@
     } else if (it.kind === 'skills') {
       p = skillPlan(x, it);
       const list = skillMovements(x); if (!list.includes(p.movement)) list.unshift(p.movement);
-      controls = `<label class="field"><span>Movement</span><select data-plan="movement" data-id="${it.id}">${list.map((m) => `<option ${m === p.movement ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></label>
+      controls = `${list.length > 1 ? `<label class="field"><span>Variation</span><select data-plan="movement" data-id="${it.id}">${list.map((m) => `<option ${m === p.movement ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></label>` : ''}
         <div class="row">${planNum(it, 'sets', it.sets || 1, 'Sets')}<label class="field"><span>Target ${unitOf(p.movement) || 'reps'}</span><input type="number" inputmode="numeric" min="1" step="1" data-plan="my" data-id="${it.id}" value="${it.my || p.reps || ''}" placeholder="–"></label></div>
         <div class="row">${timeSelect(it, 'every', 'Interval: every', INTERVALS)}${timeSelect(it, 'rest', 'Rest timer', RESTS)}</div>`;
       if (it.every) controls += `<button type="button" class="btn block timer-start" data-act="plan-timer" data-id="${it.id}">Start timer · every ${clock(it.every)}</button>`;
@@ -3365,7 +3391,7 @@
         const recentIds = new Set(recent.map((c) => c.x.id));
         const named = (x) => (words.length && canon(shortName(x)).startsWith(words.join(' ')) ? 1 : 0); // typed the name itself
         const top = group('Recent', recent.map((c) => ownRow(c.kind, c.x, `Last done ${relDays(c.d)}`))) + group('★ Favourites', starred);
-        const mine = [['lifts', 'Lifts'], ['machines', 'Machines'], ['skills', 'Skills'], ['bodyweight', 'Body Exercises'], ['stretches', 'Stretches'], ['wods', 'Workouts']].map(([g, title]) => { const kind = g === 'machines' ? 'lifts' : g === 'bodyweight' || g === 'stretches' ? 'skills' : g; const own = state[kind]
+        const mine = [['lifts', 'Lifts'], ['machines', 'Machines'], ['skills', 'Skills'], ['bodyweight', 'Body Exercises'], ['stretches', 'Stretches'], ['pilates', 'Pilates'], ['wods', 'Workouts']].map(([g, title]) => { const kind = g === 'machines' ? 'lifts' : g === 'bodyweight' || g === 'stretches' ? 'skills' : g; const own = state[kind]
           .filter((x) => !!x.machine === (g === 'machines') && (kind !== 'skills' || tabOfSkill(x) === g) && !favs.has(favId(kind, x)) && !recentIds.has(x.id) && match(also(kind, x)))
           .sort((a, b) => named(b) - named(a) || (b[PLAN_LOG[kind]].length > 0) - (a[PLAN_LOG[kind]].length > 0) || shortName(a).localeCompare(shortName(b)));
           return { hit: own.some(named) ? 1 : 0, html: group(title, own.map((x) => ownRow(kind, x, x[PLAN_LOG[kind]].length ? 'Has history' : 'Not logged yet'))) }; }).sort((a, b) => b.hit - a.hit).map((x) => x.html).join('');
@@ -3439,8 +3465,11 @@
     if (r) return renderRoutine(r);
     // Drop new routines that were left with nothing in them.
     if (state.routines.some((x) => !x.name && !x.note && !x.items.length)) { state.routines = state.routines.filter((x) => x.name || x.note || x.items.length); save(); }
-    const tabs = `<div class="seg page-gear" role="group" aria-label="Routines">${[['mine', 'My Routines'], ['rec', 'Recommended'], ['travel', 'Travel Buddy']].map(([k, l]) => `<button type="button" data-act="rtab" data-rtab="${k}" class="${ui.rtab === k ? 'on' : ''}" aria-pressed="${ui.rtab === k}">${l}</button>`).join('')}</div>`;
+    const tabs = `<div class="seg page-gear rt-tabs" role="group" aria-label="Routines">${[['mine', 'My Routines'], ['rec', 'Recommended'], ['kb', 'Kettlebell'], ['stretch', 'Stretches'], ['pilates', 'Pilates'], ['travel', 'Travel Buddy']].map(([k, l]) => `<button type="button" data-act="rtab" data-rtab="${k}" class="${ui.rtab === k ? 'on' : ''}" aria-pressed="${ui.rtab === k}">${l}</button>`).join('')}</div>`;
     if (ui.rtab === 'rec') return tabs + renderRecommended();
+    if (ui.rtab === 'kb') return tabs + renderKettlebells();
+    if (ui.rtab === 'stretch') return tabs + renderStretchRoutines();
+    if (ui.rtab === 'pilates') return tabs + renderPilatesSessions();
     if (ui.rtab === 'travel') return tabs + renderTravel();
     const list = state.routines;
     return `${tabs}<div class="section-head"><div><h1 class="sr">My Routines</h1><p class="page-sub">${list.length ? `${list.length} saved · tap one to change it` : 'Your own workouts, ready to start'}</p></div>
@@ -3634,14 +3663,328 @@
     return out.filter((r) => r.items.length);
   }
   const recItems = (r) => r.items.map((c) => newRoutineItem(c.kind, c.x, r.over));
+  /* ---------- Kettlebells: your bells and ready-made routines (data in kettlebell.js) ---------- */
+  const KB = window.NEXTREP_KETTLEBELL;
+  function kbState() {
+    const k = state.settings.kb || (state.settings.kb = {});
+    k.bells = k.bells || {}; k.pick = k.pick || {}; k.pair = k.pair || {};
+    return k;
+  }
+  const kbNum = (kg) => Math.round(kgToDisplay(kg));
+  const kbIcon = (kg) => {
+    const c = KB.COLOURS[kg] || '#9aa0a0';
+    const stripe = kg === 10 || kg === 14 ? '<path d="M13.5 22.5l8 1.5M50.500 22.500l-8 1.500" stroke="#111" stroke-width="2"/>' : '';
+    return `<svg class="kb-icon" viewBox="0 0 64 72" role="img" aria-label="${kbNum(kg)} ${unitLabel()} kettlebell"><path d="M18 34C14 20 16 7 32 7s18 13 14 27" fill="none" stroke="#565c58" stroke-width="9" stroke-linecap="round"/><path d="M11.5 22.500l11 2M52.500 22.500l-11 2" stroke="${c}" stroke-width="10"/>${stripe}<path d="M32 24c14 0 24 10 24 23 0 10-5 16-9 20H17c-4-4-9-10-9-20 0-13 10-23 24-23z" fill="#2c312e" stroke="#565c58" stroke-width="1.500"/><text x="32" y="54" text-anchor="middle" font-size="21" font-weight="800" fill="#fff">${kbNum(kg)}</text></svg>`;
+  };
+  // The sets in use and the chosen weight for one routine.
+  function kbPlan(r) {
+    const k = kbState();
+    const owned = (n) => KB.WEIGHTS.filter((w) => (k.bells[w] || 0) >= n);
+    const pair = !r.single || (!!r.pair && !!k.pair[r.id]);
+    const weights = owned(pair ? 2 : 1);
+    const kg = weights.includes(k.pick[r.id]) ? k.pick[r.id] : weights[0] || null;
+    return { pair, weights, kg, rows: pair ? r.pair : r.single };
+  }
+  const kbItems = (r) => { const p = kbPlan(r); return p.rows.map(([key, sets, reps]) => { const lib = tbLib(key); const x = tbOwn(lib) || ownItem('lifts', null, key); return newRoutineItem('lifts', x, Object.assign({ sets, reps, rest: r.rest }, p.kg ? { kg: p.kg } : {})); }); };
+  /* ---------- Star a ready-made routine to keep a copy in My Routines ---------- */
+  const starSig = (r) => JSON.stringify([r.name, r.items.map((i) => [i.ref, i.sets, i.reps, i.movement, i.kg || 0, i.rest, i.every, i.build])]);
+  const starred = (from, name) => state.routines.find((x) => x.from === from || (from.startsWith('rec:') && !x.from && x.name === name)); // older saves had no tag
+  const starBtn = (from, name, title, off) => { const on = !!starred(from, name); return `<button type="button" class="icon-btn fav-btn rt-star ${on ? 'on' : ''}" data-act="rt-star" data-from="${from}" aria-pressed="${on}" aria-label="${on ? 'Remove' : 'Save'} ${esc(title)} ${on ? 'from' : 'to'} My Routines" ${off && !on ? 'disabled' : ''}>${on ? '★' : '☆'}</button>`; };
+  function toggleStar(from) {
+    const [kind, id] = from.split(':');
+    let name; let note = ''; let items;
+    if (kind === 'kb') { const r = KB.ROUTINES.find((x) => x.id === id); name = `Kettlebell: ${r.title}`; note = r.why; items = () => kbItems(r); }
+    else if (kind === 'pi') { const r = PI.SESSIONS.find((x) => x.id === id); name = piName(r); note = r.why; items = () => stItems(r); }
+    else if (kind === 'st') { const r = STS.find((x) => x.id === id); name = `Stretch: ${r.title}`; note = r.why; items = () => stItems(r); }
+    else { const r = recommended().find((x) => x.id === id); if (!r) return; name = r.title; items = () => recItems(r); }
+    const redraw = () => { save(); render(); const b = document.querySelector(`[data-act="rt-star"][data-from="${from}"]`); if (b) b.focus({ preventScroll: true }); };
+    const had = starred(from, name);
+    if (!had) {
+      const x = { id: uid(), name, note, lastStarted: '', items: items(), from };
+      x.sig = starSig(x); state.routines.push(x); redraw();
+      toast('Saved to My Routines', () => { state.routines = state.routines.filter((y) => y !== x); redraw(); });
+      return;
+    }
+    const remove = () => { const i = state.routines.indexOf(had); state.routines.splice(i, 1); redraw(); toast('Removed from My Routines', () => { state.routines.splice(i, 0, had); redraw(); }); };
+    if (had.sig === starSig(had)) { remove(); return; }
+    confirmSheet({ title: `Remove ${had.name}?`, body: 'Your saved copy may have your own changes. Removing it takes it out of My Routines.', confirmLabel: 'Remove', danger: true, onConfirm: remove });
+  }
+  /* ---------- Drop-down categories: tap to open, hold to move (Kettlebell and Stretches) ---------- */
+  const catOpen = new Set();
+  const catOrder = (group, list) => {
+    const saved = (state.settings.catOrder || {})[group] || [];
+    const at = (r) => { const i = saved.indexOf(r.id); return i < 0 ? saved.length : i; };
+    return [...list].sort((a, b) => at(a) - at(b)); // new routines go to the end
+  };
+  function saveCatOrder(group, ids) { state.settings.catOrder = Object.assign({}, state.settings.catOrder, { [group]: ids }); save(); render(); }
+  const catCard = (r, meta, body) => { const open = catOpen.has(r.id); const kb = r.id.startsWith('kb-'); const kind = r.id.slice(0, 2); const title = kind === 'pi' ? piName(r) : `${kb ? 'Kettlebell' : 'Stretch'}: ${r.title}`; const off = kb && kbPlan(r).pair && !kbPlan(r).weights.length; return `<li class="card rt-card prog-item cat-item ${open ? 'open' : ''}" data-prog="${r.id}">
+      <button type="button" class="prog-row cat-head" data-act="cat-open" data-id="${r.id}" aria-expanded="${open}" aria-controls="${r.id}-body" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"><span><b id="${r.id}">${esc(r.title)}</b><small>${meta}</small></span><span class="chev">${I.chev}</span></button>
+      ${starBtn(`${kind}:${r.id}`, title, r.title, off)}
+      <div class="cat-body" id="${r.id}-body" ${open ? '' : 'hidden'}>${body}</div></li>`; };
+  const catMap = (title, primary, secondary) => `<section class="kb-map" aria-label="${title}"><h3>${title}</h3>${muscleMapSVG({ primary, secondary })}<dl class="mm-key"><div><dt><i class="k1"></i>Primary</dt><dd>${esc(muscleNames(primary))}</dd></div><div><dt><i class="k2"></i>Secondary</dt><dd>${esc(muscleNames(secondary) || 'None')}</dd></div></dl></section>`;
+  function renderKettlebells() {
+    const k = kbState();
+    const bells = KB.WEIGHTS.map((w) => { const n = k.bells[w] || 0; return `<button type="button" class="kb-bell ${n ? 'on' : ''}" data-act="kb-bell" data-v="${w}" aria-label="${kbNum(w)} ${unitLabel()}: ${['none', 'one', 'a pair'][n]}. Tap to change">${kbIcon(w)}<span>${['None', 'One', 'Pair'][n]}</span></button>`; }).join('');
+    const cards = catOrder('kb', KB.ROUTINES).map((r) => {
+      const p = kbPlan(r); const ready = !p.pair || p.weights.length;
+      const worked = { primary: [], secondary: [] };
+      const rows = p.rows.map(([key, sets, reps, note]) => {
+        const lib = tbLib(key); const x = tbPeek(lib); const g = liftGuide(x);
+        worked.primary.push(...g.primary); worked.secondary.push(...g.secondary);
+        return `<li><button type="button" class="kb-row" data-act="kb-how" data-v="${key}" aria-label="How to do ${esc(shortName(x))}"><img src="${figOf(x)}" alt="" width="52" height="52"><span><b>${esc(shortName(x))}</b><small>${sets} × ${reps}${note ? ` · ${note}` : ''} · How to</small></span>${p.kg ? `<span class="kb-two">${kbIcon(p.kg)}${p.pair ? kbIcon(p.kg) : ''}</span>` : ''}</button></li>`;
+      }).join('');
+      const primary = [...new Set(worked.primary)]; const secondary = [...new Set(worked.secondary)].filter((m) => !primary.includes(m));
+      return catCard(r, `${p.rows.length} exercise${p.rows.length === 1 ? '' : 's'}`, `<p class="rec-why">${esc(r.why)}</p>
+        ${r.single && r.pair ? `<div class="tb-chips" role="group" aria-label="One or two kettlebells">${[['', 'Single'], ['1', 'Double']].map(([v, l]) => `<button type="button" class="tb-chip ${!!v === p.pair ? 'on' : ''}" data-act="kb-pair" data-id="${r.id}" data-v="${v}" aria-pressed="${!!v === p.pair}">${l}</button>`).join('')}</div>` : `<p class="kb-need">${p.pair ? 'Double: two matching kettlebells' : 'Single kettlebell'}</p>`}
+        ${p.weights.length ? `<div class="kb-picks" role="group" aria-label="Weight">${p.weights.map((w) => `<button type="button" class="kb-pick ${w === p.kg ? 'on' : ''}" data-act="kb-pick" data-id="${r.id}" data-v="${w}" aria-pressed="${w === p.kg}">${kbIcon(w)}</button>`).join('')}</div>` : `<p class="hint-line">${p.pair ? 'Mark a pair above to use this one.' : 'Mark yours under My kettlebells to fill in the weight.'}</p>`}
+        <ul class="rec-items kb-items">${rows}</ul>
+        ${catMap('Muscles used', primary, secondary)}
+        <div class="rec-actions"><button type="button" class="btn primary" data-act="kb-start" data-id="${r.id}" ${ready ? '' : 'disabled'} aria-label="Start ${esc(r.title)}">Start</button></div>`);
+    }).join('');
+    const owned = KB.WEIGHTS.filter((w) => k.bells[w]).map((w) => `${kbNum(w)} ${unitLabel()}${k.bells[w] === 2 ? ' pair' : ''}`);
+    const mine = catOpen.has('kb-mine');
+    return `<div class="card rt-card cat-item kb-mine ${mine ? 'open' : ''}">
+      <button type="button" class="cat-head" data-act="cat-open" data-id="kb-mine" aria-expanded="${mine}" aria-controls="kb-mine-body"><span><b>My kettlebells</b><small>${owned.length ? owned.join(', ') : 'None marked yet · tap to add yours'}</small></span><span class="chev">${I.chev}</span></button>
+      <div class="cat-body" id="kb-mine-body" ${mine ? '' : 'hidden'}><p class="hint-line">Tap a bell to mark it: one, a pair, or none. Colours follow the competition code, so check the number if yours differ.</p><div class="kb-grid">${bells}</div></div></div>
+      <p class="hint-line prog-hint">Tap to open. Hold to move. Star to save.</p><ul class="rt-list prog-list" data-hold="catkb">${cards}</ul>
+      <p class="footnote">Suggestions only. Start light and learn each movement first. Start or the star adds these exercises to your Lifts list.</p>`;
+  }
+  function kbHow(key) {
+    const x = tbPeek(tbLib(key));
+    openSheet(`<h2 id="sheetTitle">${esc(shortName(x))}</h2><img class="kb-fig" src="${figOf(x)}" alt="">${guideHTML(liftGuide(x))}<div class="sheet-actions"><button type="button" class="btn primary" data-x="close">Done</button></div>`, (root) => { root.querySelector('[data-x=close]').onclick = closeSheet; });
+  }
+  function kbAct(b) {
+    const k = kbState(); const { act, v, id } = b.dataset;
+    if (act === 'kb-bell') k.bells[v] = ((k.bells[v] || 0) + 1) % 3;
+    else if (act === 'kb-pick') k.pick[id] = Number(v);
+    else if (act === 'kb-pair') k.pair[id] = !!v;
+    else if (act === 'kb-how') { kbHow(v); return; }
+    else {
+      const r = KB.ROUTINES.find((x) => x.id === id); if (!r) return;
+      startRoutine({ items: kbItems(r) }); return;
+    }
+    save(); render();
+    const again = document.querySelector(`[data-act="${act}"][data-v="${v}"]${id ? `[data-id="${id}"]` : ''}`); if (again) again.focus({ preventScroll: true });
+  }
+  /* ---------- Stretch routines (sets in moves.js) ---------- */
+  const STS = window.NEXTREP_STRETCH_SETS || [];
+  const stItems = (r) => r.rows.map(([key, sets, reps]) => { const lib = tbLib(key); const x = tbOwn(lib) || ownItem('skills', null, key); return newRoutineItem('skills', x, { sets, reps }); });
+  function renderStretchRoutines() {
+    const cards = catOrder('stretch', STS).map((r) => {
+      const worked = { primary: [], secondary: [] };
+      const mins = Math.ceil(r.rows.reduce((n, [, sets, secs, note]) => n + sets * (secs + 5) * (note ? 2 : 1), 0) / 60);
+      const rows = r.rows.map(([key, sets, secs, note]) => {
+        const x = tbPeek(tbLib(key)); const g = GUIDE.muscles(x.key);
+        worked.primary.push(...g.primary); worked.secondary.push(...g.secondary);
+        return `<li><button type="button" class="kb-row" data-act="st-how" data-v="${key}" aria-label="How to do ${esc(shortName(x))}"><img src="${figOf(x)}" alt="" width="52" height="52"><span><b>${esc(shortName(x))}</b><small>${sets} × ${secs} seconds${note ? ` · ${note}` : ''} · How to</small></span></button></li>`;
+      }).join('');
+      const primary = [...new Set(worked.primary)]; const secondary = [...new Set(worked.secondary)].filter((m) => !primary.includes(m));
+      return catCard(r, `${r.rows.length} stretches · about ${mins} minutes`, `<p class="rec-why">${esc(r.why)}</p>
+        <ul class="rec-items kb-items">${rows}</ul>
+        ${catMap('Muscles stretched', primary, secondary)}
+        <div class="rec-actions"><button type="button" class="btn primary" data-act="st-start" data-id="${r.id}" aria-label="Start ${esc(r.title)}">Start</button></div>`);
+    }).join('');
+    return `<p class="hint-line">Ease in without bouncing, and stop if anything hurts. Tap to open, hold to move, star to save.</p><ul class="rt-list prog-list" data-hold="catst">${cards}</ul>
+      <button type="button" class="btn block" data-act="nav" data-view="stretches">All stretches</button>
+      <p class="footnote">Suggestions only. All stretches is where you log, add or edit single ones.</p>`;
+  }
+  function stAct(b) {
+    const { act, v, id } = b.dataset;
+    if (act === 'st-how') {
+      const x = tbPeek(tbLib(v)); const m = GUIDE.muscles(x.key);
+      openSheet(`<h2 id="sheetTitle">${esc(shortName(x))}</h2><img class="kb-fig" src="${figOf(x)}" alt="">${guideHTML({ primary: m.primary, secondary: m.secondary, howTo: exerciseHowTo(x) })}<div class="sheet-actions"><button type="button" class="btn primary" data-x="close">Done</button></div>`, (root) => { root.querySelector('[data-x=close]').onclick = closeSheet; });
+      return;
+    }
+    const r = STS.find((s) => s.id === id); if (!r) return;
+    if (act === 'st-start') startGuide(`Stretch: ${r.title}`, stItems(r), r);
+  }
+  /* ---------- Follow-along player for stretch and Pilates routines ---------- */
+  // Each set (and each side) is one step. Time comes from the clock; leaving the app pauses it.
+  let guide = null;
+  const GAPS = [5, 10, 15, 20];
+  const guideGap = () => (GAPS.includes(state.settings.guideGap) ? state.settings.guideGap : 10);
+  // Which built-in rows are done on each side.
+  const eachSide = (key, from) => {
+    const src = STS.concat(PI.SESSIONS); const own = src.find((r) => from && from.endsWith(`:${r.id}`));
+    return (own ? [own] : src).some((r) => r.rows.some((row) => row[0] === key && row[3]));
+  };
+  function isGuided(r) {
+    const found = r.items.filter(planFind);
+    if (!found.length || found.some((it) => it.kind !== 'skills')) return false;
+    return /^(st|pi):/.test(r.from || '') || found.every((it) => { const x = planFind(it); return isStretch(x) || isPilates(x); });
+  }
+  function guideSteps(items, from) {
+    const steps = []; const list = items.filter(planFind);
+    list.forEach((it, m) => {
+      const x = planFind(it); const movement = it.movement || x.movements[0] || shortName(x);
+      const timed = unitOf(movement) === 'seconds' || isStretch(x);
+      const amount = Number(it.reps) || (timed ? 30 : 8);
+      // A set of reps gets at least 50 seconds; the hundred is counted at a beat a second.
+      const secs = timed ? amount : Math.max(50, x.key === 'pihundred' ? amount : amount * 5);
+      const sides = eachSide(x.key, from) ? ['Left side', 'Right side'] : [''];
+      const sets = Math.max(1, Math.min(20, it.sets || 1));
+      for (let s = 0; s < sets; s += 1) sides.forEach((side) => steps.push({ x, m, s, sets, side, movement, timed, amount, secs, done: false }));
+    });
+    return steps;
+  }
+  function startGuide(title, items, routine) {
+    if (guide || timer || wod) return;
+    const steps = guideSteps(items, routine && routine.from ? routine.from : routine && routine.id ? `:${routine.id}` : '');
+    if (!steps.length) return;
+    let audio = null;
+    try { const AC = window.AudioContext || window.webkitAudioContext; audio = new AC(); audio.resume(); } catch (e) { /* silent */ }
+    const el = document.createElement('div');
+    el.className = 'timer guide'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', `Follow along: ${title}`);
+    document.body.appendChild(el); document.body.style.overflow = 'hidden';
+    guide = { el, title, routine, steps, audio, i: 0, phase: 'ready', left: guideGap() * 1000, until: Date.now() + guideGap() * 1000, paused: false, seen: '', lock: null };
+    el.addEventListener('click', guideClick);
+    el.addEventListener('change', (e) => { if (e.target.dataset.g === 'gap') { state.settings.guideGap = Number(e.target.value); save(); } });
+    guideDraw(); guide.tick = setInterval(guideTick, 100); guideAwake();
+    el.querySelector('[data-g=pause]').focus({ preventScroll: true });
+  }
+  async function guideAwake() {
+    try { if (guide && navigator.wakeLock) guide.lock = await navigator.wakeLock.request('screen'); } catch (e) { /* not supported */ }
+  }
+  function guideDraw() {
+    const g = guide; if (!g) return;
+    if (g.phase === 'end') {
+      const done = new Set(g.steps.filter((s) => s.done).map((s) => s.m)).size; const all = new Set(g.steps.map((s) => s.m)).size;
+      g.el.classList.remove('go');
+      g.el.innerHTML = `<p class="timer-name">${esc(g.title)}</p><p class="timer-set">${done === all ? 'Session complete' : 'Session ended'}</p><p class="guide-sum">${done} of ${all} movements done</p>
+        ${done ? '<button type="button" class="btn primary block" data-g="save">Save to my log</button>' : ''}
+        <button type="button" class="btn block" data-g="discard">${done ? 'Close without saving' : 'Close'}</button>`;
+      const b = g.el.querySelector('button'); if (b) b.focus({ preventScroll: true });
+      return;
+    }
+    const step = g.steps[g.i]; const ready = g.phase === 'ready';
+    const moves = new Set(g.steps.map((s) => s.m)).size;
+    const cue = (/^- (.+)$/m.exec(exerciseHowTo(step.x)) || [])[1] || '';
+    const next = g.steps[g.i + 1];
+    const extra = [step.sets > 1 ? `Set ${step.s + 1} of ${step.sets}` : '', step.side].filter(Boolean).join(' · ');
+    g.el.classList.toggle('go', !ready);
+    g.el.innerHTML = `<div class="guide-bar" role="progressbar" aria-label="Session progress" aria-valuemin="0" aria-valuemax="${g.steps.length}" aria-valuenow="${g.i}"><i style="width:${(g.i / g.steps.length) * 100}%"></i></div>
+      <p class="timer-name">Movement ${step.m + 1} of ${moves}</p>
+      <img class="guide-fig" src="${figOf(step.x)}" alt="">
+      <p class="timer-set" aria-live="polite">${esc(shortName(step.x))}</p>
+      <p class="guide-what">${ready ? 'Get ready · ' : ''}${step.timed ? `Hold ${step.amount} seconds` : `${step.amount} ${step.x.key === 'pihundred' ? 'beats' : 'slow reps'}`}${extra ? ` · ${extra}` : ''}</p>
+      <p class="timer-clock"></p>
+      <p class="timer-sub">${esc(cue)}</p>
+      <p class="timer-next">${next ? `Next: ${esc(next.m === step.m ? [next.side || shortName(next.x), next.side ? '' : `set ${next.s + 1}`].filter(Boolean).join(', ') : shortName(next.x))}` : 'Last one'}</p>
+      ${ready ? '<button type="button" class="btn primary block" data-g="now">Start now</button>' : step.timed ? '' : '<div class="timer-actions"><button type="button" class="btn" data-g="more">+15 seconds</button><button type="button" class="btn primary" data-g="done">Done, next</button></div>'}
+      <div class="timer-actions"><button type="button" class="btn" data-g="back" ${g.i ? '' : 'disabled'}>Back</button><button type="button" class="btn" data-g="pause">${g.paused ? 'Resume' : 'Pause'}</button><button type="button" class="btn" data-g="skip">Skip</button></div>
+      <div class="guide-foot"><label>Change-over <select data-g="gap" aria-label="Change-over time between steps">${GAPS.map((n) => `<option value="${n}" ${n === guideGap() ? 'selected' : ''}>${n} s</option>`).join('')}</select></label><button type="button" class="btn sm ghost" data-g="end">End session</button></div>`;
+    guideClock();
+  }
+  function guideClock() {
+    const g = guide; if (!g || g.phase === 'end') return;
+    const ms = g.paused ? g.left : Math.max(0, g.until - Date.now());
+    const n = g.el.querySelector('.timer-clock'); const v = clock(Math.ceil(ms / 1000)); if (n.textContent !== v) n.textContent = v;
+  }
+  // Move to a phase of a step, keeping the pause state.
+  function guideGo(i, phase) {
+    const g = guide;
+    if (i >= g.steps.length) { g.phase = 'end'; beep(1175, 0.8, g.audio); guideDraw(); return; }
+    const step = g.steps[i]; const prev = g.steps[g.i];
+    g.i = i; g.phase = phase; g.seen = '';
+    // Swapping sides or repeating a set needs less time than a new movement.
+    const wait = prev && prev !== step && prev.m === step.m ? Math.min(5, guideGap()) : guideGap();
+    g.left = (phase === 'ready' ? wait : step.secs) * 1000; g.until = Date.now() + g.left;
+    guideDraw();
+  }
+  function guideTick() {
+    const g = guide; if (!g || g.paused || g.phase === 'end') return;
+    const ms = g.until - Date.now(); const sec = Math.ceil(ms / 1000);
+    if (ms <= 0) {
+      if (g.phase === 'ready') { beep(1175, 0.5, g.audio); guideGo(g.i, 'work'); }
+      else { g.steps[g.i].done = true; beep(660, 0.4, g.audio); guideGo(g.i + 1, 'ready'); }
+      return;
+    }
+    if (sec <= 3 && g.seen !== String(sec)) { g.seen = String(sec); beep(880, 0.12, g.audio); }
+    guideClock();
+  }
+  function guidePause(on) {
+    const g = guide; if (!g || g.phase === 'end' || g.paused === on) return;
+    if (on) g.left = Math.max(0, g.until - Date.now()); else { g.until = Date.now() + g.left; if (g.audio) g.audio.resume(); guideAwake(); }
+    g.paused = on;
+    const b = g.el.querySelector('[data-g=pause]'); if (b) b.textContent = on ? 'Resume' : 'Pause';
+    guideClock();
+  }
+  function guideClick(e) {
+    const b = e.target.closest('button[data-g]'); const g = guide; if (!b || !g) return;
+    const t = b.dataset.g; const refocus = () => { const n = g.el.querySelector(`[data-g="${t}"]:not(:disabled)`) || g.el.querySelector('[data-g=pause]'); if (n) n.focus({ preventScroll: true }); };
+    if (t === 'pause') { guidePause(!g.paused); return; }
+    if (t === 'now') guideGo(g.i, 'work');
+    else if (t === 'done') { g.steps[g.i].done = true; guideGo(g.i + 1, 'ready'); }
+    else if (t === 'skip') guideGo(g.i + 1, 'ready');
+    else if (t === 'back') guideGo(g.i - 1, 'ready');
+    else if (t === 'more') { if (g.paused) g.left += 15000; else g.until += 15000; guideClock(); return; }
+    else if (t === 'end') { if (g.steps.some((s) => s.done)) { g.phase = 'end'; guideDraw(); } else stopGuide(); return; }
+    else if (t === 'discard') { stopGuide(); return; }
+    else if (t === 'save') { saveGuide(); return; }
+    if (guide && guide.phase !== 'end') refocus();
+  }
+  // One log entry per movement, with one number for each set you did.
+  function saveGuide() {
+    const g = guide; const moves = new Map();
+    g.steps.filter((s) => s.done).forEach((s) => { const v = moves.get(s.m) || { s, sets: new Set() }; v.sets.add(s.s); moves.set(s.m, v); });
+    const added = []; const today = todayISO();
+    moves.forEach(({ s, sets }) => {
+      const sk = state.skills.find((y) => y.id === s.x.id); if (!sk) return;
+      const entry = { id: uid(), movement: s.movement, reps: s.amount, sets: cleanSets(Array(sets.size).fill(s.amount)), addedKg: 0, boxIn: null, date: today, note: s.side ? 'Each side' : '', feel: '', routine: true };
+      added.push({ sk, entry, log: sk.practiceLog.slice() });
+      sk.bestReps.push(entry); markPracticed(sk, today);
+    });
+    const r = g.routine && (state.routines || []).find((y) => y.id === g.routine.id); const prev = r && r.lastStarted; if (r) r.lastStarted = today;
+    save(); stopGuide(); render();
+    toast(`Saved ${added.length} movement${added.length === 1 ? '' : 's'} to your log`, () => {
+      added.forEach(({ sk, entry, log }) => { sk.bestReps = sk.bestReps.filter((y) => y !== entry); sk.practiceLog = log; });
+      if (r) r.lastStarted = prev; save(); render();
+    });
+  }
+  function stopGuide() {
+    if (!guide) return;
+    clearInterval(guide.tick);
+    if (guide.lock) guide.lock.release().catch(() => {});
+    if (guide.audio) guide.audio.close().catch(() => {});
+    guide.el.remove(); guide = null; document.body.style.overflow = '';
+  }
+  // Away from the app the session waits, so nothing is counted that you did not do.
+  document.addEventListener('visibilitychange', () => { if (!guide) return; if (document.hidden) guidePause(true); else guideAwake(); });
+
+  /* ---------- Pilates mat sessions (in moves.js) ---------- */
+  const PI = window.NEXTREP_PILATES;
+  const piName = (r) => `Pilates: ${PI.LEVELS.find(([k]) => k === r.level)[1]}, ${r.length} minutes`;
+  const piPick = () => Object.assign({ level: 'b', len: 'all' }, state.settings.pilates);
+  function renderPilatesSessions() {
+    const pick = piPick();
+    const chips = (label, what, list) => `<h2 class="tb-h">${label}</h2><div class="tb-chips" role="group" aria-label="${label}">${list.map(([k, l]) => `<button type="button" class="tb-chip ${pick[what] === k ? 'on' : ''}" data-act="pi-pick" data-what="${what}" data-v="${k}" aria-pressed="${pick[what] === k}">${l}</button>`).join('')}</div>`;
+    const shown = PI.SESSIONS.filter((r) => r.level === pick.level && (pick.len === 'all' || String(r.length) === pick.len));
+    const cards = catOrder('pilates', shown).map((r) => {
+      const worked = { primary: [], secondary: [] };
+      const rows = r.rows.map(([key, sets, reps, note]) => {
+        const x = tbPeek(tbLib(key)); const g = GUIDE.muscles(x.key);
+        worked.primary.push(...g.primary); worked.secondary.push(...g.secondary);
+        return `<li><button type="button" class="kb-row" data-act="st-how" data-v="${key}" aria-label="How to do ${esc(shortName(x))}"><img src="${figOf(x)}" alt="" width="52" height="52" loading="lazy"><span><b>${esc(shortName(x))}</b><small>${sets} × ${reps}${key.startsWith('st') ? ' seconds' : ''}${note ? ` · ${note}` : ''} · How to</small></span></button></li>`;
+      }).join('');
+      const primary = [...new Set(worked.primary)]; const secondary = [...new Set(worked.secondary)].filter((m) => !primary.includes(m));
+      return catCard(r, `${r.rows.length} movements · about ${r.minutes} minutes`, `<p class="rec-why">${esc(r.why)}</p>
+        <ul class="rec-items kb-items">${rows}</ul>
+        ${catMap('Muscles used', primary, secondary)}
+        <div class="rec-actions"><button type="button" class="btn primary" data-act="pi-start" data-id="${r.id}" aria-label="Start ${esc(piName(r))}">Start</button></div>`);
+    }).join('');
+    return `${chips('Level', 'level', PI.LEVELS)}${chips('Length', 'len', [['all', 'All'], ...PI.LENGTHS.map((n) => [String(n), `${n} min`])])}
+      <p class="hint-line">Mat sessions. Check with a professional first if you are pregnant or have neck, back or bone concerns, and stop if anything hurts.</p><ul class="rt-list prog-list" data-hold="catpi">${cards}</ul>
+      <button type="button" class="btn block" data-act="nav" data-view="pilates">All Pilates movements</button>
+      <p class="footnote">Suggestions only, not instructor-approved programmes. Tap to open, hold to move, star to save.</p>`;
+  }
   function renderRecommended() {
     const list = recommended();
     const logged = ['skills', 'lifts', 'wods'].some((k) => state[k].some((x) => lastTrained(k, x)));
     return `<div class="section-head"><div><h1 class="sr">Recommended</h1><p class="page-sub">${logged ? 'Picked from your log, and updated as you train' : 'Starting points until you log some training'}</p></div></div>
-      ${list.length ? `<ul class="rt-list">${list.map((r) => `<li class="card rt-card" aria-labelledby="rec-${r.id}"><h2 class="rec-title" id="rec-${r.id}">${esc(r.title)}</h2><p class="rec-why">${esc(r.why)}</p>
+      ${list.length ? `<ul class="rt-list">${list.map((r) => `<li class="card rt-card" aria-labelledby="rec-${r.id}"><div class="card-title-row"><h2 class="rec-title" id="rec-${r.id}">${esc(r.title)}</h2>${r.id === 'wod' ? '' : starBtn(`rec:${r.id}`, r.title, r.title)}</div><p class="rec-why">${esc(r.why)}</p>
         <ul class="rec-items">${r.items.map((c) => `<li><img src="${figOf(c.x)}" alt="" width="44" height="44"><span><b>${esc(shortName(c.x))}</b><small>${esc(c.why)}</small></span>${c.next ? `<button type="button" class="btn sm" data-act="rec-swap" data-id="${r.id}:${c.slot}" data-next="${c.next}" aria-label="Swap ${esc(shortName(c.x))} for another">Swap</button>` : ''}</li>`).join('')}</ul>
-        <div class="rec-actions">${r.id === 'wod' ? '' : `<button type="button" class="btn" data-act="rec-save" data-id="${r.id}" aria-label="Save ${esc(r.title)} to My Routines">Save</button>`}<button type="button" class="btn primary" data-act="rec-start" data-id="${r.id}" aria-label="Start ${esc(r.title)}">Start</button></div></li>`).join('')}</ul>
-        <p class="footnote">Suggestions only. They use simple rules built into the app: how long since you trained each movement, how it felt, your next stages and your favourites. Save one to change its sets, reps and rest.</p>`
+        <div class="rec-actions"><button type="button" class="btn primary" data-act="rec-start" data-id="${r.id}" aria-label="Start ${esc(r.title)}">Start</button></div></li>`).join('')}</ul>
+        <p class="footnote">Suggestions only. They use simple rules built into the app: how long since you trained each movement, how it felt, your next stages and your favourites. Star one to keep it in My Routines, where you can change its sets, reps and rest.</p>`
       : '<div class="card empty">Add some skills, body exercises or lifts to your lists to get recommendations.</div>'}`;
   }
   /* ---------- Travel Buddy: a workout for the equipment where you are (rules in travelbuddy.js) ---------- */
@@ -3823,7 +4166,7 @@
       // A routine can list an exercise twice (say cardio to start and to finish); today gets as many as it lists.
       seen[it.ref] = (seen[it.ref] || 0) + 1;
       if (before.filter((x) => x.ref === it.ref).length >= seen[it.ref]) { dup += 1; return; }
-      plan.items.push({ id: uid(), kind: it.kind, ref: it.ref, sets: it.sets, reps: it.kind === 'lifts' ? it.reps : null, movement: it.movement, my: it.kind === 'skills' && it.reps ? String(it.reps) : '', logged: '', build: it.build, start: '', every: it.every, rest: it.rest, loads: [] });
+      plan.items.push({ id: uid(), kind: it.kind, ref: it.ref, sets: it.sets, reps: it.kind === 'lifts' ? it.reps : null, movement: it.movement, my: it.kind === 'skills' && it.reps ? String(it.reps) : it.kind === 'lifts' && it.kg ? String(it.kg) : '', logged: '', build: it.build, start: '', every: it.every, rest: it.rest, loads: [], routine: true });
     });
     const n = plan.items.length - before.length; r.lastStarted = todayISO();
     const prevWod = plan.wod || null; if (r.wod) plan.wod = r.wod;
@@ -3841,7 +4184,7 @@
   function planLog(id) {
     const it = planItem(id); const x = it && planFind(it); if (!x) return;
     const existing = it.logged && x[PLAN_LOG[it.kind]].find((e) => e.id === it.logged);
-    const link = (entry) => { it.logged = entry.id; };
+    const link = (entry) => { it.logged = entry.id; if (it.routine) entry.routine = true; };
     if (it.kind === 'lifts') {
       const p = liftPlan(x, it);
       sessionSheet(x.id, existing ? existing.id : null, { sets: planLoads(it, p).map((kg) => ({ reps: p.reps, kg })), onSaved: link });
@@ -4583,7 +4926,7 @@
       if (open && open !== li) { shut(); if (li) swallow = Date.now() + 700; return; }
       if (!li || target.closest('.prog-del, input, select, textarea')) return; // typing and pickers work as usual
       g = { li, sc: li.closest('.sheet'), x0: x, y0: y, x, y, mode: '', base: open === li ? -OPEN : 0, w: li.offsetWidth };
-      if (listOf(li).save && (!li.classList.contains('plan-item') || target.closest('.plan-head'))) g.t = setTimeout(lift, HOLD);
+      if (listOf(li).save && (!li.matches('.plan-item, .cat-item') || target.closest('.plan-head, .cat-head'))) g.t = setTimeout(lift, HOLD);
     }
     // Returns true when the gesture is ours, so the page should not scroll.
     function move(x, y) {
@@ -4778,17 +5121,20 @@
       case 'tb': travelAct(b); break;
       case 'plan-wod': if (planToday().wod) startWod(wodCfg(planToday().wod)); break;
       case 'plan-wod-x': { const plan = planToday(); const w = plan.wod; delete plan.wod; save(); render(); toast('Workout removed', () => { plan.wod = w; save(); render(); }); break; }
+      case 'st-how': case 'st-start': stAct(b); break;
+      case 'pi-pick': state.settings.pilates = Object.assign(piPick(), { [b.dataset.what]: b.dataset.v }); save(); render(); break;
+      case 'pi-start': { const p = PI.SESSIONS.find((r) => r.id === b.dataset.id); startGuide(piName(p), stItems(p), p); break; }
+      case 'rt-star': toggleStar(b.dataset.from); break;
+      case 'cat-open': { const on = !catOpen.has(b.dataset.id); catOpen[on ? 'add' : 'delete'](b.dataset.id); const li = b.closest('.cat-item'); li.classList.toggle('open', on); b.setAttribute('aria-expanded', on); li.querySelector('.cat-body').hidden = !on; break; }
+      case 'kb-bell': case 'kb-pick': case 'kb-pair': case 'kb-how': case 'kb-start': kbAct(b); break;
       case 'rec-swap': {
         const { id } = b.dataset; ui.recSwap[id] = b.dataset.next; render();
         const again = document.querySelector(`[data-act="rec-swap"][data-id="${id}"]`); if (again) again.focus({ preventScroll: true });
         break;
       }
-      case 'rec-start': case 'rec-save': {
+      case 'rec-start': {
         const rec = recommended().find((x) => x.id === b.dataset.id); if (!rec) break;
-        if (act === 'rec-start') { startRoutine({ items: recItems(rec) }); break; }
-        const x = { id: uid(), name: rec.title, note: '', lastStarted: '', items: recItems(rec) };
-        state.routines.push(x); ui.rtab = 'mine'; ui.detail.routines = x.id; save(); render(); window.scrollTo(0, 0);
-        toast('Saved to My Routines', () => { state.routines = state.routines.filter((y) => y !== x); ui.detail.routines = null; ui.rtab = 'rec'; save(); render(); });
+        startRoutine({ items: recItems(rec) });
         break;
       }
       case 'routine-new': {
@@ -4805,7 +5151,7 @@
       case 'routine-open': ui.fromHome = false; ui.gridY = window.scrollY; ui.detail.routines = b.dataset.id; render(); window.scrollTo(0, 0); $('.back-btn').focus({ preventScroll: true }); break;
       case 'routine-edit': routineSheet(b.dataset.id); break;
       case 'routine-add': planAddSheet(findRoutine(b.dataset.id)); break;
-      case 'routine-start': startRoutine(findRoutine(b.dataset.id)); break;
+      case 'routine-start': { const r = findRoutine(b.dataset.id); if (r && isGuided(r)) startGuide(rtName(r), r.items, r); else startRoutine(r); break; }
       case 'routine-item': {
         const r = findRoutine(ui.detail.routines); const it = r && r.items.find((x) => x.id === b.dataset.id); if (it) routineItemSheet(r, it);
         break;

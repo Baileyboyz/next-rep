@@ -2,6 +2,44 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-27 — Purple calendar dot for routines (approved, published)
+- Anything logged from a routine (follow-along screen, or Start then logging in Plan Today) shows as a purple "Routine" dot on the Home week and the month calendar, not as Skill, Lift or WOD.
+
+## 2026-12-27 — Follow-along screen for stretches and Pilates (approved, published)
+- Start on a stretch or Pilates routine (also saved copies in My Routines) now opens a guided screen: picture, countdown, sets and sides, a cue, what is next, beeps, Pause, Back, Skip, "+15 seconds" and "Done, next" for reps, and a change-over time of 5 to 20 seconds.
+- The screen is kept awake, and the session pauses if you leave the app.
+- At the end, one tap saves only what you did to your log, with Undo. It no longer goes through Plan Today.
+
+## 2026-12-27 — Movement menu only when there is a choice (approved, published)
+- In today's plan, the menu is hidden for exercises with one version (such as stretches), and is now labelled "Variation" where there are several.
+
+## 2026-12-27 — Star and arrow swapped in Routines (approved, published)
+- On drop-down routines in Kettlebell, Stretches and Pilates, the star now sits left of the arrow, and the arrow is at the far right.
+
+## 2026-12-27 — Pilates moved under Routines (approved, published)
+- New Pilates tab in Routines: mat sessions for Beginner, Intermediate and Advanced at 15, 30, 45 and 60 minutes, with level and length filters, drop-down rows, star, how-to, muscle map and Start.
+- Added 22 classic mat movements with pictures (37 Pilates movements in all).
+- Pilates movements left Body Exercises and are under "All Pilates movements", with history unchanged. The Pilates equipment filter there was removed.
+- Still to do: ring, ball and band sessions.
+
+## 2026-12-27 — Drop-down routines in Kettlebell and Stretches (approved, published)
+- Each routine is now a closed row: tap to open, press and hold to move. The order is remembered and included in backups.
+- The muscle map shows as part of the opened routine instead of having its own drop-down.
+- "My kettlebells" is a drop-down too, and its closed row lists the bells you have marked.
+- A star replaces the Save button on stretch, kettlebell and recommended routines. Tap to save to My Routines, tap again to remove (it asks first if the saved copy was changed). Travel Buddy keeps its Save button.
+
+## 2026-12-27 — Stretches moved under Routines (approved, published)
+- Routines sections now sit in two rows (My Routines, Recommended; Kettlebell, Stretches) with Travel Buddy full width underneath.
+- Kettlebell is its own section; the switch inside Recommended is gone.
+- Stretches left the top bar. Added seven ready-made stretch routines, including Daily flexibility and After running, each with how-to, muscle map, Start and Save.
+- The full list of single stretches is still there under "All stretches", with history unchanged.
+
+## 2026-12-27 — Kettlebell routines (approved, published)
+- Routines > Recommended now has a "Kettlebell" view: mark your bells (one or a pair), with colour-coded bands and the weight in kg or lbs.
+- Six starting routines with single or double options, how-to pages, body map, Save and Start (weights carry into Plan Today).
+- Kettlebell bands are brighter and wider, and unmarked bells are no longer dimmed.
+- Nine new kettlebell lifts and pictures. New file `kettlebell.js`.
+
 ## 2026-12-27 — Travel Buddy outline removed (approved, published)
 - The highlight-colour outline on the Travel Buddy tab is gone; it looks like the other two tabs again.
 
