@@ -2,6 +2,9 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-29 — Single-leg kick picture redrawn (approved, published)
+- New still picture `app/figs/pisinglekick.webp` (drawn, then raised shin lengthened; used picture credits). Sources in `video-work/single-leg-kick/`.
+
 ## 2026-12-29 — Moving pictures, batch 3 (approved, published)
 - Slow moving pictures on the follow-along screen for the hundred, ring hundred, ball hundred, leg circles and shoulder bridge. Made from the still pictures, no picture or video credits.
 - Script: `video-work/moving-pictures/batch3.py`.
