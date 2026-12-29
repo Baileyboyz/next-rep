@@ -2,6 +2,10 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-29 — Moving pictures, batch 4 (approved, published)
+- Slow moving pictures for leg pull front, leg pull back, kneeling side kick, corkscrew, ball swan and rocking. Made from the still pictures, no picture or video credits.
+- Script: `video-work/moving-pictures/batch4.py`; shared clip `batch4-preview.mp4`.
+
 ## 2026-12-29 — Single-leg kick picture redrawn (approved, published)
 - New still picture `app/figs/pisinglekick.webp` (drawn, then raised shin lengthened; used picture credits). Sources in `video-work/single-leg-kick/`.
 
