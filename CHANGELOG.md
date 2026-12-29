@@ -2,6 +2,12 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-29 — Moving pictures, batch 3 (approved, published)
+- Slow moving pictures on the follow-along screen for the hundred, ring hundred, ball hundred, leg circles and shoulder bridge. Made from the still pictures, no picture or video credits.
+- Script: `video-work/moving-pictures/batch3.py`.
+- Single-leg kick pulled from this batch: the cut-and-move versions were not anatomically believable. It keeps its original still picture until a properly drawn one is made.
+- Checked all moving pictures and the five video clips. Fixed see-through cuts that showed as black lines on the shoulder (ball bridge, ring bridge), a smudge on the hip (side-lying leg lift) and a nick on the thigh (leg circles): `video-work/moving-pictures/cleanup.py`.
+
 ## 2026-12-28 — Moving pictures, batch 2 (approved, published)
 - Slow moving pictures on the follow-along screen for ball bridge, ball side leg lift, side-lying leg lift, band swan, swimming and rolling like a ball. Made from the still pictures, no picture or video credits.
 
