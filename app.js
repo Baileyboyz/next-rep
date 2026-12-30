@@ -2010,6 +2010,7 @@
           ${w.notes ? `<p class="lift-notes">${I.note}<span>${esc(w.notes)}</span></p>` : ''}</div>
         <div class="card-toolbar lift-toolbar">
           <button class="btn sm primary" data-act="log-wod" data-wod="${w.id}">${I.plus} Log result</button>
+          <button type="button" class="btn sm" data-act="wod-timer" data-wod="${w.id}">${I.timer} Timer</button>
           <button class="btn sm ghost push" data-act="edit-wod" data-wod="${w.id}">Workout settings</button>
         </div>
         ${!ranked.length ? '<div class="empty-reps"><p><b>No results yet.</b></p><p>Log your score after the workout. The first one sets your baseline, and later bests get a PR badge.</p></div>' : `<div class="reps-wrap">
@@ -3301,7 +3302,7 @@
   function renderPlanPage() {
     const items = planToday().items.filter(planFind);
     return `<button type="button" class="back-btn" data-act="nav" data-view="home">${I.chev}<span>Back</span></button>
-      <div class="section-head"><div><h1 class="page-title">Plan Today</h1><p class="page-sub">${WEEKDAYS[weekdayOf(todayISO())]} ${esc(fmtDate(todayISO()))}</p></div></div>
+      <div class="section-head"><div><h1 class="page-title">Plan Today</h1><p class="page-sub">${WEEKDAYS[weekdayOf(todayISO())]} ${esc(fmtDate(todayISO()))}</p></div><div class="head-actions"><button type="button" class="btn sm" data-act="timer">${I.timer} Timer</button></div></div>
       ${items.length ? '' : '<div class="card empty plan-empty">Add what’s on today’s workout agenda. You’ll see what you lifted last time, and a target for today’s effort.</div>'}
       <button type="button" class="btn primary block plan-add" data-act="plan-add">${I.plus} Add a movement</button>
       ${items.length || !state.routines.length ? '' : '<button type="button" class="btn block rt-save" data-act="nav" data-view="routines">Choose a routine</button>'}
@@ -3791,7 +3792,7 @@
         ${p.weights.length ? `<div class="kb-picks" role="group" aria-label="Weight">${p.weights.map((w) => `<button type="button" class="kb-pick ${w === p.kg ? 'on' : ''}" data-act="kb-pick" data-id="${r.id}" data-v="${w}" aria-pressed="${w === p.kg}">${kbIcon(w)}</button>`).join('')}</div>` : `<p class="hint-line">${p.pair ? 'Mark a pair above to use this one.' : 'Mark yours under My kettlebells to fill in the weight.'}</p>`}
         <ul class="rec-items kb-items">${rows}</ul>
         ${catMap('Muscles used', primary, secondary)}
-        <div class="rec-actions"><button type="button" class="btn primary" data-act="kb-start" data-id="${r.id}" ${ready ? '' : 'disabled'} aria-label="Start ${esc(r.title)}">Start</button></div>`);
+        <div class="rec-actions"><button type="button" class="btn primary" data-act="kb-start" data-id="${r.id}" ${ready ? '' : 'disabled'} aria-label="Start ${esc(r.title)}">Start</button><button type="button" class="btn" data-act="timer">${I.timer} Timer</button></div>`);
     }).join('');
     const owned = KB.WEIGHTS.filter((w) => k.bells[w]).map((w) => `${kbNum(w)} ${unitLabel()}${k.bells[w] === 2 ? ' pair' : ''}`);
     const mine = catOpen.has('kb-mine');
@@ -4249,6 +4250,19 @@
   }
 
   /* ---------- WOD timer ---------- */
+  // Set the timer up for a benchmark workout; it opens ready to check before starting.
+  function wodTimerFor(w) {
+    if (!w) return;
+    const text = w.workout || ''; const mins = Number((text.match(/(\d+)[ -]?min/i) || [])[1]) || 0;
+    let patch = null;
+    if (w.key === 'fgb' && /each station/i.test(text)) patch = { mode: 'emom', every: 60, rounds: 17 };
+    else if (/tabata/i.test(`${w.name} ${text}`)) patch = { mode: 'tabata' };
+    else if (/\bemom\b|every minute/i.test(text)) patch = Object.assign({ mode: 'emom', every: 60 }, mins ? { rounds: mins } : {});
+    else if (w.type === 'time') patch = { mode: 'forTime', cap: Number((text.match(/cap\D{0,10}(\d+)/i) || [])[1]) || 0 };
+    else if (w.type === 'rounds' || w.type === 'reps') patch = Object.assign({ mode: 'amrap' }, mins ? { amrap: mins } : {});
+    if (patch) { state.settings.wod = Object.assign(wodSettings(), patch); save(); }
+    wodTimerSheet();
+  }
   // For Time, AMRAP, EMOM and Tabata. Like the interval timer, times come from the clock.
   const WOD_MODES = { forTime: 'For Time', amrap: 'AMRAP', emom: 'EMOM', tabata: 'Tabata' };
   function wodSettings() {
@@ -5129,6 +5143,7 @@
       case 'calendar': calendarSheet(); break;
       case 'calculator': calculatorSheet(); break;
       case 'timer': wodTimerSheet(); break;
+      case 'wod-timer': wodTimerFor(findWod(b.dataset.wod)); break;
       case 'lt-day': {
         const { d } = b.dataset; ui.ltOpen = ui.ltOpen === d ? '' : d; render();
         const again = document.querySelector(`[data-act="lt-day"][data-d="${d}"]`); if (again) again.focus({ preventScroll: true });

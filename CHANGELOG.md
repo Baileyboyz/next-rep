@@ -2,6 +2,11 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-29 — Change 13 of 20 (approved, published)
+- Timer button added to each benchmark WOD page (opens the WOD timer already set for that workout: For Time, AMRAP or EMOM with its minutes; Fight Gone Bad as 17 one-minute rounds), to each Kettlebell routine beside Start, and to the top of Plan Today.
+- Nothing starts until Start is tapped. Stretches and Pilates already time themselves in follow-along; lift rest and interval timers are unchanged.
+- Offline cache v135.
+
 ## 2026-12-29 — Change 12 of 20 (approved, published)
 - One shared How-to pop-up (`howSheet`): demo clip or moving picture where one exists (otherwise the still picture), muscle map and technique notes.
 - Opens from Recommended and Travel Buddy rows (tap the exercise), Plan Today and My Routines (a "How to do it" button in the opened exercise), and Kettlebell, Stretches and Pilates Studio rows. Animations still missing are change 18.
