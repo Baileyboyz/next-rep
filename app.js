@@ -109,7 +109,7 @@
       items: (Array.isArray(p.items) ? p.items : []).filter((x) => x && PLAN_LOG[x.kind] && x.ref).map((x) => ({
         id: x.id || uid(), kind: x.kind, ref: String(x.ref), sets: Number(x.sets) || null, reps: Number(x.reps) || null,
         movement: String(x.movement || ''), my: String(x.my || ''), logged: String(x.logged || ''),
-        ...(x.routine ? { routine: true } : {}), 
+        ...(x.routine ? { routine: true } : {}), ...(Number(x.secs) > 0 ? { secs: Math.min(900, Math.round(Number(x.secs))) } : {}),
         build: !!x.build, start: String(x.start || ''), every: Math.max(0, Math.min(900, Math.round(Number(x.every) || 0))),
         rest: Math.max(0, Math.min(900, Math.round(Number(x.rest) || 0))),
         loads: (Array.isArray(x.loads) ? x.loads : []).map((v) => (Number.isFinite(v) && v >= 0 ? v : null)),
@@ -130,9 +130,10 @@
       items: (Array.isArray(r.items) ? r.items : []).filter((x) => x && PLAN_LOG[x.kind] && x.ref).map((x) => ({
         id: x.id || uid(), kind: x.kind, ref: String(x.ref), name: String(x.name || ''), sets: count(x.sets, 20), reps: count(x.reps, 999),
         movement: String(x.movement || ''), build: !!x.build, every: secs(x.every), rest: secs(x.rest),
-        ...(Number(x.kg) > 0 ? { kg: Number(x.kg) } : {}),
+        ...(Number(x.kg) > 0 ? { kg: Number(x.kg) } : {}), ...(secs(x.secs) ? { secs: secs(x.secs) } : {}),
       })),
       ...(r.from ? { from: String(r.from), sig: String(r.sig || '') } : {}), // saved with a star
+      ...(['st', 'kb', 'pi'].includes(r.own) ? { own: r.own } : {}), // made on its own tab
     }));
   }
 
@@ -516,7 +517,7 @@
       });
       o.results = (Array.isArray(w.results) ? w.results : []).map((x) => ({
         id: x.id || uid(), date: String(x.date || todayISO()).slice(0, 10), seconds: wholeNum(x.seconds), rounds: wholeNum(x.rounds),
-        reps: wholeNum(x.reps), kg: posNum(x.kg, 1000), rx: x.rx !== false, note: String(x.note || ''), feel: feelOf(x.feel), ...(x.routine ? { routine: true } : {}), 
+        reps: wholeNum(x.reps), kg: posNum(x.kg, 1000), rx: x.rx !== false, note: String(x.note || ''), feel: feelOf(x.feel), ...(x.routine ? { routine: true } : {}), ...(Number(x.secs) > 0 ? { secs: Math.min(900, Math.round(Number(x.secs))) } : {}),
       })).filter((x) => wodValid(o, x));
       return o;
     });
@@ -2439,12 +2440,16 @@
     plan: { save: (ids) => savePlanOrder(ids), remove: (id) => removePlanItem(id) },
     favs: { remove: (id) => removeFav(id) }, // always A to Z
     strows: { remove: (slot, ul) => stRemove(ul.dataset.owner, Number(slot)) },
-    catkb: { save: (ids) => saveCatOrder('kb', ids) },
-    catkbs: { save: (ids) => saveCatOrder('kbs', ids) },
-    catst: { save: (ids) => saveCatOrder('stretch', ids) },
-    catstw: { save: (ids) => saveCatOrder('stretchw', ids) },
-    catsts: { save: (ids) => saveCatOrder('stretchs', ids) },
-    catpi: { save: (ids) => saveCatOrder('pilates', ids) },
+    catkb: { save: (ids) => saveCatOrder('kb', ids), remove: (id) => catRemove(id) },
+    catkbs: { save: (ids) => saveCatOrder('kbs', ids), remove: (id) => catRemove(id) },
+    catst: { save: (ids) => saveCatOrder('stretch', ids), remove: (id) => catRemove(id) },
+    catstw: { save: (ids) => saveCatOrder('stretchw', ids), remove: (id) => catRemove(id) },
+    catsts: { save: (ids) => saveCatOrder('stretchs', ids), remove: (id) => catRemove(id) },
+    catpi: { save: (ids) => saveCatOrder('pilates', ids), remove: (id) => catRemove(id) },
+    ownst: { save: (ids) => saveOwnOrder('st', ids) },
+    ownkb: { save: (ids) => saveOwnOrder('kb', ids) },
+    ownpi: { save: (ids) => saveOwnOrder('pi', ids) },
+    ownrows: { save: (ids, ul) => saveOwnRows(ul.dataset.owner, ids), remove: (id, ul) => ownRemove(ul.dataset.owner, id) },
     lifts: { save: (ids) => saveLiftOrder(ids), remove: (id) => { render(); deleteLift(id); } }, // asks first if it has sessions
     // Logged history: a swipe only shows Delete, which has to be tapped.
     reps: { tapOnly: true, remove: (id, ul) => { const sk = findSkill(ul.dataset.owner); deleteRep(sk, sk && sk.bestReps.find((e) => e.id === id)); } },
@@ -3259,7 +3264,7 @@
       p = liftPlan(x, it);
       const loads = planLoads(it, p);
       const first = it.build ? loads[0] : it.my ? Number(it.my) : p.kg;
-      controls = `<div class="row">${planNum(it, 'sets', p.sets, 'Sets')}${planNum(it, 'reps', p.reps, 'Reps')}
+      controls = `<div class="row">${planNum(it, 'sets', p.sets, 'Sets')}${it.secs ? '' : planNum(it, 'reps', p.reps, 'Reps')}
         <label class="field"><span>${it.build ? 'Starting ' : ''}${unitLabel()}${x.perHand ? ' each' : ''}</span><input type="number" inputmode="decimal" min="0" step="0.5" data-plan="my" data-id="${it.id}" value="${first === null ? '' : round1(kgToDisplay(first))}" placeholder="–"></label></div>
         <div class="row"><label class="field"><span>Weights</span><select data-plan="build" data-id="${it.id}"><option value="">Same</option><option value="1" ${it.build ? 'selected' : ''}>Build up</option></select></label>
         </div>
@@ -3286,6 +3291,7 @@
       controls = `<label class="field"><span>Your own target (optional)</span><input data-plan="my" data-id="${it.id}" value="${esc(it.my)}" placeholder="e.g. under 6:00" autocomplete="off"></label>`;
       target = it.my ? esc(it.my) : p.target ? esc(p.target) : 'Set a baseline';
     }
+    if (it.secs) { const kg = it.my && it.kind === 'lifts' ? Number(it.my) : p.kg; target = `${p.sets || it.sets || 1} × ${it.secs} seconds${it.kind === 'lifts' && kg ? ` @ ${fmtW(kg)}` : ''}`; }
     const own = it.kind === 'lifts' && it.build ? !!it.start : !!it.my;
     const done = logged ? (it.kind === 'lifts' ? fmtSets(logged.sets) + handTxt(x) : it.kind === 'skills' ? `${logged.movement}, ${fmtWork(logged)}${fmtExtra(logged)}` : fmtScore(x, logged, true)) : '';
     return `<li class="prog-item plan-item" data-prog="${it.id}"><button type="button" class="prog-del" data-act="plan-remove" data-id="${it.id}" tabindex="-1" aria-hidden="true"><span>Remove</span></button><div class="prog-row card plan-card" tabindex="0" role="group" aria-label="${esc(shortName(x))}" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Delete">
@@ -3507,6 +3513,7 @@
     const bits = [it.sets && it.reps ? `${it.sets} × ${it.reps}` : it.sets ? `${it.sets} set${it.sets === 1 ? '' : 's'}, suggested reps` : it.reps ? `${it.reps} rep${it.reps === 1 ? '' : 's'}` : 'Suggested target'];
     const unit = it.kind === 'skills' && it.reps ? unitOf(it.movement || (((planFind(it) || {}).movements) || [])[0]) : '';
     if (unit) bits[0] = `${it.sets > 1 ? `${it.sets} × ` : ''}${it.reps} ${it.reps === 1 ? unit.replace(/s$/, '') : unit}`;
+    if (it.secs) bits[0] = `${it.sets > 1 ? `${it.sets} × ` : ''}${it.secs} seconds`;
     if (it.movement) bits.unshift(it.movement);
     if (it.build) bits.push('build up');
     if (it.every) bits.push(`every ${clock(it.every)}`);
@@ -3599,7 +3606,7 @@
       ${!x ? `<p class="muted">This isn’t in your lists now, so it’s skipped when you start the routine.</p>${old ? '<button type="button" class="btn block" data-x="restore">Add it back to my lists</button>' : ''}`
       : it.kind === 'wods' ? `<p class="wod-desc">${esc(x.workout || 'No description yet.')}</p>`
       : `${moves.length > 1 ? `<label class="field"><span>Movement</span><select id="ri-mov"><option value="">Last one I logged</option>${moves.map((m) => `<option ${m === it.movement ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></label>` : ''}
-        <div class="row">${num('ri-sets', 'Sets', it.sets)}${num('ri-reps', 'Reps', it.reps)}</div>
+        <div class="row">${num('ri-sets', 'Sets', it.sets)}${num('ri-reps', it.secs ? 'Seconds' : 'Reps', it.secs || it.reps)}</div>
         ${it.kind === 'lifts' ? `<label class="field"><span>Weights</span><select id="ri-build"><option value="">Same every set</option><option value="1" ${it.build ? 'selected' : ''}>Build up</option></select></label>` : ''}
         <div class="row">${time('ri-every', 'Interval: every', INTERVALS, it.every)}${time('ri-rest', 'Rest timer', RESTS, it.rest)}</div>
         <p class="hint-line">Use an interval or a rest timer, not both.${it.kind === 'lifts' ? ' Plan Today suggests the weight from your log.' : ''}</p>`}
@@ -3615,6 +3622,7 @@
         q('[data-x=save]').onclick = () => {
           const n = (s, max) => Math.min(max, Math.max(0, Math.round(Number(q(s).value) || 0))) || null;
           Object.assign(it, { sets: n('#ri-sets', 20), reps: n('#ri-reps', 999), every: Number(q('#ri-every').value), rest: Number(q('#ri-rest').value), build: !!(q('#ri-build') && q('#ri-build').value), movement: q('#ri-mov') ? q('#ri-mov').value : it.movement });
+          if (it.secs) { it.secs = Math.min(900, it.reps || it.secs); it.reps = null; }
           save(); closeSheet(); render();
         };
       }
@@ -3777,8 +3785,20 @@
     const at = (r) => { const i = saved.indexOf(r.id); return i < 0 ? saved.length : i; };
     return [...list].sort((a, b) => at(a) - at(b)); // new routines go to the end
   };
+  // Ready-made routines you swiped away are only hidden, so they can be restored.
+  const CAT_DEL = '<button type="button" class="prog-del" data-act="swipe-del" data-id="ID" tabindex="-1" aria-hidden="true"><span>Remove</span></button>';
+  const catOff = () => state.settings.catOff || [];
+  const catList = (group, hold, items, card) => {
+    const off = catOff(); const gone = items.filter((r) => off.includes(r.id));
+    return `<ul class="rt-list prog-list" data-hold="${hold}">${catOrder(group, items.filter((r) => !off.includes(r.id))).map(card).join('')}</ul>${gone.length ? `<button type="button" class="btn block cat-restore" data-act="cat-restore" data-v="${gone.map((r) => r.id).join(' ')}">Restore removed routines (${gone.length})</button>` : ''}`;
+  };
+  function catRemove(id) {
+    state.settings.catOff = [...new Set(catOff().concat(id))]; save(); render();
+    toast('Routine removed', () => { state.settings.catOff = catOff().filter((x) => x !== id); save(); render(); });
+  }
+  function catRestore(ids) { const back = ids.split(' '); state.settings.catOff = catOff().filter((x) => !back.includes(x)); save(); render(); toast('Restored'); }
   function saveCatOrder(group, ids) { state.settings.catOrder = Object.assign({}, state.settings.catOrder, { [group]: ids }); save(); render(); }
-  const catCard = (r, meta, body) => { const open = catOpen.has(r.id); const kb = r.id.startsWith('kb-'); const kind = r.id.slice(0, 2); const title = kind === 'pi' ? piName(r) : kb ? kbName(r) : stName(r); const off = kb && kbPlan(r).pair && !kbPlan(r).weights.length; return `<li class="card rt-card prog-item cat-item ${open ? 'open' : ''}" data-prog="${r.id}">
+  const catCard = (r, meta, body) => { const open = catOpen.has(r.id); const kb = r.id.startsWith('kb-'); const kind = r.id.slice(0, 2); const title = kind === 'pi' ? piName(r) : kb ? kbName(r) : stName(r); const off = kb && kbPlan(r).pair && !kbPlan(r).weights.length; return `<li class="card rt-card prog-item cat-item ${open ? 'expanded' : ''}" data-prog="${r.id}">${CAT_DEL.replace('ID', r.id)}
       <button type="button" class="prog-row cat-head" data-act="cat-open" data-id="${r.id}" aria-expanded="${open}" aria-controls="${r.id}-body" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"><span><b id="${r.id}">${esc(r.title)}</b><small>${meta}</small></span><span class="chev">${I.chev}</span></button>
       ${starBtn(`${kind}:${r.id}`, title, r.title, off)}
       <div class="cat-body" id="${r.id}-body" ${open ? '' : 'hidden'}>${body}</div></li>`; };
@@ -3806,19 +3826,20 @@
         ${r.random ? '' : actions}`);
     };
     const chips = (label, what, list) => `<h2 class="tb-h">${label}</h2><div class="tb-chips" role="group" aria-label="${label}">${list.map(([v, l]) => `<button type="button" class="tb-chip ${String(pick[what]) === v ? 'on' : ''}" data-act="kb-chip" data-id="${what}" data-v="${v}" aria-pressed="${String(pick[what]) === v}">${l}</button>`).join('')}</div>`;
-    const sessions = catOrder('kbs', KB.SESSIONS.filter((r) => r.level === pick.level && (pick.len === 'all' || String(r.length) === pick.len))).map(card).join('');
-    const classics = catOrder('kb', KB.ROUTINES).map(card).join('');
+    const sessions = catList('kbs', 'catkbs', KB.SESSIONS.filter((r) => r.level === pick.level && (pick.len === 'all' || String(r.length) === pick.len)), card);
+    const classics = catList('kb', 'catkb', KB.ROUTINES, card);
     const found = kbRandom(); const random = found && found.level === pick.level && (pick.len === 'all' || String(found.length) === pick.len) ? found : null;
     const owned = KB.WEIGHTS.filter((w) => k.bells[w]).map((w) => `${kbNum(w)} ${unitLabel()}${k.bells[w] === 2 ? ' pair' : ''}`);
     const mine = catOpen.has('kb-mine');
-    return `<div class="card rt-card cat-item kb-mine ${mine ? 'open' : ''}">
+    return `<div class="card rt-card cat-item kb-mine ${mine ? 'expanded' : ''}">
       <button type="button" class="cat-head" data-act="cat-open" data-id="kb-mine" aria-expanded="${mine}" aria-controls="kb-mine-body"><span><b>My kettlebells</b><small>${owned.length ? owned.join(', ') : 'None marked yet · tap to add yours'}</small></span><span class="chev">${I.chev}</span></button>
       <div class="cat-body" id="kb-mine-body" ${mine ? '' : 'hidden'}><p class="hint-line">Tap a bell to mark it: one, a pair, or none. Colours follow the competition code, so check the number if yours differ.</p><div class="kb-grid">${bells}</div></div></div>
       ${chips('Level', 'level', KB.LEVELS)}${chips('Length', 'len', [['all', 'All'], ...KB.LENGTHS.map((n) => [String(n), `${n} min`])])}
       <button type="button" class="btn primary block kb-surprise" data-act="kb-surprise">${random ? 'Smart Shuffle' : 'Smart Workout'}</button>
       ${random ? `<ul class="rt-list kb-random">${card(random)}</ul>` : `<p class="hint-line">A random, balanced workout for this level${pick.len === 'all' ? ', about 30 minutes' : ' and length'}.</p>`}
-      <p class="hint-line prog-hint">Tap to open. Hold to move. Star to save to My Routines.</p><ul class="rt-list prog-list" data-hold="catkbs">${sessions}</ul>
-      <h2 class="tb-h">Classic routines</h2><ul class="rt-list prog-list" data-hold="catkb">${classics}</ul>
+      ${ownSection('kb')}
+      <p class="hint-line prog-hint">Tap to open. Hold to move. Swipe left to remove. Star to save to My Routines.</p>${sessions}
+      <h2 class="tb-h">Classic routines</h2>${classics}
       <p class="footnote">Suggestions only. Times are estimates that include rests and a few minutes to get ready and cool down. Start light and learn each movement first. Start or the star adds these exercises to your Lifts list.</p>`;
   }
   const kbHow = (key) => howSheet('lifts', tbPeek(tbLib(key)));
@@ -3951,11 +3972,12 @@
         <div class="rec-actions"><button type="button" class="btn primary" data-act="st-start" data-id="${r.id}" aria-label="Start ${esc(r.title)}">Start</button></div>`);
     };
     const chips = (label, what, list) => `<h2 class="tb-h">${label}</h2><div class="tb-chips" role="group" aria-label="${label}">${list.map(([v, l]) => `<button type="button" class="tb-chip ${pick[what] === v ? 'on' : ''}" data-act="st-chip" data-id="${what}" data-v="${v}" aria-pressed="${pick[what] === v}">${l}</button>`).join('')}</div>`;
-    const list = (group, hold, items) => `<ul class="rt-list prog-list" data-hold="${hold}">${catOrder(group, items).map(card).join('')}</ul>`;
+    const list = (group, hold, items) => catList(group, hold, items, card);
     const sessions = STP.SESSIONS.filter((r) => r.level === pick.level && (pick.len === 'all' || String(r.length) === pick.len));
-    return `<p class="hint-line">Ease in without bouncing, and stop if anything hurts. Tap to open. Hold to move. Star to save to My Routines.</p>
+    return `<p class="hint-line">Ease in without bouncing, and stop if anything hurts. Tap to open. Hold to move. Swipe left to remove. Star to save to My Routines.</p>
       <h2 class="tb-h">Warm up before runs and workouts</h2>${list('stretchw', 'catstw', STP.WARMUPS)}
       ${chips('Level', 'level', STP.LEVELS)}${chips('Length', 'len', [['all', 'All'], ...STP.LENGTHS.map((n) => [String(n), `${n} min`])])}
+      ${ownSection('st')}
       ${list('stretchs', 'catsts', sessions)}
       <h2 class="tb-h">Classic routines</h2>${list('stretch', 'catst', STP.CLASSICS)}
       <button type="button" class="btn block" data-act="nav" data-view="stretches">All stretches</button>
@@ -3988,16 +4010,16 @@
   function isGuided(r) {
     const found = r.items.filter(planFind);
     if (!found.length || found.some((it) => it.kind !== 'skills')) return false;
-    return /^(st|pi):/.test(r.from || '') || found.every((it) => { const x = planFind(it); return isStretch(x) || isPilates(x); });
+    return /^(st|pi):/.test(r.from || '') || r.own === 'st' || r.own === 'pi' || found.every((it) => { const x = planFind(it); return isStretch(x) || isPilates(x); });
   }
   function guideSteps(items, from) {
     const steps = []; const list = items.filter(planFind);
     const clocked = STS.some((r) => r.timed && from && from.endsWith(`:${r.id}`));
     list.forEach((it, m) => {
       const x = planFind(it); let movement = it.movement || x.movements[0] || shortName(x);
-      const timed = clocked || unitOf(movement) === 'seconds' || isStretch(x);
-      if (clocked && unitOf(movement) !== 'seconds') movement = `${movement.replace(/\s*\([^)]*\)\s*$/, '')} (seconds)`;
-      const amount = Number(it.reps) || (timed ? 30 : 8);
+      const timed = clocked || !!it.secs || unitOf(movement) === 'seconds' || isStretch(x);
+      if ((clocked || it.secs) && unitOf(movement) !== 'seconds') movement = `${movement.replace(/\s*\([^)]*\)\s*$/, '')} (seconds)`;
+      const amount = Number(it.secs || it.reps) || (timed ? 30 : 8);
       // A set of reps gets at least 50 seconds; the hundred is counted at a beat a second.
       const secs = timed ? amount : Math.max(50, x.key.endsWith('hundred') ? amount : amount * 5);
       const sides = eachSide(x.key, from) ? ['Left side', 'Right side'] : [''];
@@ -4143,7 +4165,7 @@
     const pick = piPick();
     const chips = (label, what, list) => `<h2 class="tb-h">${label}</h2><div class="tb-chips" role="group" aria-label="${label}">${list.map(([k, l]) => `<button type="button" class="tb-chip ${pick[what] === k ? 'on' : ''}" data-act="pi-pick" data-what="${what}" data-v="${k}" aria-pressed="${pick[what] === k}">${l}</button>`).join('')}</div>`;
     const shown = PI.SESSIONS.filter((r) => r.prop === (pick.props.join('-') || 'mat') && r.level === pick.level && (pick.len === 'all' || String(r.length) === pick.len));
-    const cards = catOrder('pilates', shown).map((r) => {
+    const piCard = (r) => {
       const worked = { primary: [], secondary: [] };
       const rows = r.rows.map(([key, sets, reps, note]) => {
         const x = tbPeek(tbLib(key)); const g = GUIDE.muscles(x.key);
@@ -4155,19 +4177,160 @@
         <ul class="rec-items kb-items">${rows}</ul>
         ${catMap('Muscles used', primary, secondary)}
         <div class="rec-actions"><button type="button" class="btn primary" data-act="pi-start" data-id="${r.id}" aria-label="Start ${esc(piName(r))}">Start</button></div>`);
-    }).join('');
+    };
+    const cards = catList('pilates', 'catpi', shown, piCard);
     const propChips = `<h2 class="tb-h">Props you have</h2><div class="tb-chips" role="group" aria-label="Props you have">${PI.PROPS.map(([k, l]) => `<button type="button" class="tb-chip ${pick.props.includes(k) ? 'on' : ''}" data-act="pi-prop" data-v="${k}" aria-pressed="${pick.props.includes(k)}">${l}</button>`).join('')}</div>`;
     return `${propChips}${chips('Level', 'level', PI.LEVELS)}${chips('Length', 'len', [['all', 'All'], ...PI.LENGTHS.map((n) => [String(n), `${n} min`])])}
-      <p class="hint-line">${pick.props.length ? 'Uses the props you picked, plus mat movements.' : 'Mat only. Tap any props you have to add them.'} Check with a professional first if you are pregnant or have neck, back or bone concerns, and stop if anything hurts.</p><ul class="rt-list prog-list" data-hold="catpi">${cards}</ul>
+      ${ownSection('pi')}
+      <p class="hint-line">${pick.props.length ? 'Uses the props you picked, plus mat movements.' : 'Mat only. Tap any props you have to add them.'} Check with a professional first if you are pregnant or have neck, back or bone concerns, and stop if anything hurts.</p>${cards}
       <button type="button" class="btn block" data-act="nav" data-view="pilates">All Pilates movements</button>
-      <p class="footnote">Suggestions only, not instructor-approved programmes. Tap to open. Hold to move. Star to save to My Routines.</p>`;
+      <p class="footnote">Suggestions only, not instructor-approved programmes. Tap to open. Hold to move. Swipe left to remove. Star to save to My Routines.</p>`;
+  }
+  /* ---------- Your own stretch, kettlebell and Pilates routines ---------- */
+  // Saved with the other routines (own: 'st' | 'kb' | 'pi'), so they also show in My Routines.
+  const OWN = {
+    st: { one: 'stretch', many: 'stretches', title: 'stretch routine', name: 'My stretches', sets: 2, secs: 30 },
+    kb: { one: 'movement', many: 'movements', title: 'kettlebell routine', name: 'My kettlebell workout', sets: 3, reps: 10 },
+    pi: { one: 'movement', many: 'movements', title: 'Pilates routine', name: 'My Pilates', sets: 1, secs: 30 },
+  };
+  const ownRoutines = (type) => state.routines.filter((r) => r.own === type);
+  // The picture library for one type: built-in movements, then any you added yourself.
+  function ownLibrary(type) {
+    const L = window.NEXTREP_LIBRARY || {};
+    const keys = type === 'st' ? [...stretchKeys(), ...STP.WARMUPS.flatMap((r) => r.rows.map((x) => x[0]))]
+      : type === 'pi' ? [...(L.PILATES || []), ...PI.SESSIONS.flatMap((r) => r.rows.map((x) => x[0]))]
+      : [...KB.keys, ...KB.ALL.flatMap((r) => (r.single || []).concat(r.pair || []).map((x) => x[0]))];
+    const list = [...new Set(keys)].map((key) => { const lib = tbLib(key); return lib ? { val: key, kind: lib.kind, key, x: tbPeek(lib) } : null; }).filter(Boolean);
+    const have = new Set(list.map((c) => c.x.id));
+    if (type !== 'kb') state.skills.filter((x) => !have.has(x.id) && (type === 'st' ? isStretch(x) : isPilates(x))).forEach((x) => list.push({ val: `id:${x.id}`, kind: 'skills', x }));
+    return list.sort((a, b) => shortName(a.x).localeCompare(shortName(b.x)));
+  }
+  const ownUse = (c) => (c.key ? ownItem(c.kind, null, c.key) : c.x);
+  const inRoutine = (r, c) => r.items.some((it) => { const x = planFind(it); return x && (x.id === c.x.id || (c.key && x.key === c.key)); });
+  function ownNewItem(type, c) {
+    const d = OWN[type]; const x = ownUse(c);
+    const over = { sets: d.sets, reps: d.reps || null };
+    if (d.secs) over.secs = d.secs;
+    if (type === 'kb') {
+      if (c.key === 'tgu') over.reps = 1;
+      over.rest = 60;
+      const bell = KB.WEIGHTS.find((w) => kbState().bells[w]); if (bell) over.kg = bell;
+    }
+    return newRoutineItem(c.kind, x, over);
+  }
+  const ownDose = (it) => `${it.sets || 1} × ${it.secs ? `${it.secs} seconds` : it.reps || 'your reps'}${it.kg ? ` · ${fmtW(it.kg)}` : ''}`;
+  function ownCard(r) {
+    const d = OWN[r.own]; const open = catOpen.has(r.id); const n = r.items.length;
+    const mins = Math.max(1, Math.ceil(r.items.reduce((t, it) => { const x = planFind(it); const two = x && x.key && eachSide(x.key, `:${r.id}`); return t + (it.sets || 1) * ((it.secs || 30) + 5) * (two ? 2 : 1); }, 0) / 60));
+    const rows = r.items.map((it) => {
+      const x = planFind(it); const name = routineName(it);
+      return `<li class="st-row st-item prog-item" data-prog="${it.id}"><button type="button" class="prog-del" data-act="swipe-del" data-id="${it.id}" tabindex="-1" aria-hidden="true"><span>Remove</span></button><div class="prog-row"><button type="button" class="kb-row" data-act="own-dose" data-id="${r.id}" data-v="${it.id}" aria-label="Change ${esc(name)}"><img src="${figOf(x || {})}" alt="" width="52" height="52" loading="lazy"><span><b>${esc(name)}</b><small>${x ? ownDose(it) : 'Not in your lists, so it will be skipped'}</small></span></button><button type="button" class="btn sm" data-act="own-swap" data-id="${r.id}" data-v="${it.id}" aria-label="Swap ${esc(name)} for another">Swap</button></div></li>`;
+    }).join('');
+    return `<li class="card rt-card prog-item cat-item own-item ${open ? 'expanded' : ''}" data-prog="${r.id}">
+      <button type="button" class="prog-row cat-head" data-act="cat-open" data-id="${r.id}" aria-expanded="${open}" aria-controls="${r.id}-body" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"><span><b>${esc(rtName(r))}</b><small>${n} ${n === 1 ? d.one : d.many}${r.own !== 'kb' && n ? ` · about ${mins} minute${mins === 1 ? '' : 's'}` : ''}</small></span><span class="chev">${I.chev}</span></button>
+      <div class="cat-body" id="${r.id}-body" ${open ? '' : 'hidden'}>
+        ${n ? `<ul class="rec-items kb-items prog-list" data-hold="ownrows" data-owner="${r.id}">${rows}</ul><p class="hint-line prog-hint">Tap to set ${r.own === 'kb' ? 'reps or time and weight' : 'sets and seconds'}. Swipe left to remove.</p>` : '<p class="hint-line">Nothing in it yet.</p>'}
+        <button type="button" class="btn block" data-act="own-add" data-id="${r.id}">${I.plus} Add ${d.many}</button>
+        <div class="rec-actions"><button type="button" class="btn primary" data-act="own-start" data-id="${r.id}" ${r.items.some(planFind) ? '' : 'disabled'} aria-label="Start ${esc(rtName(r))}">Start</button><button type="button" class="btn" data-act="routine-edit" data-id="${r.id}">Settings</button></div></div></li>`;
+  }
+  // A "Create your own" box styled like the routine cards, with your saved routines under it.
+  function ownSection(type) {
+    const list = ownRoutines(type);
+    return `<div class="card rt-card cat-item own-create"><button type="button" class="cat-head" data-act="own-new" data-v="${type}"><span><b>Create your own</b><small>Pick your own movements</small></span><span class="own-plus" aria-hidden="true">${I.plus}</span></button></div>
+      ${list.length ? `<ul class="rt-list prog-list" data-hold="own${type}" aria-label="Your routines">${list.map(ownCard).join('')}</ul>` : ''}`;
+  }
+  function saveOwnOrder(type, ids) {
+    const mine = ownRoutines(type).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); let i = 0;
+    state.routines = state.routines.map((r) => (r.own === type ? mine[i++] : r)); save(); render();
+  }
+  function ownRemove(rid, id) {
+    const r = findRoutine(rid); const i = r ? r.items.findIndex((x) => x.id === id) : -1; if (i < 0) return;
+    const [gone] = r.items.splice(i, 1); save(); render();
+    toast('Removed from routine', () => { r.items.splice(i, 0, gone); save(); render(); });
+  }
+  function saveOwnRows(rid, ids) { const r = findRoutine(rid); if (!r) return; r.items.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); save(); render(); }
+  const ownPickRow = (c, attrs, note) => `<li class="st-row" data-name="${esc(shortName(c.x).toLowerCase())}"><button type="button" class="kb-row" ${attrs}><img src="${figOf(c.x)}" alt="" width="52" height="52" loading="lazy"><span><b>${esc(shortName(c.x))}</b>${note ? `<small>${note}</small>` : ''}</span><i class="own-tick" aria-hidden="true"></i></button></li>`;
+  const ownSearch = '<input type="search" class="own-search" data-x="search" placeholder="Search" aria-label="Search movements" autocomplete="off">';
+  const ownFilter = (root) => { const s = root.querySelector('[data-x=search]'); s.oninput = () => { const q = s.value.trim().toLowerCase(); root.querySelectorAll('[data-name]').forEach((li) => { li.hidden = !li.dataset.name.includes(q); }); }; };
+  // Tick any number of movements. With no routine given, this also names and creates one.
+  function ownPick(type, r) {
+    const d = OWN[type]; const chosen = new Set();
+    const list = ownLibrary(type).filter((c) => !r || !inRoutine(r, c));
+    let n = 1; while (!r && state.routines.some((x) => x.name === (n > 1 ? `${d.name} ${n}` : d.name))) n += 1;
+    const suggested = n > 1 ? `${d.name} ${n}` : d.name;
+    openSheet(`<div class="sheet-head"><h2 id="sheetTitle">${r ? `Add ${d.many}` : `New ${d.title}`}</h2><button type="button" class="icon-btn" data-x="close" aria-label="Close">✕</button></div>
+      ${r ? '' : `<label class="field"><span>Name</span><input data-x="name" maxlength="60" placeholder="${esc(suggested)}" autocomplete="off" enterkeyhint="done"></label>`}
+      ${ownSearch}<ul class="rec-items kb-items own-list">${list.map((c) => ownPickRow(c, `data-pick="${c.val}" aria-pressed="false"`)).join('')}</ul>
+      <div class="own-done"><button type="button" class="btn primary block" data-x="save" disabled>Tap the ${d.many} you want</button></div>`, (root) => {
+      const done = root.querySelector('[data-x=save]');
+      root.querySelector('[data-x=close]').onclick = closeSheet; ownFilter(root);
+      root.querySelectorAll('[data-pick]').forEach((b) => { b.onclick = () => {
+        const v = b.dataset.pick; const on = !chosen.has(v); chosen[on ? 'add' : 'delete'](v); b.setAttribute('aria-pressed', on); b.classList.toggle('on', on);
+        done.disabled = !chosen.size; done.textContent = chosen.size ? `${r ? 'Add' : 'Create with'} ${chosen.size} ${chosen.size === 1 ? d.one : d.many}` : `Tap the ${d.many} you want`;
+      }; });
+      done.onclick = () => {
+        let to = r;
+        if (!to) { to = { id: uid(), name: root.querySelector('[data-x=name]').value.trim() || suggested, note: '', lastStarted: '', own: type, items: [] }; state.routines.push(to); }
+        const byVal = new Map(list.map((c) => [c.val, c]));
+        chosen.forEach((v) => to.items.push(ownNewItem(type, byVal.get(v)))); // in the order you tapped them
+        catOpen.add(to.id); save(); closeSheet(); render(); toast(r ? 'Added' : 'Saved. It is also in My Routines.');
+      };
+    });
+  }
+  function ownSwap(r, it) {
+    const list = ownLibrary(r.own).filter((c) => !inRoutine(r, c));
+    openSheet(`<div class="sheet-head"><h2 id="sheetTitle">Swap ${esc(routineName(it))}</h2><button type="button" class="icon-btn" data-x="close" aria-label="Close">✕</button></div>
+      ${ownSearch}<ul class="rec-items kb-items own-list">${list.map((c) => ownPickRow(c, `data-pick="${c.val}"`)).join('')}</ul>`, (root) => {
+      root.querySelector('[data-x=close]').onclick = closeSheet; ownFilter(root);
+      root.querySelectorAll('[data-pick]').forEach((b) => { b.onclick = () => {
+        const c = list.find((y) => y.val === b.dataset.pick); const x = ownUse(c);
+        Object.assign(it, { kind: c.kind, ref: x.id, name: shortName(x), movement: '' }); save(); closeSheet(); render(); toast(`Swapped to ${shortName(x)}`);
+      }; });
+    });
+  }
+  function ownDoseSheet(r, it) {
+    const x = planFind(it); const kb = r.own === 'kb';
+    const num = (id, label, v, max, step = 1) => `<label class="field"><span id="${id}-t">${label}</span><input id="${id}" type="number" inputmode="${step === 1 ? 'numeric' : 'decimal'}" min="0" max="${max}" step="${step}" value="${v || ''}"></label>`;
+    openSheet(`<h2 id="sheetTitle">${esc(routineName(it))}</h2>
+      ${x ? '<button type="button" class="btn sm block plan-how" data-x="how">How to do it</button>' : ''}
+      ${kb ? `<label class="field"><span>Count by</span><select id="own-mode"><option value="reps">Reps</option><option value="secs" ${it.secs ? 'selected' : ''}>Time</option></select></label>` : ''}
+      <div class="row">${num('own-sets', 'Sets', it.sets, 20)}${num('own-amt', it.secs ? 'Seconds' : 'Reps', it.secs || it.reps, 900)}</div>
+      ${kb ? num('own-kg', `Weight (${unitLabel()})`, it.kg ? round1(kgToDisplay(it.kg)) : '', 400, 0.5) : ''}
+      <div class="sheet-actions"><button type="button" class="btn" data-x="cancel">Cancel</button><button type="button" class="btn primary" data-x="save">Save</button></div>`, (root) => {
+      const q = (s) => root.querySelector(s);
+      q('[data-x=cancel]').onclick = closeSheet;
+      if (x) q('[data-x=how]').onclick = () => howSheet(it.kind, x);
+      if (kb) q('#own-mode').onchange = () => { const t = q('#own-mode').value === 'secs'; q('#own-amt-t').textContent = t ? 'Seconds' : 'Reps'; q('#own-amt').value = t ? it.secs || 30 : it.reps || 10; };
+      q('[data-x=save]').onclick = () => {
+        const n = (s, max, or) => Math.min(max, Math.max(0, Math.round(Number(q(s).value) || 0))) || or;
+        const timed = kb ? q('#own-mode').value === 'secs' : true;
+        it.sets = n('#own-sets', 20, it.sets || 1);
+        const amt = n('#own-amt', 900, timed ? it.secs || 30 : it.reps || 10);
+        if (timed) { it.secs = amt; it.reps = null; } else { delete it.secs; it.reps = amt; }
+        if (kb) {
+          // Timed sets get an interval timer (work plus 30 seconds); counted sets get a rest timer.
+          it.every = timed ? Math.min(900, amt + 30) : 0; it.rest = timed ? 0 : 60;
+          const w = Number(q('#own-kg').value); if (w > 0) it.kg = displayToKg(w); else delete it.kg;
+        }
+        save(); closeSheet(); render();
+      };
+    });
+  }
+  function ownAct(b) {
+    const { act, v, id } = b.dataset;
+    if (act === 'own-new') { ownPick(v, null); return; }
+    const r = findRoutine(id); if (!r) return;
+    if (act === 'own-add') { ownPick(r.own, r); return; }
+    if (act === 'own-start') { if (r.own === 'kb') startRoutine(r); else startGuide(rtName(r), r.items, r); return; }
+    const it = r.items.find((x) => x.id === v); if (!it) return;
+    if (act === 'own-swap') ownSwap(r, it); else ownDoseSheet(r, it);
   }
   function renderRecommended() {
     const order = recOrder(state.settings.recOrder);
     const list = recommended().sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
     const logged = ['skills', 'lifts', 'wods'].some((k) => state[k].some((x) => lastTrained(k, x)));
     return `<div class="section-head"><div><h1 class="sr">Recommended</h1><p class="page-sub">${logged ? 'Picked from your log, and updated as you train' : 'Starting points until you log some training'}</p></div></div>
-      ${list.length ? `<p class="hint-line prog-hint">Tap to open. Hold to move. Star to save to My Routines.</p><ul class="rt-list prog-list" data-hold="rec">${list.map((r) => { const id = `rec-${r.id}`; const open = catOpen.has(id); return `<li class="card rt-card prog-item cat-item ${open ? 'open' : ''}" data-prog="${r.id}">
+      ${list.length ? `<p class="hint-line prog-hint">Tap to open. Hold to move. Star to save to My Routines.</p><ul class="rt-list prog-list" data-hold="rec">${list.map((r) => { const id = `rec-${r.id}`; const open = catOpen.has(id); return `<li class="card rt-card prog-item cat-item ${open ? 'expanded' : ''}" data-prog="${r.id}">
         <button type="button" class="prog-row cat-head" data-act="cat-open" data-id="${id}" aria-expanded="${open}" aria-controls="${id}-body" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"><span><b>${esc(r.title)}</b><small>${esc(r.why)}</small></span><span class="chev">${I.chev}</span></button>
         ${r.id === 'wod' ? '' : starBtn(`rec:${r.id}`, r.title, r.title)}
         <div class="cat-body" id="${id}-body" ${open ? '' : 'hidden'}><ul class="rec-items">${r.items.map((c) => `<li><button type="button" class="ex-how" data-act="ex-how" data-kind="${c.kind}" data-id="${c.x.id}" aria-label="How to do ${esc(shortName(c.x))}"><img src="${figOf(c.x)}" alt="" width="44" height="44"><span><b>${esc(shortName(c.x))}</b><small>${esc(c.why)}</small></span></button>${c.next ? `<button type="button" class="btn sm" data-act="rec-swap" data-id="${r.id}:${c.slot}" data-next="${c.next}" aria-label="Swap ${esc(shortName(c.x))} for another">Swap</button>` : ''}</li>`).join('')}</ul>
@@ -4354,7 +4517,7 @@
       // A routine can list an exercise twice (say cardio to start and to finish); today gets as many as it lists.
       seen[it.ref] = (seen[it.ref] || 0) + 1;
       if (before.filter((x) => x.ref === it.ref).length >= seen[it.ref]) { dup += 1; return; }
-      plan.items.push({ id: uid(), kind: it.kind, ref: it.ref, sets: it.sets, reps: it.kind === 'lifts' ? it.reps : null, movement: it.movement, my: it.kind === 'skills' && it.reps ? String(it.reps) : it.kind === 'lifts' && it.kg ? String(it.kg) : '', logged: '', build: it.build, start: '', every: it.every, rest: it.rest, loads: [], routine: true });
+      plan.items.push({ id: uid(), kind: it.kind, ref: it.ref, sets: it.sets, reps: it.kind === 'lifts' ? it.reps : null, movement: it.movement, my: it.kind === 'skills' && it.reps ? String(it.reps) : it.kind === 'lifts' && it.kg ? String(it.kg) : '', logged: '', build: it.build, start: '', every: it.every, rest: it.rest, loads: [], routine: true, ...(it.secs ? { secs: it.secs } : {}) });
     });
     const n = plan.items.length - before.length; r.lastStarted = todayISO();
     const prevWod = plan.wod || null; if (r.wod) plan.wod = r.wod;
@@ -4364,7 +4527,7 @@
   }
   function planToRoutine() {
     const items = planToday().items.filter(planFind).map((it) => { const x = planFind(it); const p = it.kind === 'lifts' ? liftPlan(x, it) : null;
-      return newRoutineItem(it.kind, x, { sets: p ? p.sets : it.sets || null, reps: p ? p.reps : it.kind === 'skills' ? Number(it.my) || null : null, movement: it.movement || '', build: !!it.build, every: it.every || 0, rest: it.rest || 0 }); });
+      return newRoutineItem(it.kind, x, { sets: p ? p.sets : it.sets || null, reps: p ? p.reps : it.kind === 'skills' ? Number(it.my) || null : null, movement: it.movement || '', build: !!it.build, every: it.every || 0, rest: it.rest || 0, ...(it.secs ? { secs: it.secs } : {}) }); });
     if (items.length) routineSheet(null, items);
   }
 
@@ -5076,7 +5239,7 @@
     const listOf = (li) => HOLD_LISTS[li.parentNode?.dataset.hold] || {};
     const at = () => (g.sc ? g.sc.scrollTop : window.scrollY); // Settings scrolls inside its own panel
     const rowOf = (li) => li.querySelector('.prog-row');
-    const slide = (li, x, anim) => { li.classList.toggle('sliding', !anim); rowOf(li).style.transform = x ? `translateX(${x}px)` : ''; li.querySelector('.prog-del').style.width = `${Math.max(OPEN, -x)}px`; };
+    const slide = (li, x, anim) => { li.classList.toggle('sliding', !anim); rowOf(li).style.transform = x ? `translateX(${x}px)` : ''; const del = li.querySelector('.prog-del'); del.style.width = `${Math.max(OPEN, -x)}px`; if (li.matches('.cat-item')) del.style.height = `${rowOf(li).offsetHeight}px`; };
     const shut = () => { if (!open) return; const li = open; open = null; li.classList.remove('open', 'far'); if (li.isConnected) slide(li, 0, true); };
     const stop = () => { if (!g) return; clearTimeout(g.t); cancelAnimationFrame(g.raf); g = null; };
 
@@ -5127,6 +5290,7 @@
       const li = target.closest && target.closest('.prog-item');
       if (open && open !== li) { shut(); if (li) swallow = Date.now() + 700; return; }
       if (!li || target.closest('.prog-del, input, select, textarea')) return; // typing and pickers work as usual
+      if (li.matches('.cat-item') && !target.closest('.cat-head')) return; // an open card is moved by its header
       g = { li, sc: li.closest('.sheet'), x0: x, y0: y, x, y, mode: '', base: open === li ? -OPEN : 0, w: li.offsetWidth };
       if (listOf(li).save && (!li.matches('.plan-item, .cat-item') || target.closest('.plan-head, .cat-head')) && !(li.matches('.dash-item') && target.closest('.dash-head button'))) g.t = setTimeout(lift, HOLD);
     }
@@ -5173,7 +5337,7 @@
       const sideways = Math.abs(e.deltaX) > Math.abs(e.deltaY);
       if (!wh) {
         const li = sideways && e.target.closest?.('.prog-item');
-        if (!li || !listOf(li).remove || e.target.closest('input, select, textarea')) return;
+        if (!li || !listOf(li).remove || e.target.closest('input, select, textarea') || (li.matches('.cat-item') && !e.target.closest('.cat-head'))) return;
         if (open && !open.isConnected) open = null;
         if (open !== li && e.deltaX <= 0) return; // nothing to close
         const pos = open === li ? -OPEN : 0;
@@ -5370,8 +5534,10 @@
       }
       case 'pi-start': { const p = PI.SESSIONS.find((r) => r.id === b.dataset.id); startGuide(piName(p), stItems(p), p); break; }
       case 'rt-star': toggleStar(b.dataset.from); break;
-      case 'cat-open': { const on = !catOpen.has(b.dataset.id); catOpen[on ? 'add' : 'delete'](b.dataset.id); const li = b.closest('.cat-item'); li.classList.toggle('open', on); b.setAttribute('aria-expanded', on); li.querySelector('.cat-body').hidden = !on; break; }
-      case 'kb-chip': case 'kb-surprise': case 'kb-bell': case 'kb-pick': case 'kb-pair': case 'kb-how': case 'kb-swap': case 'kb-start': kbAct(b); break;
+      case 'cat-open': { const on = !catOpen.has(b.dataset.id); catOpen[on ? 'add' : 'delete'](b.dataset.id); const li = b.closest('.cat-item'); li.classList.toggle('expanded', on); b.setAttribute('aria-expanded', on); li.querySelector('.cat-body').hidden = !on; break; }
+      case 'kb-chip': case 'kb-surprise': case 'kb-bell': case 'kb-pick': case 'kb-pair': case 'cat-restore': catRestore(b.dataset.v); break;
+      case 'own-new': case 'own-add': case 'own-dose': case 'own-swap': case 'own-start': ownAct(b); break;
+      case 'kb-how': case 'kb-swap': case 'kb-start': kbAct(b); break;
       case 'rec-swap': {
         const { id } = b.dataset; ui.recSwap[id] = b.dataset.next; render();
         const again = document.querySelector(`[data-act="rec-swap"][data-id="${id}"]`); if (again) again.focus({ preventScroll: true });

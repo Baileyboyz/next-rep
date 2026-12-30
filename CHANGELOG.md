@@ -2,6 +2,14 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-30 — Change 17 of 20: Create your own routines (approved, published)
+- Stretches (including warm-up moves), Kettlebell and Pilates Studio each have "Create your own": name it and tick movements from a picture list with search.
+- "Create your own" is a card (below Smart Workout on Kettlebell; below Level and Length on Stretches and Pilates) with your routine cards under it: tap a movement to set sets and seconds (Kettlebell: reps or time, plus weight), Swap, swipe to remove, hold to reorder, Add movements, Start, Settings (rename, copy, delete).
+- Saved as normal routines with a type tag (`own`), so they also appear in My Routines and in JSON backups. Timed moves store `secs`.
+- Start: stretches and Pilates use the follow-along screen; Kettlebell loads into Plan Today (timed moves get an interval timer of work plus 30 seconds).
+- Ready-made routines on Stretches (including warm-ups), Kettlebell and Pilates: swipe left to remove (hidden only, in `settings.catOff`), with Undo and a "Restore removed routines" button under each list.
+- Offline cache v154.
+
 ## 2026-12-30 — Smart Workout clears the next day (approved, published)
 - The Kettlebell Smart Workout now disappears the day after it was made or last swapped, leaving the "Smart Workout" button. Starred copies and exercises already added to the day are unaffected.
 - Offline cache v151.
