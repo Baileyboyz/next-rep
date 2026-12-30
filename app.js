@@ -65,6 +65,7 @@
 
   /* ---------- Units: stored in kg, shown in kg or lb ---------- */
   const ACCENTS = [['lime', 'Lime', '#c8f04b'], ['pink', 'Neon pink', '#ff4fb8'], ['blue', 'Electric blue', '#4cc9ff'], ['orange', 'Orange', '#ff9a3c']];
+  const REC_KEYS = ['due', 'strength', 'skills', 'none', 'wod']; // the Recommended workouts, in their original order
   const DASH_SECTIONS = { today: 'Today', prs: 'Recent PRs', milestones: 'Progressions' };
   // The buttons in the “This week” card. New features get added to this list.
   const TOOLS = { calculator: ['Calculator', 'Weight calculator', 'calc'], timer: ['Timer', 'WOD timer', 'timer'] };
@@ -667,6 +668,7 @@
     if (!['home', 'routines', 'skills', 'bodyweight', 'stretches', 'pilates', 'lifts', 'machines', 'body', 'ratios', 'wods', 'plan'].includes(out.settings.view)) out.settings.view = 'home';
     out.settings.tabOrder = tabOrder(out.settings.tabOrder);
     out.settings.dashOrder = dashOrder(out.settings.dashOrder);
+    out.settings.recOrder = recOrder(out.settings.recOrder);
     out.settings.toolOrder = toolOrder(out.settings.toolOrder);
     delete out.settings.weightUnit;
     out.settings.favs = (Array.isArray(out.settings.favs) ? out.settings.favs : []).filter((f, i, a) => typeof f === 'string' && a.indexOf(f) === i);
@@ -2416,6 +2418,7 @@
 
   const HOLD_LISTS = {
     weektools: { across: true, save: (ids) => { state.settings.toolOrder = toolOrder(ids); save(); render(); } },
+    rec: { save: (ids) => saveRecOrder(ids) },
     dashsec: { save: (ids) => { state.settings.dashOrder = dashOrder(ids); save(); render(); } },
     prog: { save: (ids) => saveProgOrder(ids), remove: (id) => hideProg(id) },
     routine: { save: (ids) => saveRoutineOrder(ids), remove: (id) => removeRoutineItem(id) },
@@ -2511,6 +2514,16 @@
     const picked = (Array.isArray(saved) ? saved : []).filter((k, i, a) => keys.includes(k) && a.indexOf(k) === i);
     if (picked.length && !picked.includes('today')) picked.unshift('today'); // an order saved before Today could move
     return picked.concat(keys.filter((k) => !picked.includes(k)));
+  }
+  function recOrder(saved) {
+    const picked = (Array.isArray(saved) ? saved : []).filter((k, i, a) => REC_KEYS.includes(k) && a.indexOf(k) === i);
+    return picked.concat(REC_KEYS.filter((k) => !picked.includes(k)));
+  }
+  // A workout with nothing to show is left out of the screen, so it keeps its place in the saved order.
+  function saveRecOrder(shown) {
+    let i = 0;
+    state.settings.recOrder = recOrder(state.settings.recOrder).map((k) => (shown.includes(k) ? shown[i++] : k));
+    save(); render();
   }
   function toolOrder(saved) {
     const keys = Object.keys(TOOLS);
@@ -3991,12 +4004,15 @@
       <p class="footnote">Suggestions only, not instructor-approved programmes. Tap to open, hold to move, star to save.</p>`;
   }
   function renderRecommended() {
-    const list = recommended();
+    const order = recOrder(state.settings.recOrder);
+    const list = recommended().sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
     const logged = ['skills', 'lifts', 'wods'].some((k) => state[k].some((x) => lastTrained(k, x)));
     return `<div class="section-head"><div><h1 class="sr">Recommended</h1><p class="page-sub">${logged ? 'Picked from your log, and updated as you train' : 'Starting points until you log some training'}</p></div></div>
-      ${list.length ? `<ul class="rt-list">${list.map((r) => `<li class="card rt-card" aria-labelledby="rec-${r.id}"><div class="card-title-row"><h2 class="rec-title" id="rec-${r.id}">${esc(r.title)}</h2>${r.id === 'wod' ? '' : starBtn(`rec:${r.id}`, r.title, r.title)}</div><p class="rec-why">${esc(r.why)}</p>
-        <ul class="rec-items">${r.items.map((c) => `<li><img src="${figOf(c.x)}" alt="" width="44" height="44"><span><b>${esc(shortName(c.x))}</b><small>${esc(c.why)}</small></span>${c.next ? `<button type="button" class="btn sm" data-act="rec-swap" data-id="${r.id}:${c.slot}" data-next="${c.next}" aria-label="Swap ${esc(shortName(c.x))} for another">Swap</button>` : ''}</li>`).join('')}</ul>
-        <div class="rec-actions"><button type="button" class="btn primary" data-act="rec-start" data-id="${r.id}" aria-label="Start ${esc(r.title)}">Start</button></div></li>`).join('')}</ul>
+      ${list.length ? `<ul class="rt-list prog-list" data-hold="rec">${list.map((r) => { const id = `rec-${r.id}`; const open = catOpen.has(id); return `<li class="card rt-card prog-item cat-item ${open ? 'open' : ''}" data-prog="${r.id}">
+        <button type="button" class="prog-row cat-head" data-act="cat-open" data-id="${id}" aria-expanded="${open}" aria-controls="${id}-body" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"><span><b>${esc(r.title)}</b><small>${esc(r.why)}</small></span><span class="chev">${I.chev}</span></button>
+        ${r.id === 'wod' ? '' : starBtn(`rec:${r.id}`, r.title, r.title)}
+        <div class="cat-body" id="${id}-body" ${open ? '' : 'hidden'}><ul class="rec-items">${r.items.map((c) => `<li><img src="${figOf(c.x)}" alt="" width="44" height="44"><span><b>${esc(shortName(c.x))}</b><small>${esc(c.why)}</small></span>${c.next ? `<button type="button" class="btn sm" data-act="rec-swap" data-id="${r.id}:${c.slot}" data-next="${c.next}" aria-label="Swap ${esc(shortName(c.x))} for another">Swap</button>` : ''}</li>`).join('')}</ul>
+        <div class="rec-actions"><button type="button" class="btn primary" data-act="rec-start" data-id="${r.id}" aria-label="Start ${esc(r.title)}">Start</button></div></div></li>`; }).join('')}</ul>
         <p class="footnote">Suggestions only. They use simple rules built into the app: how long since you trained each movement, how it felt, your next stages and your favourites. Star one to keep it in My Routines, where you can change its sets, reps and rest.</p>`
       : '<div class="card empty">Add some skills, body exercises or lifts to your lists to get recommendations.</div>'}`;
   }

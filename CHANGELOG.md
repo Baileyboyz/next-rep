@@ -2,6 +2,10 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-29 — Change 9 of 20 (approved, published)
+- Recommended workouts are now collapsible cards, like Kettlebell and Stretches: tap the heading to open, press and hold it to move. They start closed; hold list `rec`. Order saved as `settings.recOrder` (included in backups); a card that is not currently shown keeps its place.
+- Offline cache v129.
+
 ## 2026-12-29 — Change 8 of 20 (approved, published)
 - Removed the "Dashboard order" section (and its reset button) from Settings. Today, Recent PRs and Progressions are still reordered by press and hold on the dashboard; the saved order is unchanged.
 - Offline cache v127.
