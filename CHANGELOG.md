@@ -2,6 +2,10 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-29 — Change 5 of 20 (approved, published)
+- Training calendar: left/right arrow keys move the chosen day by one, up/down by a week, changing month as needed. Future days are not selectable.
+- Offline cache v124.
+
 ## 2026-12-29 — Change 4 of 20 (approved, published)
 - Removed "No demo video for this one yet" everywhere.
 - Kettlebell, Stretches and Pilates how-to pages: the large bottom "Done" is now an "X" close button at the top right, in the chosen highlight colour, and it stays there while scrolling. The page now opens at the top.

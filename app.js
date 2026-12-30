@@ -2390,6 +2390,16 @@
         }
         draw(`[data-c="${c}"]`);
       });
+      // Arrow keys move the chosen date: left and right by a day, up and down by a week.
+      const onArrow = (e) => {
+        if (!box.isConnected) { document.removeEventListener('keydown', onArrow); return; }
+        const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+        if (!step || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        e.preventDefault();
+        const next = addDays(sel, step); if (next > today) return;
+        sel = next; month = next.slice(0, 7); draw(`[data-d="${sel}"]`);
+      };
+      document.addEventListener('keydown', onArrow);
       draw();
     });
   }
