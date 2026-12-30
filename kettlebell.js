@@ -97,11 +97,13 @@
   // The choices for each job. Moves a level has no reps for are left out.
   const SLOTS = { warm: ['kbhalo', 'kbaround'], hinge: ['kbswing', 'kbswing1', 'kbclean', 'kbdl'], press: ['kbpress', 'kbfloorpress', 'kbpushpress'], squat: ['goblet', 'kbrlunge', 'kbsquat1'], pull: ['kbrow', 'kbhighpull', 'kbgorilla'] };
   // A warm-up, then one hinge, press, squat and pull; longer sessions add more.
-  // Each slot changes from last time. Gorilla rows need a pair of kettlebells.
-  function pick(level, minutes, before = [], hasPair = false, random = Math.random) {
-    const mix = (a) => { const x = a.slice(); for (let i = x.length - 1; i > 0; i -= 1) { const j = Math.floor(random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; };
+  // Each slot changes from last time, unless the only other choices were just logged. Gorilla rows need a pair of kettlebells.
+  // `weight` makes some moves more likely than others (the longer since it was logged, the higher).
+  function pick(level, minutes, before = [], hasPair = false, weight = () => 1, random = Math.random) {
+    // A random order in which heavier moves tend to come first.
+    const mix = (a) => a.map((k) => [k, random() ** (1 / weight(k))]).sort((x, y) => y[1] - x[1]).map(([k]) => k);
     const can = (slot) => SLOTS[slot].filter((k) => REPS[level][k] && (hasPair || k !== 'kbgorilla'));
-    const one = (slot) => { const all = can(slot); const fresh = all.filter((k, i) => k !== before[Object.keys(SLOTS).indexOf(slot)]); return mix(fresh.length ? fresh : all)[0]; };
+    const one = (slot) => { const every = can(slot); const rested = every.filter((k) => weight(k) >= 1); const all = rested.length ? rested : every; const fresh = all.filter((k, i) => k !== before[Object.keys(SLOTS).indexOf(slot)]); return mix(fresh.length ? fresh : all)[0]; };
     const main = Object.keys(SLOTS).map(one);
     const others = can('hinge').filter((k) => k !== main[1]);
     const extras = mix(level === 'b' && minutes < 45 ? others : [...others, 'tgu']);
@@ -109,9 +111,18 @@
   }
   function surprise(level, minutes, keys) {
     const [warm, ...moves] = keys.map((k) => [k, REPS[level][k], NOTES[k]].filter(Boolean));
-    return { id: `kb-r-${level}${minutes}-${keys.join('-')}`, pickId: 'kb-r', random: true, needsPair: keys.includes('kbgorilla'), level, length: minutes, title: 'Surprise workout', why: 'Picked at random, with a hinge, press, squat and pull so it stays balanced. Shuffle if you want another.', rest: REST[level], single: fit(level, minutes, moves, warm) };
+    return { id: `kb-r-${level}${minutes}-${keys.join('-')}`, pickId: 'kb-r', random: true, needsPair: keys.includes('kbgorilla'), level, length: minutes, title: 'Smart Workout', why: 'Picked at random, with a hinge, press, squat and pull so it stays balanced, leaning towards moves you haven’t logged lately. Tap Smart Shuffle for another.', rest: REST[level], single: fit(level, minutes, moves, warm) };
   }
   const valid = (x) => !!x && !!REPS[x.level] && !!COUNT[x.length] && Array.isArray(x.keys) && SLOTS.warm.includes(x.keys[0]) && x.keys.every((k) => REPS[x.level][k]);
+  // Swapping one move in a random workout: others for the same job, then the rest. Nothing already in it.
+  function choices(level, minutes, keys, slot, hasPair = false) {
+    const jobs = Object.values(SLOTS);
+    const can = (k) => REPS[level][k] && !keys.includes(k) && (hasPair || k !== 'kbgorilla') && !(k === 'tgu' && level === 'b' && minutes < 45);
+    const same = (jobs[slot] || [...SLOTS.hinge, 'tgu']).filter(can);
+    // The first move stays a warm-up.
+    const rest = slot ? Object.keys(REPS[level]).filter((k) => can(k) && !same.includes(k) && !SLOTS.warm.includes(k)) : [];
+    return { same, rest };
+  }
   const SESSIONS = LEVELS.flatMap(([l]) => LENGTHS.map((n) => build(l, n)));
-  window.NEXTREP_KETTLEBELL = { COLOURS, WEIGHTS: Object.keys(COLOURS).map(Number), ROUTINES, SESSIONS, LEVELS, LENGTHS, ALL: [...SESSIONS, ...ROUTINES], pick, surprise, valid, keys: Object.keys(MOVES) };
+  window.NEXTREP_KETTLEBELL = { COLOURS, WEIGHTS: Object.keys(COLOURS).map(Number), ROUTINES, SESSIONS, LEVELS, LENGTHS, ALL: [...SESSIONS, ...ROUTINES], pick, surprise, valid, choices, keys: Object.keys(MOVES) };
 })();

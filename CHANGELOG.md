@@ -6,6 +6,13 @@ All changes to the Next Rep app. Newest first. App source lives in `app/`.
 - Every swipe-to-remove or delete list now works with a two-finger sideways swipe on a trackpad, no click needed. A short swipe shows the button, a long one removes (with Undo; history lists still need a tap), and momentum cannot remove a second row. Touch swipe on phones is unchanged.
 - Offline cache v142.
 
+## 2026-12-30 — Rename: Smart Workout and Smart Shuffle (approved, published)
+- Kettlebell button reads "Smart Workout" first (was "Surprise me"), then "Smart Shuffle" once a workout is showing (was "Shuffle again"). The workout is titled "Smart Workout".
+- Smart Workout: Start and Timer now sit above the exercise list (1 of 3 Smart Workout improvements).
+- Smart Workout: each exercise has Swap (2 of 3), opening a picture list for the same job, with all kettlebell movements on request; the other moves stay. 
+- Smart Workout: shuffling now favours moves not logged lately (3 of 3). A move logged in the last two days is skipped when a rested one can do the same job (so that slot may stay the same after a shuffle). Swap lists are unaffected.
+- Offline cache v150.
+
 ## 2026-12-30 — Change 16 of 20 (approved, published)
 - Kettlebell: five more classic routines (Every-minute swings, Press and row day, Leg day, Double bell strength, Core and control).
 - "Surprise me" button: a random single-kettlebell workout for the chosen level and length (30 minutes when length is All), always with a hinge, squat, press and row. "Shuffle again" picks another. The last one is kept (`settings.kb.random`) and can be starred to My Routines. No new pictures.
