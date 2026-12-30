@@ -2,6 +2,10 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-30 — Smart Workout clears the next day (approved, published)
+- The Kettlebell Smart Workout now disappears the day after it was made or last swapped, leaving the "Smart Workout" button. Starred copies and exercises already added to the day are unaffected.
+- Offline cache v151.
+
 ## 2026-12-30 — Fix: trackpad swipe (approved, published)
 - Every swipe-to-remove or delete list now works with a two-finger sideways swipe on a trackpad, no click needed. A short swipe shows the button, a long one removes (with Undo; history lists still need a tap), and momentum cannot remove a second row. Touch swipe on phones is unchanged.
 - Offline cache v142.

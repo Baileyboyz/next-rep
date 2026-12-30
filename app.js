@@ -3734,8 +3734,8 @@
     return `<svg class="kb-icon" viewBox="0 0 64 72" role="img" aria-label="${kbNum(kg)} ${unitLabel()} kettlebell"><path d="M18 34C14 20 16 7 32 7s18 13 14 27" fill="none" stroke="#565c58" stroke-width="9" stroke-linecap="round"/><path d="M11.5 22.500l11 2M52.500 22.500l-11 2" stroke="${c}" stroke-width="10"/>${stripe}<path d="M32 24c14 0 24 10 24 23 0 10-5 16-9 20H17c-4-4-9-10-9-20 0-13 10-23 24-23z" fill="#2c312e" stroke="#565c58" stroke-width="1.500"/><text x="32" y="54" text-anchor="middle" font-size="21" font-weight="800" fill="#fff">${kbNum(kg)}</text></svg>`;
   };
   const kbName = (r) => (r.level ? `Kettlebell${r.random ? ' Smart Workout' : ''}: ${KB.LEVELS.find(([k]) => k === r.level)[1]}, ${r.length} minutes` : `Kettlebell: ${r.title}`);
-  // The last surprise workout is kept until the next shuffle.
-  const kbRandom = () => { const x = (state.settings.kb || {}).random; return KB.valid(x) ? KB.surprise(x.level, x.length, x.keys) : null; };
+  // The Smart Workout stays until the next shuffle, and clears itself the next day.
+  const kbRandom = () => { const x = (state.settings.kb || {}).random; return KB.valid(x) && x.day === todayISO() ? KB.surprise(x.level, x.length, x.keys) : null; };
   const kbFind = (id) => KB.ALL.find((x) => x.id === id) || [kbRandom()].find((x) => x && x.id === id);
   // The sets in use and the chosen weight for one routine.
   function kbPlan(r) {
@@ -3825,7 +3825,7 @@
   // Replace one move of the Smart Workout and leave the others where they are.
   function kbPut(slot, key) {
     const k = kbState(); const keys = k.random.keys.slice(); keys[slot] = key;
-    k.random = Object.assign({}, k.random, { keys }); catOpen.add(kbRandom().id); save(); closeSheet(); render();
+    k.random = Object.assign({}, k.random, { keys, day: todayISO() }); catOpen.add(kbRandom().id); save(); closeSheet(); render();
     const again = document.querySelector(`[data-act="kb-swap"][data-v="${slot}"]`); if (again) again.focus({ preventScroll: true });
     toast(`Swapped to ${shortName(tbPeek(tbLib(key)))}`);
   }
@@ -3861,10 +3861,10 @@
       const level = k.level || 'b'; const length = Number(k.len) || 30; const before = kbRandom(); let keys; let next;
       const hasPair = KB.WEIGHTS.some((w) => k.bells[w] === 2);
       keys = KB.pick(level, length, before ? k.random.keys : [], hasPair, kbWeight); next = KB.surprise(level, length, keys);
-      k.random = { level, length, keys }; catOpen.add(next.id);
+      k.random = { level, length, keys, day: todayISO() }; catOpen.add(next.id);
     }
     else {
-      const r = kbFind(id); if (!r) return;
+      const r = kbFind(id); if (!r) { render(); return; } // yesterday's workout, left on screen overnight
       startRoutine({ items: kbItems(r) }); return;
     }
     save(); render();
