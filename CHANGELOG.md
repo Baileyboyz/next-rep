@@ -2,6 +2,12 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-29 — Change 12 of 20 (approved, published)
+- One shared How-to pop-up (`howSheet`): demo clip or moving picture where one exists (otherwise the still picture), muscle map and technique notes.
+- Opens from Recommended and Travel Buddy rows (tap the exercise), Plan Today and My Routines (a "How to do it" button in the opened exercise), and Kettlebell, Stretches and Pilates Studio rows. Animations still missing are change 18.
+- Removed the "How to" wording after each exercise row (the rows still open the pop-up).
+- Offline cache v134.
+
 ## 2026-12-29 — Change 11 of 20 (approved, published)
 - Hint wording: "Tap to open. Hold to move. Star to save to My Routines." on Recommended (new line), Kettlebell, Stretches and Pilates Studio; "Tap to open. Hold to move. Star to save to Favourites. Swipe left to remove." on Plan Today.
 - Offline cache v132.

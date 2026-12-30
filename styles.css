@@ -1214,3 +1214,10 @@ ul.wk-tools { list-style: none; padding: 0; margin-bottom: 0; }
 .lt-card .wk-items { padding: 2px 0 10px; }
 .lt-card + .plan-cta { margin-top: 14px; }
 .hint-line + .rt-list[data-hold="rec"] { margin-top: 10px; }
+/* Exercise rows that open the How-to pop-up. */
+.ex-how, .tb-pic { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.rec-items .ex-how { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; }
+.tb-pic { flex: none; align-self: flex-start; }
+.tb-name { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; min-height: 32px; }
+.plan-how { margin-bottom: 10px; }
+.how-about { margin: 0 0 8px; }

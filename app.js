@@ -3286,6 +3286,7 @@
     return `<li class="prog-item plan-item" data-prog="${it.id}"><button type="button" class="prog-del" data-act="plan-remove" data-id="${it.id}" tabindex="-1" aria-hidden="true"><span>Remove</span></button><div class="prog-row card plan-card" tabindex="0" role="group" aria-label="${esc(shortName(x))}" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Delete">
       <div class="plan-head"><h2><button type="button" class="plan-toggle" data-act="plan-toggle" data-id="${it.id}" aria-expanded="${planOpen.has(it.id)}" aria-controls="plan-body-${it.id}"><img src="${figOf(x)}" alt="" width="48" height="48"><span><b>${esc(shortName(x))}</b><small class="${logged ? 'done' : ''}">${logged ? `${I.check} Logged: ${esc(done)}` : target}</small></span>${I.chev}</button></h2>${favBtn(favId(it.kind, x), shortName(x), 'fav')}</div>
       <div class="plan-body" id="plan-body-${it.id}" ${planOpen.has(it.id) ? '' : 'hidden'}>
+      <button type="button" class="btn sm block plan-how" data-act="ex-how" data-kind="${it.kind}" data-id="${x.id}">How to do it</button>
       <p class="plan-last">${p.last ? `<b>Last trained (${esc(agoText(p.last.date))}):</b> ${esc(p.last.text)}${p.last.feel ? ` · felt ${feelText(p.last.feel)}` : ''}` : '<b>No history yet</b>'}</p>
       ${p.best ? `<p class="plan-meta">${esc(p.best)}</p>` : ''}
       <div class="plan-target"><span>${own ? 'Your target' : 'Aim for'}</span><strong>${target}</strong></div>
@@ -3365,7 +3366,7 @@
     </section>`;
   }
   // Description, muscle map and how-to for one movement in the "Add a movement" list.
-  function aboutHTML(kind, x, it) {
+  function aboutHTML(kind, x, it, bare) {
     const own = GUIDE.muscles(x.key || (it && it.key));
     const howto = (title, body) => `<section class="howto" aria-label="${title}"><div class="howto-head"><h3>${title}</h3></div><div class="howto-body">${body}</div></section>`;
     const map = (g) => `<section class="howto mm" aria-label="Muscles used"><div class="howto-head"><h3>Muscles used</h3></div>${g.primary.length || g.secondary.length
@@ -3385,14 +3386,30 @@
       const clip = x.stages.map((s) => demoOf(x, s)).find(Boolean);
       const label = (s) => `<span class="stage-text"><b>${esc(s.name)}</b>${s.criterion ? `<span>${esc(s.criterion)}</span>` : ''}</span>`;
       about = x.description;
-      body = `${one && clip ? demoHTML(clip) : ''}${map(own)}${one || !texts.size ? howto('How to do it', notes(one)) : `<h3 class="sheet-sub">How to do it</h3><p class="hint-line">Tap a stage for its how-to.</p>
+      body = `${one && clip && !bare ? demoHTML(clip) : ''}${map(own)}${one || !texts.size ? howto('How to do it', notes(one)) : `<h3 class="sheet-sub">How to do it</h3><p class="hint-line">Tap a stage for its how-to.</p>
         <ol class="lib-stages">${x.stages.map((s) => `<li>${s.howTo || demoOf(x, s) ? `<details data-demo="${demoOf(x, s) || ''}"><summary class="lib-stage">${label(s)}</summary><div class="lib-demo"></div><div class="howto-body">${formatHowTo(s.howTo)}</div></details>` : `<div class="lib-stage">${label(s)}</div>`}</li>`).join('')}</ol>`}`;
     } else {
       about = x.rxKg && x.rxKg.length ? `Rx ${rxText(x)}` : 'Benchmark workout';
       body = `${map(own)}${howto('How to do it', `${x.workout ? x.workout.split('\n').map((l) => `<p>${esc(l)}</p>`).join('') : '<p class="howto-empty">No workout written yet.</p>'}`)}`;
     }
     // rxText already returns safe HTML.
+    if (bare) return `${about ? `<p class="muted how-about">${kind === 'wods' ? about : esc(about)}</p>` : ''}${body}`;
     return `<div class="lib-hero"><img src="${figOf(x)}" alt="" width="84" height="84"><div><h2 tabindex="-1">${esc(shortName(x))}</h2><p>${kind === 'wods' ? about : esc(about || '')}</p></div></div>${body}`;
+  }
+  // The How-to pop-up behind every exercise list: clip or moving picture where there is one, muscles and technique.
+  function howSheet(kind, x) {
+    const clip = kind === 'skills' ? x.stages.map((s) => demoOf(x, s)).find(Boolean) : '';
+    const moving = MOVING.includes(x.key) && !reducedMotion();
+    openSheet(`<div class="sheet-head"><h2 id="sheetTitle">${esc(shortName(x))}</h2><button type="button" class="icon-btn how-done" data-x="close" aria-label="Close">✕</button></div>
+      ${clip ? demoHTML(clip) : `<img class="kb-fig" src="${moving ? `./figs/${x.key}_move.webp` : figOf(x)}" alt="">`}${aboutHTML(kind, x, null, true)}`, (root) => {
+      root.closest('.sheet').scrollTop = 0; root.querySelector('[data-x=close]').onclick = closeSheet;
+      if (clip) mountDemo(root);
+      root.querySelectorAll('details').forEach((d) => { d.ontoggle = () => {
+        const slot = d.querySelector('.lib-demo'); if (!d.open) { slot.innerHTML = ''; return; }
+        root.querySelectorAll('details[open]').forEach((o) => { if (o !== d) o.open = false; });
+        if (d.dataset.demo && d.dataset.demo !== clip) { slot.innerHTML = demoHTML(d.dataset.demo); mountDemo(slot); }
+      }; });
+    });
   }
   // Pick an exercise for today's plan, for a routine, or (toLog) to log it straight away.
   function planAddSheet(routine, toLog) {
@@ -3573,6 +3590,7 @@
     const time = (id, label, list, v) => `<label class="field"><span>${label}</span><select id="${id}"><option value="0">Off</option>${[...new Set(list.concat(v || []))].sort((a, b) => a - b).map((n) => `<option value="${n}" ${n === v ? 'selected' : ''}>${clock(n)}</option>`).join('')}</select></label>`;
     const moves = x && it.kind === 'skills' ? [...new Set(skillMovements(x).concat(it.movement || []))] : [];
     openSheet(`<h2 id="sheetTitle">${esc(routineName(it))}</h2>
+      ${x ? '<button type="button" class="btn sm block plan-how" data-x="how">How to do it</button>' : ''}
       ${!x ? `<p class="muted">This isn’t in your lists now, so it’s skipped when you start the routine.</p>${old ? '<button type="button" class="btn block" data-x="restore">Add it back to my lists</button>' : ''}`
       : it.kind === 'wods' ? `<p class="wod-desc">${esc(x.workout || 'No description yet.')}</p>`
       : `${moves.length > 1 ? `<label class="field"><span>Movement</span><select id="ri-mov"><option value="">Last one I logged</option>${moves.map((m) => `<option ${m === it.movement ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></label>` : ''}
@@ -3584,6 +3602,7 @@
       <div class="divider"></div><button type="button" class="btn danger block" data-x="remove">${I.trash} Remove from routine</button>`, (root) => {
       const q = (s) => root.querySelector(s);
       q('[data-x=cancel]').onclick = closeSheet;
+      if (q('[data-x=how]')) q('[data-x=how]').onclick = () => howSheet(it.kind, x);
       if (q('[data-x=restore]')) q('[data-x=restore]').onclick = () => { restoreItem(it.kind, old); save(); closeSheet(); render(); toast(`Added ${esc(shortName(old))} back`); };
       if (q('#ri-every')) {
         q('#ri-every').onchange = () => { if (q('#ri-every').value !== '0') q('#ri-rest').value = '0'; };
@@ -3764,7 +3783,7 @@
       const rows = p.rows.map(([key, sets, reps, note]) => {
         const lib = tbLib(key); const x = tbPeek(lib); const g = liftGuide(x);
         worked.primary.push(...g.primary); worked.secondary.push(...g.secondary);
-        return `<li><button type="button" class="kb-row" data-act="kb-how" data-v="${key}" aria-label="How to do ${esc(shortName(x))}"><img src="${figOf(x)}" alt="" width="52" height="52"><span><b>${esc(shortName(x))}</b><small>${sets} × ${reps}${note ? ` · ${note}` : ''} · How to</small></span>${p.kg ? `<span class="kb-two">${kbIcon(p.kg)}${p.pair ? kbIcon(p.kg) : ''}</span>` : ''}</button></li>`;
+        return `<li><button type="button" class="kb-row" data-act="kb-how" data-v="${key}" aria-label="How to do ${esc(shortName(x))}"><img src="${figOf(x)}" alt="" width="52" height="52"><span><b>${esc(shortName(x))}</b><small>${sets} × ${reps}${note ? ` · ${note}` : ''}</small></span>${p.kg ? `<span class="kb-two">${kbIcon(p.kg)}${p.pair ? kbIcon(p.kg) : ''}</span>` : ''}</button></li>`;
       }).join('');
       const primary = [...new Set(worked.primary)]; const secondary = [...new Set(worked.secondary)].filter((m) => !primary.includes(m));
       return catCard(r, `${p.rows.length} exercise${p.rows.length === 1 ? '' : 's'}`, `<p class="rec-why">${esc(r.why)}</p>
@@ -3782,10 +3801,7 @@
       <p class="hint-line prog-hint">Tap to open. Hold to move. Star to save to My Routines.</p><ul class="rt-list prog-list" data-hold="catkb">${cards}</ul>
       <p class="footnote">Suggestions only. Start light and learn each movement first. Start or the star adds these exercises to your Lifts list.</p>`;
   }
-  function kbHow(key) {
-    const x = tbPeek(tbLib(key));
-    openSheet(`<div class="sheet-head"><h2 id="sheetTitle">${esc(shortName(x))}</h2><button type="button" class="icon-btn how-done" data-x="close" aria-label="Close">✕</button></div><img class="kb-fig" src="${figOf(x)}" alt="">${guideHTML(liftGuide(x))}`, (root) => { root.closest('.sheet').scrollTop = 0; root.querySelector('[data-x=close]').onclick = closeSheet; });
-  }
+  const kbHow = (key) => howSheet('lifts', tbPeek(tbLib(key)));
   function kbAct(b) {
     const k = kbState(); const { act, v, id } = b.dataset;
     if (act === 'kb-bell') k.bells[v] = ((k.bells[v] || 0) + 1) % 3;
@@ -3809,7 +3825,7 @@
       const rows = r.rows.map(([key, sets, secs, note]) => {
         const x = tbPeek(tbLib(key)); const g = GUIDE.muscles(x.key);
         worked.primary.push(...g.primary); worked.secondary.push(...g.secondary);
-        return `<li><button type="button" class="kb-row" data-act="st-how" data-v="${key}" aria-label="How to do ${esc(shortName(x))}"><img src="${figOf(x)}" alt="" width="52" height="52"><span><b>${esc(shortName(x))}</b><small>${sets} × ${secs} seconds${note ? ` · ${note}` : ''} · How to</small></span></button></li>`;
+        return `<li><button type="button" class="kb-row" data-act="st-how" data-v="${key}" aria-label="How to do ${esc(shortName(x))}"><img src="${figOf(x)}" alt="" width="52" height="52"><span><b>${esc(shortName(x))}</b><small>${sets} × ${secs} seconds${note ? ` · ${note}` : ''}</small></span></button></li>`;
       }).join('');
       const primary = [...new Set(worked.primary)]; const secondary = [...new Set(worked.secondary)].filter((m) => !primary.includes(m));
       return catCard(r, `${r.rows.length} stretches · about ${mins} minutes`, `<p class="rec-why">${esc(r.why)}</p>
@@ -3823,11 +3839,7 @@
   }
   function stAct(b) {
     const { act, v, id } = b.dataset;
-    if (act === 'st-how') {
-      const x = tbPeek(tbLib(v)); const m = GUIDE.muscles(x.key);
-      openSheet(`<div class="sheet-head"><h2 id="sheetTitle">${esc(shortName(x))}</h2><button type="button" class="icon-btn how-done" data-x="close" aria-label="Close">✕</button></div><img class="kb-fig" src="${figOf(x)}" alt="">${guideHTML({ primary: m.primary, secondary: m.secondary, howTo: exerciseHowTo(x) })}`, (root) => { root.closest('.sheet').scrollTop = 0; root.querySelector('[data-x=close]').onclick = closeSheet; });
-      return;
-    }
+    if (act === 'st-how') { const lib = tbLib(v); howSheet(lib.kind, tbPeek(lib)); return; }
     const r = STS.find((s) => s.id === id); if (!r) return;
     if (act === 'st-start') startGuide(`Stretch: ${r.title}`, stItems(r), r);
   }
@@ -4002,7 +4014,7 @@
       const rows = r.rows.map(([key, sets, reps, note]) => {
         const x = tbPeek(tbLib(key)); const g = GUIDE.muscles(x.key);
         worked.primary.push(...g.primary); worked.secondary.push(...g.secondary);
-        return `<li><button type="button" class="kb-row" data-act="st-how" data-v="${key}" aria-label="How to do ${esc(shortName(x))}"><img src="${figOf(x)}" alt="" width="52" height="52" loading="lazy"><span><b>${esc(shortName(x))}</b><small>${sets} × ${reps}${key.startsWith('st') ? ' seconds' : ''}${note ? ` · ${note}` : ''} · How to</small></span></button></li>`;
+        return `<li><button type="button" class="kb-row" data-act="st-how" data-v="${key}" aria-label="How to do ${esc(shortName(x))}"><img src="${figOf(x)}" alt="" width="52" height="52" loading="lazy"><span><b>${esc(shortName(x))}</b><small>${sets} × ${reps}${key.startsWith('st') ? ' seconds' : ''}${note ? ` · ${note}` : ''}</small></span></button></li>`;
       }).join('');
       const primary = [...new Set(worked.primary)]; const secondary = [...new Set(worked.secondary)].filter((m) => !primary.includes(m));
       return catCard(r, `${r.rows.length} movements · about ${r.minutes} minutes`, `<p class="rec-why">${esc(r.why)}</p>
@@ -4024,7 +4036,7 @@
       ${list.length ? `<p class="hint-line prog-hint">Tap to open. Hold to move. Star to save to My Routines.</p><ul class="rt-list prog-list" data-hold="rec">${list.map((r) => { const id = `rec-${r.id}`; const open = catOpen.has(id); return `<li class="card rt-card prog-item cat-item ${open ? 'open' : ''}" data-prog="${r.id}">
         <button type="button" class="prog-row cat-head" data-act="cat-open" data-id="${id}" aria-expanded="${open}" aria-controls="${id}-body" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"><span><b>${esc(r.title)}</b><small>${esc(r.why)}</small></span><span class="chev">${I.chev}</span></button>
         ${r.id === 'wod' ? '' : starBtn(`rec:${r.id}`, r.title, r.title)}
-        <div class="cat-body" id="${id}-body" ${open ? '' : 'hidden'}><ul class="rec-items">${r.items.map((c) => `<li><img src="${figOf(c.x)}" alt="" width="44" height="44"><span><b>${esc(shortName(c.x))}</b><small>${esc(c.why)}</small></span>${c.next ? `<button type="button" class="btn sm" data-act="rec-swap" data-id="${r.id}:${c.slot}" data-next="${c.next}" aria-label="Swap ${esc(shortName(c.x))} for another">Swap</button>` : ''}</li>`).join('')}</ul>
+        <div class="cat-body" id="${id}-body" ${open ? '' : 'hidden'}><ul class="rec-items">${r.items.map((c) => `<li><button type="button" class="ex-how" data-act="ex-how" data-kind="${c.kind}" data-id="${c.x.id}" aria-label="How to do ${esc(shortName(c.x))}"><img src="${figOf(c.x)}" alt="" width="44" height="44"><span><b>${esc(shortName(c.x))}</b><small>${esc(c.why)}</small></span></button>${c.next ? `<button type="button" class="btn sm" data-act="rec-swap" data-id="${r.id}:${c.slot}" data-next="${c.next}" aria-label="Swap ${esc(shortName(c.x))} for another">Swap</button>` : ''}</li>`).join('')}</ul>
         <div class="rec-actions"><button type="button" class="btn primary" data-act="rec-start" data-id="${r.id}" aria-label="Start ${esc(r.title)}">Start</button></div></div></li>`; }).join('')}</ul>
         <p class="footnote">Suggestions only. They use simple rules built into the app: how long since you trained each movement, how it felt, your next stages and your favourites. Star one to keep it in My Routines, where you can change its sets, reps and rest.</p>`
       : '<div class="card empty">Add some skills, body exercises or lifts to your lists to get recommendations.</div>'}`;
@@ -4083,7 +4095,7 @@
       const lib = tbLib(it.key); if (!lib) return '';
       const x = tbPeek(lib); const name = shortName(x); const unit = lib.kind === 'skills' ? tbUnit(x) : 'reps';
       const num = (f, label, v) => `<label class="tb-num"><input type="number" inputmode="numeric" min="1" max="999" step="1" value="${v}" data-tb="${f}" data-i="${i}" aria-label="${label} for ${esc(name)}"><span>${f === 'sets' ? (v === 1 ? 'set' : 'sets') : v === 1 ? unit.replace(/s$/, '') : unit}</span></label>`;
-      return `<li class="tb-item"><img src="${figOf(x)}" alt="" width="48" height="48"><div class="tb-body"><b>${esc(name)}</b>
+      return `<li class="tb-item"><button type="button" class="tb-pic" data-act="ex-how" data-lib="${it.key}" tabindex="-1" aria-hidden="true"><img src="${figOf(x)}" alt="" width="48" height="48"></button><div class="tb-body"><button type="button" class="ex-how tb-name" data-act="ex-how" data-lib="${it.key}" aria-label="How to do ${esc(name)}"><b>${esc(name)}</b></button>
         <div class="tb-row">${it.area === 'cardio' || it.block === 'wod' ? '' : num('sets', 'Sets', it.sets)}${num('reps', unit, it.reps)}
         <span class="tb-btns"><button type="button" class="btn sm" data-act="tb" data-op="swap" data-v="${i}" aria-label="Swap ${esc(name)}">Swap</button><button type="button" class="icon-btn" data-act="tb" data-op="remove" data-v="${i}" aria-label="Remove ${esc(name)}">✕</button></span></div></div></li>`;
     };
@@ -5204,6 +5216,12 @@
       case 'routine-edit': routineSheet(b.dataset.id); break;
       case 'routine-add': planAddSheet(findRoutine(b.dataset.id)); break;
       case 'routine-start': { const r = findRoutine(b.dataset.id); if (r && isGuided(r)) startGuide(rtName(r), r.items, r); else startRoutine(r); break; }
+      case 'ex-how': {
+        const { kind, id, lib } = b.dataset;
+        if (lib) { const l = tbLib(lib); howSheet(l.kind, tbPeek(l)); break; }
+        const x = state[kind].find((y) => y.id === id); if (x) howSheet(kind, x);
+        break;
+      }
       case 'routine-item': {
         const r = findRoutine(ui.detail.routines); const it = r && r.items.find((x) => x.id === b.dataset.id); if (it) routineItemSheet(r, it);
         break;
