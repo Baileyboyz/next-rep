@@ -3525,7 +3525,7 @@
         const recentIds = new Set(recent.map((c) => c.x.id));
         const named = (x) => (words.length && canon(shortName(x)).startsWith(words.join(' ')) ? 1 : 0); // typed the name itself
         const top = group('Recent', recent.map((c) => ownRow(c.kind, c.x, `Last done ${relDays(c.d)}`))) + group('★ Favourites', starred);
-        const mine = [['lifts', 'Lifts'], ['machines', 'Machines'], ['skills', 'Skills'], ['bodyweight', 'Body Exercises'], ['stretches', 'Stretches'], ['pilates', 'Pilates Studio'], ['wods', 'Workouts']].map(([g, title]) => { const kind = g === 'machines' ? 'lifts' : g === 'bodyweight' || g === 'stretches' ? 'skills' : g; const own = state[kind]
+        const mine = [['lifts', 'Lifts'], ['machines', 'Machines'], ['skills', 'Skills'], ['bodyweight', 'Body Exercises'], ['stretches', 'Stretches'], ['pilates', 'Pilates Studio'], ['wods', 'Workouts']].map(([g, title]) => { const kind = g === 'machines' ? 'lifts' : g === 'bodyweight' || g === 'stretches' || g === 'pilates' ? 'skills' : g; const own = state[kind]
           .filter((x) => !!x.machine === (g === 'machines') && (kind !== 'skills' || tabOfSkill(x) === g) && !favs.has(favId(kind, x)) && !recentIds.has(x.id) && match(also(kind, x)))
           .sort((a, b) => named(b) - named(a) || (b[PLAN_LOG[kind]].length > 0) - (a[PLAN_LOG[kind]].length > 0) || shortName(a).localeCompare(shortName(b)));
           return { hit: own.some(named) ? 1 : 0, html: group(title, own.map((x) => ownRow(kind, x, x[PLAN_LOG[kind]].length ? 'Has history' : 'Not logged yet'))) }; }).sort((a, b) => b.hit - a.hit).map((x) => x.html).join('');
@@ -5682,9 +5682,9 @@
       case 'pi-start': { const p = PI.SESSIONS.find((r) => r.id === b.dataset.id); startGuide(piName(p), stItems(p), p); break; }
       case 'rt-star': toggleStar(b.dataset.from); break;
       case 'cat-open': { const on = !catOpen.has(b.dataset.id); catOpen[on ? 'add' : 'delete'](b.dataset.id); const li = b.closest('.cat-item'); li.classList.toggle('expanded', on); b.setAttribute('aria-expanded', on); li.querySelector('.cat-body').hidden = !on; break; }
-      case 'kb-chip': case 'kb-surprise': case 'kb-bell': case 'kb-pick': case 'kb-pair': case 'cat-restore': catRestore(b.dataset.v); break;
+      case 'cat-restore': catRestore(b.dataset.v); break;
       case 'own-new': case 'own-add': case 'own-dose': case 'own-swap': case 'own-start': ownAct(b); break;
-      case 'kb-how': case 'kb-swap': case 'kb-start': kbAct(b); break;
+      case 'kb-chip': case 'kb-surprise': case 'kb-bell': case 'kb-pick': case 'kb-pair': case 'kb-how': case 'kb-swap': case 'kb-start': kbAct(b); break;
       case 'due-by': {
         state.settings.dueBy = b.dataset.v; Object.keys(ui.recSwap).forEach((k) => { if (k.startsWith('due:')) delete ui.recSwap[k]; }); save(); render();
         const on = document.querySelector(`[data-act="due-by"][data-v="${b.dataset.v}"]`); if (on) on.focus({ preventScroll: true });

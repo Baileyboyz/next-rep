@@ -2,6 +2,12 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-30 — Fix: Kettlebell buttons and exercise search (approved, published)
+- Kettlebell levels, lengths, bell choices, Smart Workout, How to, Swap and Start did nothing or showed "Restored" (broken since "Create your own routines").
+- The exercise search list stayed empty when adding to Plan Today, adding to a routine, creating a routine or using Log (broken since Pilates was added).
+- No saved data was affected.
+- Offline cache v166.
+
 ## 2026-12-30 — Change 20 of 20: "What you've trained least" views (approved, published)
 - Three buttons inside the card on Recommended: Body Regions (upper body, lower body, core), Zones (single muscles) and Exercises. The choice is remembered (`settings.dueBy`).
 - Regions and Zones go by the main muscles of everything logged; Exercises goes by how long since each logged exercise. Anything done today or yesterday goes to the back of the queue.
