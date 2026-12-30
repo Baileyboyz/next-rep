@@ -2,6 +2,10 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-29 — Change 11 of 20 (approved, published)
+- Hint wording: "Tap to open. Hold to move. Star to save to My Routines." on Recommended (new line), Kettlebell, Stretches and Pilates Studio; "Tap to open. Hold to move. Star to save to Favourites. Swipe left to remove." on Plan Today.
+- Offline cache v132.
+
 ## 2026-12-29 — Change 10 of 20 (approved, published)
 - New "Last Trained" card: fixed above Plan Today, always open, one line for each of the three most recent training days before today, with a coloured dot (Skill, Lift, WOD, Routine) beside each exercise and "+N" for more. Tap a line for the full day; tap an exercise to open it. Not movable.
 - Offline cache v131.

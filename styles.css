@@ -1213,3 +1213,4 @@ ul.wk-tools { list-style: none; padding: 0; margin-bottom: 0; }
 .lt-line em { flex: none; font-style: normal; color: var(--text-2); }
 .lt-card .wk-items { padding: 2px 0 10px; }
 .lt-card + .plan-cta { margin-top: 14px; }
+.hint-line + .rt-list[data-hold="rec"] { margin-top: 10px; }

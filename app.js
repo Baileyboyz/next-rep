@@ -3307,7 +3307,7 @@
       ${planToday().wod ? `<section class="card tb-card tb-planwod"><div class="tb-planhead"><h2 class="rec-title">Workout</h2><button type="button" class="icon-btn" data-act="plan-wod-x" aria-label="Remove workout">✕</button></div>
         <p class="tb-wodhead">${wodHead(planToday().wod)}</p><p class="tb-wodlist">${esc(planToday().wod.text)}</p><p class="tb-note">${wodHow(planToday().wod)}</p>
         <button type="button" class="btn primary block" data-act="plan-wod">Start workout timer</button></section>` : ''}
-      ${items.length ? `<ul class="plan-list prog-list" data-hold="plan">${items.map(planCard).join('')}</ul><p class="hint-line prog-hint">Tap to open. Hold to move. Swipe left to remove.</p><button type="button" class="btn block rt-save" data-act="plan-to-routine">Save as a routine</button><p class="footnote">Targets are starting points. Change them to match how you feel and what your coach says.</p>` : ''}
+      ${items.length ? `<ul class="plan-list prog-list" data-hold="plan">${items.map(planCard).join('')}</ul><p class="hint-line prog-hint">Tap to open. Hold to move. Star to save to Favourites. Swipe left to remove.</p><button type="button" class="btn block rt-save" data-act="plan-to-routine">Save as a routine</button><p class="footnote">Targets are starting points. Change them to match how you feel and what your coach says.</p>` : ''}
       ${renderFavs()}`;
   }
 
@@ -3779,7 +3779,7 @@
     return `<div class="card rt-card cat-item kb-mine ${mine ? 'open' : ''}">
       <button type="button" class="cat-head" data-act="cat-open" data-id="kb-mine" aria-expanded="${mine}" aria-controls="kb-mine-body"><span><b>My kettlebells</b><small>${owned.length ? owned.join(', ') : 'None marked yet · tap to add yours'}</small></span><span class="chev">${I.chev}</span></button>
       <div class="cat-body" id="kb-mine-body" ${mine ? '' : 'hidden'}><p class="hint-line">Tap a bell to mark it: one, a pair, or none. Colours follow the competition code, so check the number if yours differ.</p><div class="kb-grid">${bells}</div></div></div>
-      <p class="hint-line prog-hint">Tap to open. Hold to move. Star to save.</p><ul class="rt-list prog-list" data-hold="catkb">${cards}</ul>
+      <p class="hint-line prog-hint">Tap to open. Hold to move. Star to save to My Routines.</p><ul class="rt-list prog-list" data-hold="catkb">${cards}</ul>
       <p class="footnote">Suggestions only. Start light and learn each movement first. Start or the star adds these exercises to your Lifts list.</p>`;
   }
   function kbHow(key) {
@@ -3817,7 +3817,7 @@
         ${catMap('Muscles stretched', primary, secondary)}
         <div class="rec-actions"><button type="button" class="btn primary" data-act="st-start" data-id="${r.id}" aria-label="Start ${esc(r.title)}">Start</button></div>`);
     }).join('');
-    return `<p class="hint-line">Ease in without bouncing, and stop if anything hurts. Tap to open, hold to move, star to save.</p><ul class="rt-list prog-list" data-hold="catst">${cards}</ul>
+    return `<p class="hint-line">Ease in without bouncing, and stop if anything hurts. Tap to open. Hold to move. Star to save to My Routines.</p><ul class="rt-list prog-list" data-hold="catst">${cards}</ul>
       <button type="button" class="btn block" data-act="nav" data-view="stretches">All stretches</button>
       <p class="footnote">Suggestions only. All stretches is where you log, add or edit single ones.</p>`;
   }
@@ -4014,14 +4014,14 @@
     return `${propChips}${chips('Level', 'level', PI.LEVELS)}${chips('Length', 'len', [['all', 'All'], ...PI.LENGTHS.map((n) => [String(n), `${n} min`])])}
       <p class="hint-line">${pick.props.length ? 'Uses the props you picked, plus mat movements.' : 'Mat only. Tap any props you have to add them.'} Check with a professional first if you are pregnant or have neck, back or bone concerns, and stop if anything hurts.</p><ul class="rt-list prog-list" data-hold="catpi">${cards}</ul>
       <button type="button" class="btn block" data-act="nav" data-view="pilates">All Pilates movements</button>
-      <p class="footnote">Suggestions only, not instructor-approved programmes. Tap to open, hold to move, star to save.</p>`;
+      <p class="footnote">Suggestions only, not instructor-approved programmes. Tap to open. Hold to move. Star to save to My Routines.</p>`;
   }
   function renderRecommended() {
     const order = recOrder(state.settings.recOrder);
     const list = recommended().sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
     const logged = ['skills', 'lifts', 'wods'].some((k) => state[k].some((x) => lastTrained(k, x)));
     return `<div class="section-head"><div><h1 class="sr">Recommended</h1><p class="page-sub">${logged ? 'Picked from your log, and updated as you train' : 'Starting points until you log some training'}</p></div></div>
-      ${list.length ? `<ul class="rt-list prog-list" data-hold="rec">${list.map((r) => { const id = `rec-${r.id}`; const open = catOpen.has(id); return `<li class="card rt-card prog-item cat-item ${open ? 'open' : ''}" data-prog="${r.id}">
+      ${list.length ? `<p class="hint-line prog-hint">Tap to open. Hold to move. Star to save to My Routines.</p><ul class="rt-list prog-list" data-hold="rec">${list.map((r) => { const id = `rec-${r.id}`; const open = catOpen.has(id); return `<li class="card rt-card prog-item cat-item ${open ? 'open' : ''}" data-prog="${r.id}">
         <button type="button" class="prog-row cat-head" data-act="cat-open" data-id="${id}" aria-expanded="${open}" aria-controls="${id}-body" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"><span><b>${esc(r.title)}</b><small>${esc(r.why)}</small></span><span class="chev">${I.chev}</span></button>
         ${r.id === 'wod' ? '' : starBtn(`rec:${r.id}`, r.title, r.title)}
         <div class="cat-body" id="${id}-body" ${open ? '' : 'hidden'}><ul class="rec-items">${r.items.map((c) => `<li><img src="${figOf(c.x)}" alt="" width="44" height="44"><span><b>${esc(shortName(c.x))}</b><small>${esc(c.why)}</small></span>${c.next ? `<button type="button" class="btn sm" data-act="rec-swap" data-id="${r.id}:${c.slot}" data-next="${c.next}" aria-label="Swap ${esc(shortName(c.x))} for another">Swap</button>` : ''}</li>`).join('')}</ul>
