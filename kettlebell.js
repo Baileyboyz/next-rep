@@ -35,5 +35,44 @@
     { id: 'kb-abc', title: 'Armor Building Complex', why: 'Dan John’s complex: 2 cleans, 1 press and 3 front squats back to back make one round. Do 5 rounds.', rest: 60, pair: [['kbdclean', 5, 2], ['kbdpress', 5, 1], ['kbfsquat', 5, 3]] },
     { id: 'kb-circuit', title: 'Full-body circuit', why: 'Go from one exercise to the next, rest a minute, and repeat three times.', rest: 60, single: [['kbhalo', 3, 5, 'each way'], ['goblet', 3, 10], ['kbswing', 3, 15], ['kbrow', 3, 8, 'each side'], ['kbpress', 3, 6, 'each side']] },
   ];
-  window.NEXTREP_KETTLEBELL = { COLOURS, WEIGHTS: Object.keys(COLOURS).map(Number), ROUTINES, keys: Object.keys(MOVES) };
+  /* ---------- Sessions by level and length ---------- */
+  const LEVELS = [['b', 'Beginner'], ['i', 'Intermediate'], ['a', 'Advanced']];
+  const LENGTHS = [15, 30, 45, 60];
+  const REST = { b: 75, i: 60, a: 45 };
+  // [lift key, reps, note]. Every session uses one kettlebell and starts with halos to warm up.
+  const HALO = ['kbhalo', 5, 'each way'];
+  const PLANS = {
+    b15: ['Hinge and squat basics', 'Three patterns to learn first, at an easy pace.', [['kbdl', 8], ['goblet', 8], ['kbrow', 8, 'each side']]],
+    b30: ['First full session', 'Hinge, squat, press, row and your first swings.', [['kbdl', 8], ['goblet', 8], ['kbpress', 5, 'each side'], ['kbrow', 8, 'each side'], ['kbswing', 10]]],
+    b45: ['Steady builder', 'The same patterns with more practice sets.', [['kbdl', 8], ['goblet', 8], ['kbpress', 5, 'each side'], ['kbrow', 8, 'each side'], ['kbswing', 10]]],
+    b60: ['Long practice', 'Unhurried practice, with the get-up added. Learn the get-up with no weight first.', [['kbdl', 10], ['goblet', 8], ['kbpress', 5, 'each side'], ['kbrow', 8, 'each side'], ['kbswing', 10], ['tgu', 1, 'change sides each set']]],
+    i15: ['Quick swing and press', 'Swings for power, then pressing and squatting.', [['kbswing', 15], ['kbpress', 6, 'each side'], ['goblet', 10]]],
+    i30: ['Clean and press day', 'Cleans and presses, backed up by squats, swings and rows.', [['kbswing', 15], ['kbclean', 6, 'each side'], ['kbpress', 6, 'each side'], ['goblet', 10], ['kbrow', 8, 'each side']]],
+    i45: ['Full-body strength', 'Every main pattern, including the get-up and the one-arm swing.', [['kbswing', 15], ['kbclean', 6, 'each side'], ['kbpress', 6, 'each side'], ['goblet', 10], ['kbrow', 8, 'each side'], ['kbswing1', 10, 'each side'], ['tgu', 1, 'change sides each set']]],
+    i60: ['Strength and get-ups', 'A long strength session with deadlifts to finish.', [['kbswing', 15], ['kbclean', 6, 'each side'], ['kbpress', 6, 'each side'], ['goblet', 10], ['kbrow', 8, 'each side'], ['kbswing1', 10, 'each side'], ['tgu', 1, 'change sides each set'], ['kbdl', 10]]],
+    a15: ['Fast one-arm work', 'One-arm swings and cleans with short rests.', [['kbswing1', 10, 'each side'], ['kbclean', 8, 'each side'], ['kbpress', 8, 'each side']]],
+    a30: ['One-arm power', 'Short rests. Keep every rep sharp and stop before your form slips.', [['kbswing1', 12, 'each side'], ['kbclean', 8, 'each side'], ['kbpress', 8, 'each side'], ['goblet', 12], ['tgu', 1, 'change sides each set']]],
+    a45: ['Heavy full body', 'Use your heaviest bell you can move well.', [['kbswing', 20], ['kbclean', 8, 'each side'], ['kbpress', 8, 'each side'], ['goblet', 12], ['kbrow', 10, 'each side'], ['kbswing1', 12, 'each side'], ['tgu', 2, 'change sides each set']]],
+    a60: ['Long grind', 'High volume. Only for when you are fresh and your technique is solid.', [['kbswing', 20], ['kbclean', 8, 'each side'], ['kbpress', 8, 'each side'], ['goblet', 12], ['kbrow', 10, 'each side'], ['kbswing1', 12, 'each side'], ['tgu', 2, 'change sides each set'], ['kbdl', 12]]],
+  };
+  // Seconds of work in one set, used to fit the sets into the chosen length.
+  const work = ([key, reps, note]) => reps * (key === 'tgu' ? 35 : key.startsWith('kbswing') ? 2 : 3) * (note && note.startsWith('each') ? 2 : 1);
+  function build(level, minutes) {
+    const [title, why, moves] = PLANS[level + minutes]; const rest = REST[level];
+    // Time kept back for getting ready and cooling down.
+    const room = (minutes - Math.min(8, minutes / 5)) * 60;
+    const sets = moves.map(() => 1); const cost = moves.map((m) => work(m) + rest);
+    let used = 2 * (work(HALO) + rest) + cost.reduce((n, c) => n + c, 0);
+    // Add one set at a time, to the move with the fewest, while it still fits.
+    for (;;) {
+      let next = -1;
+      sets.forEach((n, i) => { if (used + cost[i] <= room + rest && (next < 0 || n < sets[next])) next = i; });
+      if (next < 0) break;
+      sets[next] += 1; used += cost[next];
+    }
+    const rows = [HALO, ...moves].map(([key, reps, note], i) => [key, i ? sets[i - 1] : 2, reps, note]);
+    return { id: `kb-s-${level}${minutes}`, level, length: minutes, title, why, rest, single: rows };
+  }
+  const SESSIONS = LEVELS.flatMap(([l]) => LENGTHS.map((n) => build(l, n)));
+  window.NEXTREP_KETTLEBELL = { COLOURS, WEIGHTS: Object.keys(COLOURS).map(Number), ROUTINES, SESSIONS, LEVELS, LENGTHS, ALL: [...SESSIONS, ...ROUTINES], keys: Object.keys(MOVES) };
 })();

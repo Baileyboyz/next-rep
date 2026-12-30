@@ -2439,6 +2439,7 @@
     plan: { save: (ids) => savePlanOrder(ids), remove: (id) => removePlanItem(id) },
     favs: { remove: (id) => removeFav(id) }, // always A to Z
     catkb: { save: (ids) => saveCatOrder('kb', ids) },
+    catkbs: { save: (ids) => saveCatOrder('kbs', ids) },
     catst: { save: (ids) => saveCatOrder('stretch', ids) },
     catpi: { save: (ids) => saveCatOrder('pilates', ids) },
     lifts: { save: (ids) => saveLiftOrder(ids), remove: (id) => { render(); deleteLift(id); } }, // asks first if it has sessions
@@ -3729,6 +3730,7 @@
     const stripe = kg === 10 || kg === 14 ? '<path d="M13.5 22.5l8 1.5M50.500 22.500l-8 1.500" stroke="#111" stroke-width="2"/>' : '';
     return `<svg class="kb-icon" viewBox="0 0 64 72" role="img" aria-label="${kbNum(kg)} ${unitLabel()} kettlebell"><path d="M18 34C14 20 16 7 32 7s18 13 14 27" fill="none" stroke="#565c58" stroke-width="9" stroke-linecap="round"/><path d="M11.5 22.500l11 2M52.500 22.500l-11 2" stroke="${c}" stroke-width="10"/>${stripe}<path d="M32 24c14 0 24 10 24 23 0 10-5 16-9 20H17c-4-4-9-10-9-20 0-13 10-23 24-23z" fill="#2c312e" stroke="#565c58" stroke-width="1.500"/><text x="32" y="54" text-anchor="middle" font-size="21" font-weight="800" fill="#fff">${kbNum(kg)}</text></svg>`;
   };
+  const kbName = (r) => (r.level ? `Kettlebell: ${KB.LEVELS.find(([k]) => k === r.level)[1]}, ${r.length} minutes` : `Kettlebell: ${r.title}`);
   // The sets in use and the chosen weight for one routine.
   function kbPlan(r) {
     const k = kbState();
@@ -3746,7 +3748,7 @@
   function toggleStar(from) {
     const [kind, id] = from.split(':');
     let name; let note = ''; let items;
-    if (kind === 'kb') { const r = KB.ROUTINES.find((x) => x.id === id); name = `Kettlebell: ${r.title}`; note = r.why; items = () => kbItems(r); }
+    if (kind === 'kb') { const r = KB.ALL.find((x) => x.id === id); name = kbName(r); note = r.why; items = () => kbItems(r); }
     else if (kind === 'pi') { const r = PI.SESSIONS.find((x) => x.id === id); name = piName(r); note = r.why; items = () => stItems(r); }
     else if (kind === 'st') { const r = STS.find((x) => x.id === id); name = `Stretch: ${r.title}`; note = r.why; items = () => stItems(r); }
     else { const r = recommended().find((x) => x.id === id); if (!r) return; name = r.title; items = () => recItems(r); }
@@ -3770,7 +3772,7 @@
     return [...list].sort((a, b) => at(a) - at(b)); // new routines go to the end
   };
   function saveCatOrder(group, ids) { state.settings.catOrder = Object.assign({}, state.settings.catOrder, { [group]: ids }); save(); render(); }
-  const catCard = (r, meta, body) => { const open = catOpen.has(r.id); const kb = r.id.startsWith('kb-'); const kind = r.id.slice(0, 2); const title = kind === 'pi' ? piName(r) : `${kb ? 'Kettlebell' : 'Stretch'}: ${r.title}`; const off = kb && kbPlan(r).pair && !kbPlan(r).weights.length; return `<li class="card rt-card prog-item cat-item ${open ? 'open' : ''}" data-prog="${r.id}">
+  const catCard = (r, meta, body) => { const open = catOpen.has(r.id); const kb = r.id.startsWith('kb-'); const kind = r.id.slice(0, 2); const title = kind === 'pi' ? piName(r) : kb ? kbName(r) : `Stretch: ${r.title}`; const off = kb && kbPlan(r).pair && !kbPlan(r).weights.length; return `<li class="card rt-card prog-item cat-item ${open ? 'open' : ''}" data-prog="${r.id}">
       <button type="button" class="prog-row cat-head" data-act="cat-open" data-id="${r.id}" aria-expanded="${open}" aria-controls="${r.id}-body" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"><span><b id="${r.id}">${esc(r.title)}</b><small>${meta}</small></span><span class="chev">${I.chev}</span></button>
       ${starBtn(`${kind}:${r.id}`, title, r.title, off)}
       <div class="cat-body" id="${r.id}-body" ${open ? '' : 'hidden'}>${body}</div></li>`; };
@@ -3778,7 +3780,8 @@
   function renderKettlebells() {
     const k = kbState();
     const bells = KB.WEIGHTS.map((w) => { const n = k.bells[w] || 0; return `<button type="button" class="kb-bell ${n ? 'on' : ''}" data-act="kb-bell" data-v="${w}" aria-label="${kbNum(w)} ${unitLabel()}: ${['none', 'one', 'a pair'][n]}. Tap to change">${kbIcon(w)}<span>${['None', 'One', 'Pair'][n]}</span></button>`; }).join('');
-    const cards = catOrder('kb', KB.ROUTINES).map((r) => {
+    const pick = Object.assign({ level: 'b', len: 'all' }, k);
+    const card = (r) => {
       const p = kbPlan(r); const ready = !p.pair || p.weights.length;
       const worked = { primary: [], secondary: [] };
       const rows = p.rows.map(([key, sets, reps, note]) => {
@@ -3787,20 +3790,25 @@
         return `<li><button type="button" class="kb-row" data-act="kb-how" data-v="${key}" aria-label="How to do ${esc(shortName(x))}"><img src="${figOf(x)}" alt="" width="52" height="52"><span><b>${esc(shortName(x))}</b><small>${sets} × ${reps}${note ? ` · ${note}` : ''}</small></span>${p.kg ? `<span class="kb-two">${kbIcon(p.kg)}${p.pair ? kbIcon(p.kg) : ''}</span>` : ''}</button></li>`;
       }).join('');
       const primary = [...new Set(worked.primary)]; const secondary = [...new Set(worked.secondary)].filter((m) => !primary.includes(m));
-      return catCard(r, `${p.rows.length} exercise${p.rows.length === 1 ? '' : 's'}`, `<p class="rec-why">${esc(r.why)}</p>
+      return catCard(r, `${p.rows.length} exercise${p.rows.length === 1 ? '' : 's'}${r.length ? ` · about ${r.length} minutes` : ''}`, `<p class="rec-why">${esc(r.why)}</p>
         ${r.single && r.pair ? `<div class="tb-chips" role="group" aria-label="One or two kettlebells">${[['', 'Single'], ['1', 'Double']].map(([v, l]) => `<button type="button" class="tb-chip ${!!v === p.pair ? 'on' : ''}" data-act="kb-pair" data-id="${r.id}" data-v="${v}" aria-pressed="${!!v === p.pair}">${l}</button>`).join('')}</div>` : `<p class="kb-need">${p.pair ? 'Double: two matching kettlebells' : 'Single kettlebell'}</p>`}
         ${p.weights.length ? `<div class="kb-picks" role="group" aria-label="Weight">${p.weights.map((w) => `<button type="button" class="kb-pick ${w === p.kg ? 'on' : ''}" data-act="kb-pick" data-id="${r.id}" data-v="${w}" aria-pressed="${w === p.kg}">${kbIcon(w)}</button>`).join('')}</div>` : `<p class="hint-line">${p.pair ? 'Mark a pair above to use this one.' : 'Mark yours under My kettlebells to fill in the weight.'}</p>`}
         <ul class="rec-items kb-items">${rows}</ul>
         ${catMap('Muscles used', primary, secondary)}
         <div class="rec-actions"><button type="button" class="btn primary" data-act="kb-start" data-id="${r.id}" ${ready ? '' : 'disabled'} aria-label="Start ${esc(r.title)}">Start</button><button type="button" class="btn" data-act="timer">${I.timer} Timer</button></div>`);
-    }).join('');
+    };
+    const chips = (label, what, list) => `<h2 class="tb-h">${label}</h2><div class="tb-chips" role="group" aria-label="${label}">${list.map(([v, l]) => `<button type="button" class="tb-chip ${String(pick[what]) === v ? 'on' : ''}" data-act="kb-chip" data-id="${what}" data-v="${v}" aria-pressed="${String(pick[what]) === v}">${l}</button>`).join('')}</div>`;
+    const sessions = catOrder('kbs', KB.SESSIONS.filter((r) => r.level === pick.level && (pick.len === 'all' || String(r.length) === pick.len))).map(card).join('');
+    const classics = catOrder('kb', KB.ROUTINES).map(card).join('');
     const owned = KB.WEIGHTS.filter((w) => k.bells[w]).map((w) => `${kbNum(w)} ${unitLabel()}${k.bells[w] === 2 ? ' pair' : ''}`);
     const mine = catOpen.has('kb-mine');
     return `<div class="card rt-card cat-item kb-mine ${mine ? 'open' : ''}">
       <button type="button" class="cat-head" data-act="cat-open" data-id="kb-mine" aria-expanded="${mine}" aria-controls="kb-mine-body"><span><b>My kettlebells</b><small>${owned.length ? owned.join(', ') : 'None marked yet · tap to add yours'}</small></span><span class="chev">${I.chev}</span></button>
       <div class="cat-body" id="kb-mine-body" ${mine ? '' : 'hidden'}><p class="hint-line">Tap a bell to mark it: one, a pair, or none. Colours follow the competition code, so check the number if yours differ.</p><div class="kb-grid">${bells}</div></div></div>
-      <p class="hint-line prog-hint">Tap to open. Hold to move. Star to save to My Routines.</p><ul class="rt-list prog-list" data-hold="catkb">${cards}</ul>
-      <p class="footnote">Suggestions only. Start light and learn each movement first. Start or the star adds these exercises to your Lifts list.</p>`;
+      ${chips('Level', 'level', KB.LEVELS)}${chips('Length', 'len', [['all', 'All'], ...KB.LENGTHS.map((n) => [String(n), `${n} min`])])}
+      <p class="hint-line prog-hint">Tap to open. Hold to move. Star to save to My Routines.</p><ul class="rt-list prog-list" data-hold="catkbs">${sessions}</ul>
+      <h2 class="tb-h">Classic routines</h2><ul class="rt-list prog-list" data-hold="catkb">${classics}</ul>
+      <p class="footnote">Suggestions only. Times are estimates that include rests and a few minutes to get ready and cool down. Start light and learn each movement first. Start or the star adds these exercises to your Lifts list.</p>`;
   }
   const kbHow = (key) => howSheet('lifts', tbPeek(tbLib(key)));
   function kbAct(b) {
@@ -3808,9 +3816,10 @@
     if (act === 'kb-bell') k.bells[v] = ((k.bells[v] || 0) + 1) % 3;
     else if (act === 'kb-pick') k.pick[id] = Number(v);
     else if (act === 'kb-pair') k.pair[id] = !!v;
+    else if (act === 'kb-chip') k[id] = v;
     else if (act === 'kb-how') { kbHow(v); return; }
     else {
-      const r = KB.ROUTINES.find((x) => x.id === id); if (!r) return;
+      const r = KB.ALL.find((x) => x.id === id); if (!r) return;
       startRoutine({ items: kbItems(r) }); return;
     }
     save(); render();
@@ -5205,7 +5214,7 @@
       case 'pi-start': { const p = PI.SESSIONS.find((r) => r.id === b.dataset.id); startGuide(piName(p), stItems(p), p); break; }
       case 'rt-star': toggleStar(b.dataset.from); break;
       case 'cat-open': { const on = !catOpen.has(b.dataset.id); catOpen[on ? 'add' : 'delete'](b.dataset.id); const li = b.closest('.cat-item'); li.classList.toggle('open', on); b.setAttribute('aria-expanded', on); li.querySelector('.cat-body').hidden = !on; break; }
-      case 'kb-bell': case 'kb-pick': case 'kb-pair': case 'kb-how': case 'kb-start': kbAct(b); break;
+      case 'kb-chip': case 'kb-bell': case 'kb-pick': case 'kb-pair': case 'kb-how': case 'kb-start': kbAct(b); break;
       case 'rec-swap': {
         const { id } = b.dataset; ui.recSwap[id] = b.dataset.next; render();
         const again = document.querySelector(`[data-act="rec-swap"][data-id="${id}"]`); if (again) again.focus({ preventScroll: true });

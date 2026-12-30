@@ -2,6 +2,11 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-29 — Change 14 of 20 (approved, published)
+- Kettlebell now has Level (Beginner, Intermediate, Advanced) and Length (All, 15, 30, 45, 60 min) choices like Pilates Studio, with 12 new single-kettlebell sessions built from the existing nine movements. Times are estimates that include rests and a few minutes to get ready and cool down; sets are fitted to the length.
+- The six earlier routines stay, under "Classic routines" (including the double-kettlebell ones). Star, Start and Timer work on all of them; the chosen level and length are remembered.
+- Offline cache v136.
+
 ## 2026-12-29 — Change 13 of 20 (approved, published)
 - Timer button added to each benchmark WOD page (opens the WOD timer already set for that workout: For Time, AMRAP or EMOM with its minutes; Fight Gone Bad as 17 one-minute rounds), to each Kettlebell routine beside Start, and to the top of Plan Today.
 - Nothing starts until Start is tapped. Stretches and Pilates already time themselves in follow-along; lift rest and interval timers are unchanged.
