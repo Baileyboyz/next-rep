@@ -5117,6 +5117,38 @@
       return true;
     }
 
+    // Two-finger sideways swipe on a trackpad: no click needed. It ends when the events stop,
+    // and the rest of that swipe's momentum is ignored so it can't remove the next row too.
+    let wh = null;
+    function wheelDone() {
+      const w = wh; wh = null; if (!w || w.done || !w.li.isConnected) return;
+      open = w.li;
+      if (-w.pos > OPEN / 2) { w.li.classList.remove('far'); slide(w.li, -OPEN, true); } else shut();
+    }
+    const wheelWait = () => { clearTimeout(wh.t); wh.t = setTimeout(wheelDone, 180); };
+    document.addEventListener('wheel', (e) => {
+      if (g || e.ctrlKey) return;
+      const sideways = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+      if (!wh) {
+        const li = sideways && e.target.closest?.('.prog-item');
+        if (!li || !listOf(li).remove || e.target.closest('input, select, textarea')) return;
+        if (open && !open.isConnected) open = null;
+        if (open !== li && e.deltaX <= 0) return; // nothing to close
+        const pos = open === li ? -OPEN : 0;
+        if (open && open !== li) shut();
+        wh = { li, pos, w: li.offsetWidth, done: false };
+      }
+      wheelWait();
+      if (wh.done || !wh.li.isConnected) { if (sideways && e.cancelable) e.preventDefault(); return; }
+      if (e.cancelable) e.preventDefault();
+      const { li, w } = wh; const { remove, tapOnly } = listOf(li);
+      wh.pos = Math.max(-w, Math.min(0, wh.pos - e.deltaX * (e.deltaMode === 1 ? 16 : 1)));
+      li.classList.add('open'); li.classList.toggle('far', !tapOnly && -wh.pos > w * 0.6); slide(li, wh.pos);
+      if (!tapOnly && -wh.pos > w * 0.6) {
+        wh.done = true; open = null; slide(li, -w, true);
+        const id = li.dataset.prog; const ul = li.parentNode; setTimeout(() => remove(id, ul), 180);
+      }
+    }, { passive: false });
     // Touch. touchmove must not be passive, or the page would scroll under the finger.
     document.addEventListener('touchstart', (e) => { if (e.touches.length > 1) { end(true); return; } begin(e.target, e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
     document.addEventListener('touchmove', (e) => { if (g && move(e.touches[0].clientX, e.touches[0].clientY) && e.cancelable) e.preventDefault(); }, { passive: false });

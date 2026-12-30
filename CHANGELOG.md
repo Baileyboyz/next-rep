@@ -2,6 +2,13 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-30 — Fix: trackpad swipe (approved, published)
+- Every swipe-to-remove or delete list now works with a two-finger sideways swipe on a trackpad, no click needed. A short swipe shows the button, a long one removes (with Undo; history lists still need a tap), and momentum cannot remove a second row. Touch swipe on phones is unchanged.
+- Offline cache v142.
+
+## 2026-12-30 — Roadmap
+- Change 17 expanded: "Create your own" routines on the Stretches, Kettlebell and Pilates Studio tabs, also listed in My Routines. Order unchanged.
+
 ## 2026-12-30 — Change 15 of 20 (approved, published)
 - Stretches: four warm-ups at the top (before a run, any workout, upper body, lower body). They use moving drills run on the follow-along clock and log as seconds.
 - Stretches: Level (Beginner 30 s holds, Intermediate 45 s, Advanced 60 s) and Length (All, 15, 30, 45, 60 min) choices with 12 new sessions; times include 10-second change-overs. The seven earlier routines stay under "Classic routines".
