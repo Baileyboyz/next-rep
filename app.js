@@ -2267,6 +2267,16 @@
     remove.onclick = () => { state.settings.myPhoto = ''; show(); };
   }
 
+  // One line on the dashboard: the areas (or exercises) most overdue. Opens the full card.
+  function renderDueLine() {
+    const r = recommended().find((x) => x.id === 'due'); if (!r) return '';
+    const names = dueBy() === 'exercises'
+      ? r.items.filter((c) => c.days === null || c.days > 1).map((c) => shortName(c.x))
+      : [...new Set(r.items.filter((c) => c.groupDays === null || c.groupDays > 1).map((c) => c.group))];
+    const text = names.slice(0, 2).join(', ') || 'all covered lately';
+    return `<button type="button" class="card due-line" data-act="due-open"><span><b>What you’re due for:</b> ${esc(text)}</span><span aria-hidden="true">›</span></button>`;
+  }
+
   function renderHome() {
     const today = todayISO();
     return `<div class="dash">
@@ -2274,6 +2284,7 @@
       ${renderMe()}
       ${renderWeek(today)}
       ${renderLastTrained(today)}
+      ${renderDueLine()}
       <button type="button" class="btn primary block plan-cta" data-act="nav" data-view="plan">Plan Today${planCount() ? `<span>${planCount()} on the list</span>` : ''}</button>
       <ul class="dash-sections prog-list" data-hold="dashsec">${dashOrder(state.settings.dashOrder).map((k) => `<li class="prog-item dash-item" data-prog="${k}">${({ today: renderToday, prs: renderHomePRs, milestones: renderHomeSkills })[k](today)}</li>`).join('')}</ul>
     </div>`;
@@ -3751,6 +3762,64 @@
   }
   // Each workout is a list of slots: [who can be picked, who else Swap may offer when there are few of those].
   // ui.recSwap remembers the exercise chosen for a slot; swapping one never changes the others.
+  // "What you're due for" can look at body regions, single muscle zones, or exercises.
+  const DUE_BY = [['regions', 'Body Regions'], ['zones', 'Muscles'], ['exercises', 'Exercises']];
+  const dueBy = () => (DUE_BY.some(([k]) => k === state.settings.dueBy) ? state.settings.dueBy : 'regions');
+  const REGIONS = [['Upper body', ['chest', 'shoulders', 'reardelts', 'biceps', 'triceps', 'forearms', 'traps', 'upperback', 'lats']], ['Lower body', ['quads', 'glutes', 'hamstrings', 'adductors', 'calves']], ['Core', ['abs', 'obliques', 'lowerback']]];
+  // Zones in the order they are offered when equally overdue, each with sensible exercises to start with.
+  const ZONE_FIRST = { quads: ['airsquat', 'squat', 'goblet'], lats: ['ringrow', 'mpulldown', 'pullup'], chest: ['pushup', 'bench', 'mchest'], glutes: ['glutebridge', 'hipthrust'], abs: ['situp', 'plank', 'hollow'], shoulders: ['ohp', 'dbohp', 'pikepu'], hamstrings: ['rdl', 'mlegcurl', 'nordic'], upperback: ['ringrow', 'mrow', 'dbrow'], calves: ['calfraise', 'mcalf', 'su'], biceps: ['dbcurl', 'curl', 'chinup'], triceps: ['diamondpu', 'boxdip', 'mpushdown'], lowerback: ['superman', 'backext'], obliques: ['sideplank', 'russiantwist'], forearms: ['deadhang'], reardelts: ['ringrow'], traps: ['scappullup'], adductors: ['cossack', 'madduct'] };
+  const primaryOf = (kind, x) => (kind === 'lifts' ? liftGuide(x).primary : GUIDE.muscles(x.key).primary) || [];
+  // Days since each muscle zone was a main target of something you logged (null = never).
+  function zoneDays() {
+    const last = {};
+    ['skills', 'lifts', 'wods'].forEach((kind) => state[kind].concat(state.removed[kind]).forEach((x) => {
+      if (kind === 'skills' && isStretch(x)) return;
+      const d = lastTrained(kind, x); if (d) primaryOf(kind, x).forEach((m) => { if (!last[m] || d > last[m]) last[m] = d; });
+    }));
+    return Object.fromEntries(Object.keys(ZONE_FIRST).map((m) => [m, last[m] ? Math.max(0, daysBetween(last[m], todayISO())) : null]));
+  }
+  // Like recPool, but keeps small single-muscle exercises such as curls.
+  function duePool() {
+    const favs = new Set(state.settings.favs || []); const pool = [];
+    ['skills', 'lifts'].forEach((kind) => state[kind].forEach((x) => {
+      if (kind === 'skills' && isStretch(x)) return;
+      const last = lastTrained(kind, x); const days = last ? Math.max(0, daysBetween(last, todayISO())) : null;
+      pool.push({ kind, x, days, fav: favs.has(favId(kind, x)), feel: lastFeel(kind, x), muscles: primaryOf(kind, x) });
+    }));
+    return pool;
+  }
+  function dueSlots(rec) {
+    const by = dueBy(); const all = duePool(); const age = (n) => (n === null ? 999 : n);
+    if (by === 'exercises') {
+      // Your logged exercises, longest ago first; common starting exercises fill any gap.
+      const logged = all.filter((c) => c.days !== null).sort((a, b) => b.days - a.days);
+      const starters = ['squat', 'bench', 'deadlift', 'ringrow', 'dbcurl', 'ohp', 'pushup', 'airsquat'].map((k) => all.find((c) => c.days === null && c.x.key === k)).filter(Boolean);
+      const from = logged.concat(starters.map((c) => ({ ...c, why: 'New to try' })));
+      return { from, slots: from.slice(0, 4).map(() => [() => true]), why: logged.length ? 'The exercises you have gone longest without.' : 'Nothing logged yet, so these are all new to try.' };
+    }
+    // Used or starred exercises lead, then the suggested starting ones. Unused machines come last.
+    const rank = (c, zones) => {
+      const used = c.days !== null || c.fav; const first = Math.min(...zones.map((z) => { const i = ZONE_FIRST[z].indexOf(c.x.key); return i < 0 ? 99 : i; }));
+      const main = rec.findIndex((r) => r.x.id === c.x.id);
+      if (c.days !== null && c.days <= 1) return 2900; // done today or yesterday: offer something else first
+      return used ? (main < 0 ? 500 : main) : first < 99 ? 1000 + first : c.kind === 'lifts' && c.x.machine ? 3000 : main < 0 || rec[main].extra ? 2500 : 2000 + main;
+    };
+    const z = zoneDays();
+    const groups = by === 'zones' ? Object.keys(ZONE_FIRST).map((k) => ({ name: GUIDE.MUSCLES[k].replace(/ \(.*\)/, ''), zones: [k], days: z[k] }))
+      : REGIONS.map(([name, zones]) => { const d = zones.map((m) => z[m]).filter((n) => n !== null); return { name, zones, days: d.length ? Math.min(...d) : null }; });
+    groups.sort((a, b) => age(b.days) - age(a.days));
+    const lists = groups.map((g) => ({ g, list: all.filter((c) => c.muscles.some((m) => g.zones.includes(m))).sort((a, b) => rank(a, g.zones) - rank(b, g.zones)) })).filter((l) => l.list.length);
+    const want = by === 'zones' ? lists.slice(0, 4) : lists.concat(lists[0] || []);
+    const from = []; const slots = [];
+    want.forEach((l) => {
+      // One copy of each candidate per group, so the line under it can name the group it was picked for.
+      const own = l.list.map((c) => ({ ...c, group: l.g.name, groupDays: l.g.days, why: `${l.g.name} · ${c.days === null ? 'not logged yet' : `last done ${agoTxt(c.days)}`}` }));
+      from.push(...own); slots.push([(c) => c.group === l.g.name]);
+    });
+    const why = by === 'zones' ? `Most overdue: ${want.map((l) => l.g.name).join(', ')}.`
+      : groups.map((g) => `${g.name}: ${g.days === null ? 'not logged' : agoTxt(g.days)}`).join(' · ');
+    return { from, slots, why };
+  }
   function recommended() {
     const pool = recPool(); const days = patternDays();
     const due = (list) => list.slice().sort((a, b) => (days[b] === null ? 999 : days[b]) - (days[a] === null ? 999 : days[a]));
@@ -3766,15 +3835,13 @@
       }).filter(Boolean);
       return { id, title, why, items, over };
     };
-    const main = due(['pull', 'push', 'squat', 'hinge']).slice(0, 3); const end = due(['core', 'cond'])[0];
-    const gap = main[0]; const g = days[gap];
-    const dueWhy = g === null ? `You have no ${PATTERNS[gap]} logged yet, so it comes first.` : g <= 1 ? 'You have covered everything lately, so this is an even mix.' : `Your longest gap is ${PATTERNS[gap]}: last logged ${agoTxt(g)}.`;
-    const out = [build('due', 'What you’ve trained least', dueWhy, main.concat(end).map((p) => [(c) => c.pattern === p, null, () => true]), { sets: 3, rest: 90 })];
+    const least = dueSlots(pool);
+    const out = [build('due', 'What you’re due for', least.why, least.slots, { sets: 3, rest: 90 }, false, least.from)];
     // Ordered by when each kind was last lifted. Machines count once they have been used or starred.
     const isLift = (c) => c.kind === 'lifts' && (!c.x.machine || c.days !== null || c.fav);
     const lifted = (p) => Math.min(...pool.filter((c) => isLift(c) && c.pattern === p).map((c) => (c.days === null ? 999 : c.days)));
     const lp = ['squat', 'push', 'hinge', 'pull'].filter((p) => pool.some((c) => isLift(c) && c.pattern === p)).sort((a, b) => lifted(b) - lifted(a)).slice(0, 3);
-    out.push(build('strength', 'Strength', 'The lifts you are most due for, with weights suggested from your log.', lp.map((p) => [(c) => isLift(c) && c.pattern === p, (c) => c.kind === 'lifts' && c.pattern === p, (c) => c.kind === 'lifts']), { rest: 120 }));
+    out.push(build('strength', 'Strength', 'Lifts and machines, with weights suggested from your log.', lp.map((p) => [(c) => isLift(c) && c.pattern === p, (c) => c.kind === 'lifts' && c.pattern === p, (c) => c.kind === 'lifts']), { rest: 120 }));
     // Skills: the best candidate from three different kinds of movement.
     const isNext = (c) => c.kind === 'skills' && !isBodySkill(c.x) && !!c.stage;
     const sp = [...new Set(pool.filter((c) => isNext(c) && !c.extra).map((c) => c.pattern))].slice(0, 3);
@@ -4387,6 +4454,16 @@
     const it = r.items.find((x) => x.id === v); if (!it) return;
     if (act === 'own-swap') ownSwap(r, it); else ownDoseSheet(r, it);
   }
+  // Rows inside a Recommended card. The Body Regions and Muscles views put a heading over each area.
+  function recRows(r) {
+    const headed = r.id === 'due' && dueBy() !== 'exercises';
+    const row = (c) => `<li><button type="button" class="ex-how" data-act="ex-how" data-kind="${c.kind}" data-id="${c.x.id}" aria-label="How to do ${esc(shortName(c.x))}"><img src="${figOf(c.x)}" alt="" width="44" height="44"><span><b>${esc(shortName(c.x))}</b>${headed ? '' : `<small>${esc(c.why)}</small>`}</span></button>${c.next ? `<button type="button" class="btn sm" data-act="rec-swap" data-id="${r.id}:${c.slot}" data-next="${c.next}" aria-label="Swap ${esc(shortName(c.x))} for another">Swap</button>` : ''}</li>`;
+    if (!headed) return r.items.map(row).join('');
+    return [...new Set(r.items.map((c) => c.group))].map((name) => {
+      const list = r.items.filter((c) => c.group === name); const n = list[0].groupDays;
+      return `<li class="due-head"><h3>${esc(name)}</h3><small>${n === null ? 'not logged yet' : `last done ${agoTxt(n)}`}</small></li>${list.map(row).join('')}`;
+    }).join('');
+  }
   function renderRecommended() {
     const order = recOrder(state.settings.recOrder);
     const list = recommended().sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
@@ -4395,7 +4472,7 @@
       ${list.length ? `<p class="hint-line prog-hint">Tap to open. Hold to move. Star to save to My Routines.</p><ul class="rt-list prog-list" data-hold="rec">${list.map((r) => { const id = `rec-${r.id}`; const open = catOpen.has(id); return `<li class="card rt-card prog-item cat-item ${open ? 'expanded' : ''}" data-prog="${r.id}">
         <button type="button" class="prog-row cat-head" data-act="cat-open" data-id="${id}" aria-expanded="${open}" aria-controls="${id}-body" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"><span><b>${esc(r.title)}</b><small>${esc(r.why)}</small></span><span class="chev">${I.chev}</span></button>
         ${r.id === 'wod' ? '' : starBtn(`rec:${r.id}`, r.title, r.title)}
-        <div class="cat-body" id="${id}-body" ${open ? '' : 'hidden'}><ul class="rec-items">${r.items.map((c) => `<li><button type="button" class="ex-how" data-act="ex-how" data-kind="${c.kind}" data-id="${c.x.id}" aria-label="How to do ${esc(shortName(c.x))}"><img src="${figOf(c.x)}" alt="" width="44" height="44"><span><b>${esc(shortName(c.x))}</b><small>${esc(c.why)}</small></span></button>${c.next ? `<button type="button" class="btn sm" data-act="rec-swap" data-id="${r.id}:${c.slot}" data-next="${c.next}" aria-label="Swap ${esc(shortName(c.x))} for another">Swap</button>` : ''}</li>`).join('')}</ul>
+        <div class="cat-body" id="${id}-body" ${open ? '' : 'hidden'}>${r.id === 'due' ? `<div class="due-by" role="group" aria-label="Look at">${DUE_BY.map(([k, l]) => `<button type="button" class="btn sm ${k === dueBy() ? 'on' : ''}" data-act="due-by" data-v="${k}" aria-pressed="${k === dueBy()}">${l}</button>`).join('')}</div>` : ''}<ul class="rec-items">${recRows(r)}</ul>
         <div class="rec-actions"><button type="button" class="btn primary" data-act="rec-start" data-id="${r.id}" aria-label="Start ${esc(r.title)}">Start</button></div></div></li>`; }).join('')}</ul>
         <p class="footnote">Suggestions only. They use simple rules built into the app: how long since you trained each movement, how it felt, your next stages and your favourites. Star one to keep it in My Routines, where you can change its sets, reps and rest.</p>`
       : '<div class="card empty">Add some skills, body exercises or lifts to your lists to get recommendations.</div>'}`;
@@ -5585,6 +5662,12 @@
       case 'plan-add': planAddSheet(); break;
       case 'log-any': planAddSheet(null, true); break;
       case 'plan-to-routine': planToRoutine(); break;
+      case 'due-open': {
+        ui.fromHome = false; ui.rtab = 'rec'; ui.detail.routines = null; catOpen.add('rec-due'); state.settings.view = 'routines'; save(); render(); window.scrollTo(0, 0);
+        const card = document.querySelector('[data-prog="due"]');
+        if (card) { window.scrollTo(0, Math.max(0, card.getBoundingClientRect().top + window.scrollY - $('.topbar').offsetHeight - 8)); card.querySelector('.cat-head').focus({ preventScroll: true }); }
+        break;
+      }
       case 'rtab': ui.rtab = b.dataset.rtab; render(); window.scrollTo(0, 0); $(`[data-act=rtab][data-rtab=${ui.rtab}]`).focus({ preventScroll: true }); break;
       case 'tb': travelAct(b); break;
       case 'plan-wod': if (planToday().wod) startWod(wodCfg(planToday().wod)); break;
@@ -5602,6 +5685,11 @@
       case 'kb-chip': case 'kb-surprise': case 'kb-bell': case 'kb-pick': case 'kb-pair': case 'cat-restore': catRestore(b.dataset.v); break;
       case 'own-new': case 'own-add': case 'own-dose': case 'own-swap': case 'own-start': ownAct(b); break;
       case 'kb-how': case 'kb-swap': case 'kb-start': kbAct(b); break;
+      case 'due-by': {
+        state.settings.dueBy = b.dataset.v; Object.keys(ui.recSwap).forEach((k) => { if (k.startsWith('due:')) delete ui.recSwap[k]; }); save(); render();
+        const on = document.querySelector(`[data-act="due-by"][data-v="${b.dataset.v}"]`); if (on) on.focus({ preventScroll: true });
+        break;
+      }
       case 'rec-swap': {
         const { id } = b.dataset; ui.recSwap[id] = b.dataset.next; render();
         const again = document.querySelector(`[data-act="rec-swap"][data-id="${id}"]`); if (again) again.focus({ preventScroll: true });

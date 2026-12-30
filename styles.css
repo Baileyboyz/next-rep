@@ -1285,3 +1285,17 @@ ul.wk-tools { list-style: none; padding: 0; margin-bottom: 0; }
 .me { position: relative; z-index: 1; pointer-events: none; margin-bottom: 8px; }
 .me b { align-self: flex-end; overflow: visible; line-height: 1.1; margin-bottom: -13px; text-shadow: 0 2px 6px rgba(0, 0, 0, .55); }
 :root[data-theme="light"] .me b { text-shadow: 0 1px 4px rgba(255, 255, 255, .7); }
+/* What you've trained least: Body Regions, Zones or Exercises */
+.due-by { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+.due-by .btn { padding-left: 4px; padding-right: 4px; white-space: nowrap; }
+.due-by .btn.on { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+/* Name on the left, photo on the right. */
+.me img { order: 2; margin-left: auto; }
+.rec-items li.due-head { min-height: 0; border-bottom: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 12px 0 2px; }
+.rec-items .due-head h3 { margin: 0; font-size: 17px; }
+.rec-items .due-head small { color: var(--text-3); font-size: 12.5px; white-space: nowrap; }
+.rec-items .due-head ~ li .ex-how b { font-size: 14px; font-weight: 500; }
+.due-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 48px; margin: 0 0 12px; padding: 10px 14px; text-align: left; font-size: 15px; color: var(--text); }
+.due-line b { font-weight: 650; }
+.due-line > span:last-child { color: var(--accent); font-size: 22px; }
+.due-line b { display: block; margin-bottom: 2px; }

@@ -2,6 +2,17 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-30 — Change 20 of 20: "What you've trained least" views (approved, published)
+- Three buttons inside the card on Recommended: Body Regions (upper body, lower body, core), Zones (single muscles) and Exercises. The choice is remembered (`settings.dueBy`).
+- Regions and Zones go by the main muscles of everything logged; Exercises goes by how long since each logged exercise. Anything done today or yesterday goes to the back of the queue.
+- Swap, Start and the star work as before.
+- Also: the dashboard photo moves to the right, with the name on the left.
+- Wording and logic: card renamed "What you’re due for", "Zones" button now "Muscles", "Longest since" now "Most overdue". Exercises shows logged exercises longest ago first, with empty places marked "New to try".
+- Body Regions and Muscles views: each area is a heading with when it was last done, and its exercises listed underneath in smaller print.
+- Strength description now reads "Lifts and machines, with weights suggested from your log."
+- Dashboard: a "What you’re due for" line above Plan Today names the two most overdue areas (or exercises) and opens the card.
+- Offline cache v165.
+
 ## 2026-12-30 — Change 19 of 20: Name and photo (approved, published)
 - Settings has a new "Name and Photo" section: a name or short message (up to 12 characters), six fonts (Stencil, Tall block, Heavy block, Script, Elegant, Handwriting) and an optional phone photo.
 - Both show at the top of the dashboard; nothing shows until one is set. Long, wide text shrinks to fit.
