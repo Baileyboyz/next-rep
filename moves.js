@@ -16,10 +16,28 @@
   L.EQUIPMENT.push(...L.BANDS);
 })();
 
+/* Moving warm-up drills, mainly for running. */
+(function () {
+  'use strict';
+  const L = window.NEXTREP_LIBRARY; if (!L) return;
+  // [key, name, description, standard, cue, cue, fault, primary, secondary]
+  [
+    ['legswingf', 'Leg swing, front to back', 'Loosens the front and back of the hips.', 'Stand tall on one leg, holding a wall if you like, and swing the other leg forwards and back.', 'Start small and let the swing grow.', 'Keep your upper body upright.', 'Forcing the leg high or arching the back.', 'hamstrings quads', 'glutes abs'],
+    ['legswings', 'Leg swing, side to side', 'Loosens the inner thighs and outer hips.', 'Face a wall or stand tall on one leg and swing the other leg out to the side and back across your body.', 'Swing from the hip.', 'Keep your hips facing forwards.', 'Twisting the body to get higher.', 'adductors glutes', 'abs'],
+    ['hipcircle', 'Hip circle', 'Gentle circles to free the hips and lower back.', 'With hands on hips and feet shoulder-width apart, draw slow circles with your hips, changing direction halfway.', 'Keep the knees soft.', 'Make the circles as big as is comfortable.', 'Rushing the circles.', 'glutes lowerback', 'abs obliques'],
+    ['anklecircle', 'Ankle circle', 'Readies the ankles for landing.', 'Lift one foot and roll the ankle in slow circles, changing direction halfway.', 'Move only the foot and ankle.', 'Hold a wall if you need to.', 'Swinging the whole leg.', 'calves', ''],
+    ['buttkicks', 'Butt kicks', 'Running on the spot, heels to the seat.', 'Jog on the spot, bringing each heel up towards your buttocks.', 'Keep the knees pointing down.', 'Stay light on the balls of your feet.', 'Leaning forwards from the hips.', 'hamstrings', 'quads calves glutes'],
+  ].forEach(([key, name, about, standard, cueA, cueB, fault, primary, secondary]) => {
+    L.SKILLS.push([key, name, 'Jumping and conditioning', [], about, [name], [['Start', '30 seconds', 'Easy and controlled']], `Standard: ${standard}\nCues:\n- ${cueA}\n- ${cueB}\nCommon faults:\n- ${fault}`]);
+    L.MUSCLES[key] = [primary.split(' '), secondary ? secondary.split(' ') : []];
+    L.BODYWEIGHT.push(key);
+  });
+})();
+
 /* Ready-made stretch routines: [key, sets, seconds, note]. Starting suggestions only. */
 window.NEXTREP_STRETCH_SETS = (function () {
   const make = (id, title, why, keys) => ({ id, title, why, rows: keys.split(' ').map((k) => [k.replace('*', ''), 2, 30, k.endsWith('*') ? 'each side' : '']) });
-  return [
+  const CLASSICS = [
     make('st-daily', 'Daily flexibility', 'A short all-over routine to keep your range.', 'stcatcow stworld* sthipflex* stham* stchest stchild'),
     make('st-morning', 'Morning wake-up', 'Gentle movement to start the day.', 'stcatcow stneck* stcross* stchest stworld*'),
     make('st-run', 'After running', 'Calves, thighs and hips while you are still warm.', 'stcalf* stham* stquad* sthipflex* stfigure4*'),
@@ -28,6 +46,55 @@ window.NEXTREP_STRETCH_SETS = (function () {
     make('st-desk', 'Desk relief for neck and hips', 'For long spells of sitting.', 'stneck* stchest sthipflex* stfigure4* stneedle*'),
     make('st-evening', 'Evening wind-down', 'Slow, relaxed holds before bed. Breathe out long.', 'stchild sttwist* stfigure4* stfold stbutterfly'),
   ];
+
+  /* Warm-ups: moving drills, done for time, before a run or a workout. */
+  // 'key:seconds:sets', with * for each side.
+  const warm = (id, title, why, list) => ({ id, title, why, warm: true, timed: true, rows: list.split(' ').map((t) => { const [k, secs, sets] = t.split(':'); return [k.replace('*', ''), Number(sets), Number(secs), k.endsWith('*') ? 'each side' : '']; }) });
+  const WARMUPS = [
+    warm('st-w-run', 'Before a run', 'Loosen the hips, knees and ankles, then raise your heart rate.', 'jumpingjack:40:1 hipcircle:30:1 legswingf*:30:1 legswings*:30:1 anklecircle*:20:1 calfraise:30:1 glutebridge:30:1 stworld*:30:1 lunge:40:1 highknees:30:1 buttkicks:30:1'),
+    warm('st-w-any', 'Before any workout', 'A short all-over warm-up.', 'jumpingjack:40:2 stcatcow:30:1 hipcircle:30:1 legswingf*:30:1 inchworm:40:1 airsquat:30:2 stworld*:30:1 highknees:30:1'),
+    warm('st-w-upper', 'Before upper body', 'Shoulders, upper back and trunk.', 'jumpingjack:40:2 stcatcow:30:1 inchworm:40:2 birddog:30:2 shouldertap:30:2'),
+    warm('st-w-lower', 'Before lower body', 'Hips, knees and ankles.', 'jumpingjack:40:1 hipcircle:30:1 legswingf*:30:1 legswings*:30:1 glutebridge:30:2 airsquat:30:2 calfraise:30:1 stworld*:30:1 lunge:40:1'),
+  ];
+
+  /* Sessions by level and length: static holds, fitted to the time. */
+  const LEVELS = [['b', 'Beginner'], ['i', 'Intermediate'], ['a', 'Advanced']];
+  const LENGTHS = [15, 30, 45, 60];
+  const HOLD = { b: 30, i: 45, a: 60 };
+  const SIDED = 'stneck stcross sttricep stwrist stneedle sthipflex stpigeon stfigure4 stworld stquad stham stcalf sttwist'.split(' ');
+  const SHORT = 'stcatcow stneck stchest stcross sthipflex stham stfigure4 stchild'.split(' ');
+  const MEDIUM = 'stcatcow stneck stchest stcross sttricep stlat sthipflex stquad stham stcalf stfigure4 sttwist stbutterfly stchild'.split(' ');
+  const FULL = 'stcatcow stworld stneck stcross sttricep stwrist stneedle stchest stlat stcobra sthipflex stquad stham stcalf stpigeon stfigure4 stbutterfly stfold sttwist stchild'.split(' ');
+  const GENTLE = FULL.filter((k) => k !== 'stpigeon' && k !== 'stworld'); // harder ones left out for beginners
+  const TITLES = {
+    b: ['Gentle reset', 'Easy full body', 'Slow and steady', 'Long unwind'],
+    i: ['Quick mobility', 'Full-body flexibility', 'Head to toe', 'Long mobility'],
+    a: ['Deep reset', 'Deep full body', 'Deep head to toe', 'Deep long session'],
+  };
+  const build = (level, minutes) => {
+    const i = LENGTHS.indexOf(minutes); const secs = HOLD[level];
+    const keys = [SHORT, MEDIUM, level === 'b' ? GENTLE : FULL, level === 'b' ? GENTLE : FULL][i].slice();
+    const cost = (k) => (secs + 10) * (SIDED.includes(k) ? 2 : 1); // 10 seconds to change over
+    const sets = keys.map(() => 1); const room = minutes * 60 + 30;
+    let used = keys.reduce((n, k) => n + cost(k), 0);
+    // Add one hold at a time, to the stretch with the fewest, while it still fits.
+    for (;;) {
+      let next = -1;
+      sets.forEach((n, j) => { if (n < 6 && used + cost(keys[j]) <= room && (next < 0 || n < sets[next])) next = j; });
+      if (next < 0) break;
+      sets[next] += 1; used += cost(keys[next]);
+    }
+    const rows = keys.map((k, j) => [k, sets[j], secs, SIDED.includes(k) ? 'each side' : '']);
+    return { id: `st-s-${level}${minutes}`, level, length: minutes, title: TITLES[level][i], why: `${secs}-second holds. Ease in and breathe slowly.`, rows };
+  };
+  const SESSIONS = LEVELS.flatMap(([l]) => LENGTHS.map((n) => build(l, n)));
+  /* Swap choices: movements for a similar area, in the order they are offered. */
+  const alts = (text) => Object.fromEntries(text.split('|').map((t) => { const [k, ...rest] = t.split(' '); return [k, rest]; }));
+  const SWAPS = alts('stcatcow stchild stcobra sttwist|stworld sthipflex stham stfigure4|stneck stcross stneedle stchest|stcross stneedle sttricep stchest|sttricep stlat stcross|stwrist sttricep stcross|stneedle sttwist stcross stchild|stchest stcobra stlat|stlat stchild sttricep|stcobra stcatcow stchest|sthipflex stquad stworld|stquad sthipflex stworld|stham stfold stcalf|stcalf stham stfold|stpigeon stfigure4 stbutterfly|stfigure4 stpigeon sttwist stbutterfly|stbutterfly stfigure4 stpigeon|stfold stham stchild|sttwist stneedle stfigure4 stcatcow|stchild stcatcow stfold stlat');
+  const WARMSWAPS = alts('jumpingjack highknees buttkicks inchworm birddog|highknees buttkicks jumpingjack mountainclimber|buttkicks highknees jumpingjack|lunge airsquat legswingf stworld glutebridge|legswingf legswings lunge stworld|legswings legswingf hipcircle lunge|hipcircle legswings stworld glutebridge|anklecircle calfraise jumpingjack|calfraise anklecircle jumpingjack|glutebridge birddog airsquat|stworld lunge inchworm legswingf|stcatcow birddog inchworm|inchworm stcatcow birddog stworld|airsquat glutebridge lunge|birddog deadbug stcatcow|shouldertap birddog inchworm');
+  const WARMSIDED = ['stworld', 'legswingf', 'legswings', 'anklecircle'];
+  window.NEXTREP_STRETCH_PLAN = { CLASSICS, WARMUPS, SESSIONS, LEVELS, LENGTHS, SIDED, SWAPS, WARMSWAPS, WARMSIDED };
+  return [...WARMUPS, ...SESSIONS, ...CLASSICS];
 }());
 
 /* The rest of the classic mat repertoire, and ready-made Pilates sessions. Starting suggestions only. */

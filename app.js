@@ -957,7 +957,7 @@
   }
 
   /* ---------- Capsule overview (Skills, Lifts and WODs) ---------- */
-  const FIGS = ['pirgbridge', 'pirghundred', 'pirgrollup', 'pirgpress', 'pirgoverhead', 'pirgsidepress', 'pirgstretch', 'pirgteaser', 'piblcurl', 'piblbridge', 'piblchest', 'pibltoetap', 'pibltwist', 'piblswan', 'piblsidelift', 'piblhundred', 'pibnfootwork', 'pibncircle', 'pibnrollback', 'pibnhundred', 'pibnrow', 'pibnchest', 'pibnsidekick', 'pibnswan', 'pirollover','piopenrocker','picorkscrew','pisinglekick','pidoublekick','pineckpull','pihighscissors','pibicycle','pishoulderbridge','pispinetwist','pijackknife','pihiptwist','pilegpullfront','pilegpullback','pikneelkick','pisidebend','piboomerang','piseal','picrab','pirocking','pibalance','pipushup','kbdl','kbpress','kbrow','kbswing1','kbclean','kbhalo','kbdclean','kbdpress','kbfsquat','stneck','stcross','sttricep','stwrist','stneedle','stchest','stchild','stcatcow','stcobra','sttwist','stlat','sthipflex','stpigeon','stfigure4','stbutterfly','stworld','stquad','stham','stfold','stcalf','pihalfroll','pihundred','pirollup','pilegcircle','pirollball','pisinglestr','pidoublestr','piscissors','picriss','pispine','pisaw','piswan','piswim','pisidekick','piteaser','clamshell','firehydrant','donkeykick','pelvicfloor','pelvictilt','breathing','heelslide','pogohop','bdpull','bdrow','bdface','bdpress','bdohp','bdsquat','bddead','bdwalk','bdcurl','bdtri',
+  const FIGS = ['legswingf', 'legswings', 'hipcircle', 'anklecircle', 'buttkicks', 'pirgbridge', 'pirghundred', 'pirgrollup', 'pirgpress', 'pirgoverhead', 'pirgsidepress', 'pirgstretch', 'pirgteaser', 'piblcurl', 'piblbridge', 'piblchest', 'pibltoetap', 'pibltwist', 'piblswan', 'piblsidelift', 'piblhundred', 'pibnfootwork', 'pibncircle', 'pibnrollback', 'pibnhundred', 'pibnrow', 'pibnchest', 'pibnsidekick', 'pibnswan', 'pirollover','piopenrocker','picorkscrew','pisinglekick','pidoublekick','pineckpull','pihighscissors','pibicycle','pishoulderbridge','pispinetwist','pijackknife','pihiptwist','pilegpullfront','pilegpullback','pikneelkick','pisidebend','piboomerang','piseal','picrab','pirocking','pibalance','pipushup','kbdl','kbpress','kbrow','kbswing1','kbclean','kbhalo','kbdclean','kbdpress','kbfsquat','stneck','stcross','sttricep','stwrist','stneedle','stchest','stchild','stcatcow','stcobra','sttwist','stlat','sthipflex','stpigeon','stfigure4','stbutterfly','stworld','stquad','stham','stfold','stcalf','pihalfroll','pihundred','pirollup','pilegcircle','pirollball','pisinglestr','pidoublestr','piscissors','picriss','pispine','pisaw','piswan','piswim','pisidekick','piteaser','clamshell','firehydrant','donkeykick','pelvicfloor','pelvictilt','breathing','heelslide','pogohop','bdpull','bdrow','bdface','bdpress','bdohp','bdsquat','bddead','bdwalk','bdcurl','bdtri',
     'ctread', 'crower', 'cbike', 'cairbike', 'cski', 'celliptical', 'cstairs', 'deadhang', 'scappullup', 'pikepu', 'boxdip', 'ringpu', 'declinepu', 'shouldertap', 'mountainclimber', 'bicycle', 'russiantwist', 'vup', 'deadbug', 'legraise', 'cossack', 'wallsit', 'broadjump', 'tuckjump', 'bearcrawl', 'birddog', 'calfraise', 'glutebridge', 'highknees', 'inchworm', 'jumpingjack', 'nordic', 'sideplank', 'superman', 'mhack', 'mlegcurl', 'mlyingcurl', 'mcalf', 'mabduct', 'madduct', 'mkickback', 'mincline', 'mpecdeck', 'mcrossover', 'mrow', 'mmachinerow', 'mrevdeck', 'mbackext', 'mshoulder', 'mlateral', 'mcurl', 'mpreacher', 'mcablecurl', 'mpushdown', 'mabcrunch', 'mcablecrunch', 'msmithsq', 'msmithbench', 'mlegpress', 'mpulldown', 'mchest', 'mlegext', 'bmu', 'pullup', 'c2b', 't2b', 'hspu', 'du', 'squat', 'deadlift', 'bench', 'ohp', 'clean', 'snatch', 'fran', 'cindy', 'murph',
     'pushpress', 'curl', 'cj', 'dbcurl', 'dbbench', 'dbohp', 'fsquat', 'hpclean', 'ohsquat', 'pclean', 'psnatch', 'daniel',
     'rmu', 'ringdip', 'hswalk', 'pistol', 'rope', 'pushup', 'wallwalk',
@@ -2438,9 +2438,12 @@
     routine: { save: (ids) => saveRoutineOrder(ids), remove: (id) => removeRoutineItem(id) },
     plan: { save: (ids) => savePlanOrder(ids), remove: (id) => removePlanItem(id) },
     favs: { remove: (id) => removeFav(id) }, // always A to Z
+    strows: { remove: (slot, ul) => stRemove(ul.dataset.owner, Number(slot)) },
     catkb: { save: (ids) => saveCatOrder('kb', ids) },
     catkbs: { save: (ids) => saveCatOrder('kbs', ids) },
     catst: { save: (ids) => saveCatOrder('stretch', ids) },
+    catstw: { save: (ids) => saveCatOrder('stretchw', ids) },
+    catsts: { save: (ids) => saveCatOrder('stretchs', ids) },
     catpi: { save: (ids) => saveCatOrder('pilates', ids) },
     lifts: { save: (ids) => saveLiftOrder(ids), remove: (id) => { render(); deleteLift(id); } }, // asks first if it has sessions
     // Logged history: a swipe only shows Delete, which has to be tapped.
@@ -3750,7 +3753,7 @@
     let name; let note = ''; let items;
     if (kind === 'kb') { const r = KB.ALL.find((x) => x.id === id); name = kbName(r); note = r.why; items = () => kbItems(r); }
     else if (kind === 'pi') { const r = PI.SESSIONS.find((x) => x.id === id); name = piName(r); note = r.why; items = () => stItems(r); }
-    else if (kind === 'st') { const r = STS.find((x) => x.id === id); name = `Stretch: ${r.title}`; note = r.why; items = () => stItems(r); }
+    else if (kind === 'st') { const r = STS.find((x) => x.id === id); name = stName(r); note = r.why; items = () => stItems(r); }
     else { const r = recommended().find((x) => x.id === id); if (!r) return; name = r.title; items = () => recItems(r); }
     const redraw = () => { save(); render(); const b = document.querySelector(`[data-act="rt-star"][data-from="${from}"]`); if (b) b.focus({ preventScroll: true }); };
     const had = starred(from, name);
@@ -3772,7 +3775,7 @@
     return [...list].sort((a, b) => at(a) - at(b)); // new routines go to the end
   };
   function saveCatOrder(group, ids) { state.settings.catOrder = Object.assign({}, state.settings.catOrder, { [group]: ids }); save(); render(); }
-  const catCard = (r, meta, body) => { const open = catOpen.has(r.id); const kb = r.id.startsWith('kb-'); const kind = r.id.slice(0, 2); const title = kind === 'pi' ? piName(r) : kb ? kbName(r) : `Stretch: ${r.title}`; const off = kb && kbPlan(r).pair && !kbPlan(r).weights.length; return `<li class="card rt-card prog-item cat-item ${open ? 'open' : ''}" data-prog="${r.id}">
+  const catCard = (r, meta, body) => { const open = catOpen.has(r.id); const kb = r.id.startsWith('kb-'); const kind = r.id.slice(0, 2); const title = kind === 'pi' ? piName(r) : kb ? kbName(r) : stName(r); const off = kb && kbPlan(r).pair && !kbPlan(r).weights.length; return `<li class="card rt-card prog-item cat-item ${open ? 'open' : ''}" data-prog="${r.id}">
       <button type="button" class="prog-row cat-head" data-act="cat-open" data-id="${r.id}" aria-expanded="${open}" aria-controls="${r.id}-body" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"><span><b id="${r.id}">${esc(r.title)}</b><small>${meta}</small></span><span class="chev">${I.chev}</span></button>
       ${starBtn(`${kind}:${r.id}`, title, r.title, off)}
       <div class="cat-body" id="${r.id}-body" ${open ? '' : 'hidden'}>${body}</div></li>`; };
@@ -3827,31 +3830,107 @@
   }
   /* ---------- Stretch routines (sets in moves.js) ---------- */
   const STS = window.NEXTREP_STRETCH_SETS || [];
-  const stItems = (r) => r.rows.map(([key, sets, reps]) => { const lib = tbLib(key); const x = tbOwn(lib) || ownItem('skills', null, key); return newRoutineItem('skills', x, { sets, reps }); });
+  const STP = window.NEXTREP_STRETCH_PLAN;
+  const stName = (r) => (r.level ? `Stretch: ${STP.LEVELS.find(([k]) => k === r.level)[1]}, ${r.length} minutes` : r.warm ? `Warm-up: ${r.title}` : `Stretch: ${r.title}`);
+  // Recommended stand-ins for a row (the original first), and everything that could replace it.
+  const stArea = (r, key) => [key, ...((r.warm ? STP.WARMSWAPS : STP.SWAPS)[key] || [])].filter((k) => !(r.level === 'b' && k !== key && (k === 'stpigeon' || k === 'stworld')));
+  const stPool = (r) => [...new Set(Object.entries(r.warm ? STP.WARMSWAPS : STP.SWAPS).flatMap(([k, list]) => [k, ...list]))];
+  // Slots swiped off a routine (settings.stOff), and the rows that are left with your swaps applied.
+  const stOff = (r) => (STS.includes(r) && (state.settings.stOff || {})[r.id]) || [];
+  const stRows = (r) => { const off = stOff(r); return stAll(r).filter((row, i) => !off.includes(i)); };
+  const stTime = (rows) => rows.reduce((n, [, sets, secs, note]) => n + sets * (secs + 5) * (note ? 2 : 1), 0);
+  function stSetOff(r, slots) {
+    state.settings.stOff = Object.assign({}, state.settings.stOff, { [r.id]: slots }); save(); render();
+  }
+  function stRemove(id, slot) {
+    const r = STS.find((x) => x.id === id); if (!r) return;
+    const before = stOff(r);
+    if (before.includes(slot)) return;
+    if (stRows(r).length < 2) { render(); toast('A routine needs at least one movement'); return; }
+    stSetOff(r, [...before, slot]);
+    toast('Removed', () => stSetOff(r, before));
+  }
+  // Swapped rows in every slot. Sets are adjusted so the time stays about the same.
+  function stAll(r) {
+    const swaps = STP && STS.includes(r) ? (state.settings.stSwap || {})[r.id] : null;
+    if (!swaps) return r.rows;
+    return r.rows.map((row, i) => {
+      const key = swaps[i]; if (!key || !stPool(r).includes(key)) return row;
+      const sided = (r.warm ? STP.WARMSIDED : [...STP.SIDED, 'stworld']).includes(key);
+      return [key, Math.max(1, Math.round(row[1] * (row[3] ? 2 : 1) / (sided ? 2 : 1))), row[2], sided ? 'each side' : ''];
+    });
+  }
+  function stPut(r, slot, key) {
+    const all = Object.assign({}, state.settings.stSwap); const mine = Object.assign({}, all[r.id]);
+    if (key === r.rows[slot][0]) delete mine[slot]; else mine[slot] = key;
+    all[r.id] = mine; state.settings.stSwap = all; save(); closeSheet(); render();
+    const again = document.querySelector(`[data-act="st-swap"][data-id="${r.id}"][data-v="${slot}"]`); if (again) again.focus({ preventScroll: true });
+    toast(`Swapped to ${shortName(tbPeek(tbLib(key)))}`);
+  }
+  // A list with pictures: movements for the same area first, the rest on request.
+  function stSwap(r, slot) {
+    const orig = r.rows[slot][0]; const now = stAll(r)[slot][0]; const area = stArea(r, orig);
+    const used = stRows(r).map((row) => row[0]);
+    const pick = (key) => {
+      const x = tbPeek(tbLib(key));
+      const note = [key === now ? 'Selected now' : used.includes(key) ? 'Already in this routine' : '', key === orig && key !== now ? 'The original' : ''].filter(Boolean).join(' · ');
+      return `<li class="st-row"><button type="button" class="kb-row ${key === now ? 'on' : ''}" data-pick="${key}" aria-pressed="${key === now}"><img src="${figOf(x)}" alt="" width="52" height="52" loading="lazy"><span><b>${esc(shortName(x))}</b>${note ? `<small>${note}</small>` : ''}</span></button></li>`;
+    };
+    const rest = stPool(r).filter((k) => !area.includes(k) && k !== now);
+    const all = r.warm ? 'Show all warm-up movements' : 'Show all stretches';
+    openSheet(`<div class="sheet-head"><h2 id="sheetTitle">Swap ${esc(shortName(tbPeek(tbLib(now))))}</h2><button type="button" class="icon-btn" data-x="close" aria-label="Close">✕</button></div>
+      ${area.includes(now) ? '' : `<h3 class="sheet-sub">Your choice</h3><ul class="rec-items kb-items">${pick(now)}</ul>`}<h3 class="sheet-sub">For the same area</h3><ul class="rec-items kb-items">${area.map(pick).join('')}</ul>
+      <button type="button" class="btn block" data-x="all">${all}</button>
+      <ul class="rec-items kb-items" data-x="rest" hidden>${rest.map(pick).join('')}</ul>`, (root) => {
+      root.querySelector('[data-x=close]').onclick = closeSheet;
+      root.querySelector('[data-x=all]').onclick = (e) => { e.currentTarget.hidden = true; root.querySelector('[data-x=rest]').hidden = false; };
+      root.querySelectorAll('[data-pick]').forEach((b) => { b.onclick = () => stPut(r, slot, b.dataset.pick); });
+    });
+  }
+  const stItems = (r) => stRows(r).map(([key, sets, reps]) => { const lib = tbLib(key); const x = tbOwn(lib) || ownItem('skills', null, key); return newRoutineItem('skills', x, { sets, reps }); });
   function renderStretchRoutines() {
-    const cards = catOrder('stretch', STS).map((r) => {
+    const pick = Object.assign({ level: 'b', len: 'all' }, state.settings.stretch);
+    const card = (r) => {
       const worked = { primary: [], secondary: [] };
-      const mins = Math.ceil(r.rows.reduce((n, [, sets, secs, note]) => n + sets * (secs + 5) * (note ? 2 : 1), 0) / 60);
-      const rows = r.rows.map(([key, sets, secs, note]) => {
+      const off = stOff(r); const all = stAll(r); const kept = stRows(r);
+      // Sessions keep their named length until something is removed, then shrink in proportion.
+      const mins = Math.max(1, off.length ? Math.round((r.length || Math.ceil(stTime(all) / 60)) * stTime(kept) / stTime(all)) : r.length || Math.ceil(stTime(all) / 60));
+      const rows = all.map(([key, sets, secs, note], slot) => {
+        if (off.includes(slot)) return '';
         const x = tbPeek(tbLib(key)); const g = GUIDE.muscles(x.key);
         worked.primary.push(...g.primary); worked.secondary.push(...g.secondary);
-        return `<li><button type="button" class="kb-row" data-act="st-how" data-v="${key}" aria-label="How to do ${esc(shortName(x))}"><img src="${figOf(x)}" alt="" width="52" height="52"><span><b>${esc(shortName(x))}</b><small>${sets} × ${secs} seconds${note ? ` · ${note}` : ''}</small></span></button></li>`;
+        return `<li class="st-row st-item prog-item" data-prog="${slot}"><button type="button" class="prog-del" data-act="swipe-del" data-id="${slot}" tabindex="-1" aria-hidden="true"><span>Remove</span></button><div class="prog-row"><button type="button" class="kb-row" data-act="st-how" data-v="${key}" aria-label="How to do ${esc(shortName(x))}"><img src="${figOf(x)}" alt="" width="52" height="52"><span><b>${esc(shortName(x))}</b><small>${sets} × ${secs} seconds${note ? ` · ${note}` : ''}</small></span></button><button type="button" class="btn sm" data-act="st-swap" data-id="${r.id}" data-v="${slot}" aria-label="Swap ${esc(shortName(x))} for another">Swap</button></div></li>`;
       }).join('');
       const primary = [...new Set(worked.primary)]; const secondary = [...new Set(worked.secondary)].filter((m) => !primary.includes(m));
-      return catCard(r, `${r.rows.length} stretches · about ${mins} minutes`, `<p class="rec-why">${esc(r.why)}</p>
-        <ul class="rec-items kb-items">${rows}</ul>
-        ${catMap('Muscles stretched', primary, secondary)}
+      return catCard(r, `${kept.length} ${r.warm ? (kept.length === 1 ? 'movement' : 'movements') : (kept.length === 1 ? 'stretch' : 'stretches')} · about ${mins} minute${mins === 1 ? '' : 's'}`, `<p class="rec-why">${esc(r.why)}</p>
+        <ul class="rec-items kb-items prog-list" data-hold="strows" data-owner="${r.id}">${rows}</ul><p class="hint-line prog-hint">Swipe left to remove.</p>
+        ${off.length ? `<button type="button" class="btn block" data-act="st-restore" data-id="${r.id}">Restore removed ${r.warm ? 'movements' : 'stretches'}</button>` : ''}
+        ${catMap(r.warm ? 'Muscles used' : 'Muscles stretched', primary, secondary)}
         <div class="rec-actions"><button type="button" class="btn primary" data-act="st-start" data-id="${r.id}" aria-label="Start ${esc(r.title)}">Start</button></div>`);
-    }).join('');
-    return `<p class="hint-line">Ease in without bouncing, and stop if anything hurts. Tap to open. Hold to move. Star to save to My Routines.</p><ul class="rt-list prog-list" data-hold="catst">${cards}</ul>
+    };
+    const chips = (label, what, list) => `<h2 class="tb-h">${label}</h2><div class="tb-chips" role="group" aria-label="${label}">${list.map(([v, l]) => `<button type="button" class="tb-chip ${pick[what] === v ? 'on' : ''}" data-act="st-chip" data-id="${what}" data-v="${v}" aria-pressed="${pick[what] === v}">${l}</button>`).join('')}</div>`;
+    const list = (group, hold, items) => `<ul class="rt-list prog-list" data-hold="${hold}">${catOrder(group, items).map(card).join('')}</ul>`;
+    const sessions = STP.SESSIONS.filter((r) => r.level === pick.level && (pick.len === 'all' || String(r.length) === pick.len));
+    return `<p class="hint-line">Ease in without bouncing, and stop if anything hurts. Tap to open. Hold to move. Star to save to My Routines.</p>
+      <h2 class="tb-h">Warm up before runs and workouts</h2>${list('stretchw', 'catstw', STP.WARMUPS)}
+      ${chips('Level', 'level', STP.LEVELS)}${chips('Length', 'len', [['all', 'All'], ...STP.LENGTHS.map((n) => [String(n), `${n} min`])])}
+      ${list('stretchs', 'catsts', sessions)}
+      <h2 class="tb-h">Classic routines</h2>${list('stretch', 'catst', STP.CLASSICS)}
       <button type="button" class="btn block" data-act="nav" data-view="stretches">All stretches</button>
       <p class="footnote">Suggestions only. All stretches is where you log, add or edit single ones.</p>`;
   }
   function stAct(b) {
     const { act, v, id } = b.dataset;
     if (act === 'st-how') { const lib = tbLib(v); howSheet(lib.kind, tbPeek(lib)); return; }
+    if (act === 'st-swap') { const found = STS.find((x) => x.id === id); if (found) stSwap(found, Number(v)); return; }
+    if (act === 'st-chip') {
+      state.settings.stretch = Object.assign({}, state.settings.stretch, { [id]: v }); save(); render();
+      const again = document.querySelector(`[data-act="st-chip"][data-id="${id}"][data-v="${v}"]`); if (again) again.focus({ preventScroll: true });
+      return;
+    }
     const r = STS.find((s) => s.id === id); if (!r) return;
-    if (act === 'st-start') startGuide(`Stretch: ${r.title}`, stItems(r), r);
+    if (act === 'st-restore') { stSetOff(r, []); return; }
+    if (act === 'st-start') startGuide(stName(r), stItems(r), r);
   }
   /* ---------- Follow-along player for stretch and Pilates routines ---------- */
   // Each set (and each side) is one step. Time comes from the clock; leaving the app pauses it.
@@ -3861,7 +3940,8 @@
   // Which built-in rows are done on each side.
   const eachSide = (key, from) => {
     const src = STS.concat(PI.SESSIONS); const own = src.find((r) => from && from.endsWith(`:${r.id}`));
-    return (own ? [own] : src).some((r) => r.rows.some((row) => row[0] === key && row[3]));
+    const row = own && stRows(own).find((x) => x[0] === key);
+    return row ? !!row[3] : src.some((r) => r.rows.some((x) => x[0] === key && x[3]));
   };
   function isGuided(r) {
     const found = r.items.filter(planFind);
@@ -3870,9 +3950,11 @@
   }
   function guideSteps(items, from) {
     const steps = []; const list = items.filter(planFind);
+    const clocked = STS.some((r) => r.timed && from && from.endsWith(`:${r.id}`));
     list.forEach((it, m) => {
-      const x = planFind(it); const movement = it.movement || x.movements[0] || shortName(x);
-      const timed = unitOf(movement) === 'seconds' || isStretch(x);
+      const x = planFind(it); let movement = it.movement || x.movements[0] || shortName(x);
+      const timed = clocked || unitOf(movement) === 'seconds' || isStretch(x);
+      if (clocked && unitOf(movement) !== 'seconds') movement = `${movement.replace(/\s*\([^)]*\)\s*$/, '')} (seconds)`;
       const amount = Number(it.reps) || (timed ? 30 : 8);
       // A set of reps gets at least 50 seconds; the hundred is counted at a beat a second.
       const secs = timed ? amount : Math.max(50, x.key.endsWith('hundred') ? amount : amount * 5);
@@ -3921,7 +4003,7 @@
       <p class="timer-name">Movement ${step.m + 1} of ${moves}</p>
       <img class="guide-fig" src="${MOVING.includes(step.x.key) && !g.paused && !reducedMotion() ? `./figs/${step.x.key}_move.webp` : figOf(step.x)}" alt="">
       <p class="timer-set" aria-live="polite">${esc(shortName(step.x))}</p>
-      <p class="guide-what">${ready ? 'Get ready · ' : ''}${step.timed ? `Hold ${step.amount} seconds` : `${step.amount} ${step.x.key.endsWith('hundred') ? 'beats' : 'slow reps'}`}${extra ? ` · ${extra}` : ''}</p>
+      <p class="guide-what">${ready ? 'Get ready · ' : ''}${step.timed ? `${isStretch(step.x) || isPilates(step.x) ? 'Hold ' : ''}${step.amount} seconds` : `${step.amount} ${step.x.key.endsWith('hundred') ? 'beats' : 'slow reps'}`}${extra ? ` · ${extra}` : ''}</p>
       <p class="timer-clock"></p>
       <p class="timer-sub">${esc(cue)}</p>
       <p class="timer-next">${next ? `Next: ${esc(next.m === step.m ? [next.side || shortName(next.x), next.side ? '' : `set ${next.s + 1}`].filter(Boolean).join(', ') : shortName(next.x))}` : 'Last one'}</p>
@@ -4999,6 +5081,7 @@
 
     function begin(target, x, y) {
       stop(); swallow = 0;
+      if (open && !open.isConnected) open = null; // the list was redrawn since
       const li = target.closest && target.closest('.prog-item');
       if (open && open !== li) { shut(); if (li) swallow = Date.now() + 700; return; }
       if (!li || target.closest('.prog-del, input, select, textarea')) return; // typing and pickers work as usual
@@ -5049,7 +5132,7 @@
     document.addEventListener('click', (e) => { if (Date.now() < swallow && e.target.closest('.prog-row, .dash-item, .tool-item')) { swallow = 0; e.preventDefault(); e.stopPropagation(); } }, true);
     // Keyboard: Alt with the arrows moves, Delete removes.
     document.addEventListener('keydown', (e) => {
-      const li = e.target.matches?.('.prog-row, .stage-tap') && e.target.closest('.prog-item'); if (!li) return; // not from a field inside a card
+      const li = e.target.matches?.('.prog-row, .stage-tap, .st-item .kb-row') && e.target.closest('.prog-item'); if (!li) return; // not from a field inside a card
       const ids = [...li.parentNode.children].filter((el) => el.matches('.prog-item')).map((el) => el.dataset.prog); const id = li.dataset.prog; const i = ids.indexOf(id);
       if (e.key === 'Delete' || e.key === 'Backspace') { if (listOf(li).remove) { e.preventDefault(); listOf(li).remove(id, li.parentNode); } return; }
       const to = !e.altKey ? -1 : e.key === 'ArrowUp' ? i - 1 : e.key === 'ArrowDown' ? i + 1 : -1;
@@ -5204,7 +5287,7 @@
       case 'tb': travelAct(b); break;
       case 'plan-wod': if (planToday().wod) startWod(wodCfg(planToday().wod)); break;
       case 'plan-wod-x': { const plan = planToday(); const w = plan.wod; delete plan.wod; save(); render(); toast('Workout removed', () => { plan.wod = w; save(); render(); }); break; }
-      case 'st-how': case 'st-start': stAct(b); break;
+      case 'st-chip': case 'st-restore': case 'st-swap': case 'st-how': case 'st-start': stAct(b); break;
       case 'pi-pick': state.settings.pilates = Object.assign(piPick(), { [b.dataset.what]: b.dataset.v }); save(); render(); break;
       case 'pi-prop': {
         const have = piPick().props; const v = b.dataset.v;

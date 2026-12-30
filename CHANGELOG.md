@@ -2,6 +2,15 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-30 — Change 15 of 20 (approved, published)
+- Stretches: four warm-ups at the top (before a run, any workout, upper body, lower body). They use moving drills run on the follow-along clock and log as seconds.
+- Stretches: Level (Beginner 30 s holds, Intermediate 45 s, Advanced 60 s) and Length (All, 15, 30, 45, 60 min) choices with 12 new sessions; times include 10-second change-overs. The seven earlier routines stay under "Classic routines".
+- Swap button on every stretch and warm-up movement: opens a list with pictures of recommended stand-ins for the same area (curated lists), plus "Show all stretches" / "Show all warm-up movements" for a free choice. Keeps the time about the same and is remembered (`settings.stSwap`). Beginner sessions don't recommend the pigeon or world's greatest stretch. A copy already saved to My Routines keeps what was saved.
+- Five running warm-up moves with new pictures: leg swing front to back, leg swing side to side, hip circle, ankle circle, butt kicks. Added to "Before a run", "Before any workout" and "Before lower body", and to the warm-up Swap lists. They also appear with the other bodyweight movements under Jumping and conditioning. "Before a run" is now 11 movements, about 9 minutes, mostly one set each.
+- Swipe left to remove on warm-up and stretch routine movements (same gesture as Plan Today, with Undo). The movement count, time and muscle map update; a shortened session's time shrinks in proportion to its named length. Remembered in `settings.stOff`; "Restore removed movements/stretches" shows only when something is missing. At least one movement stays. Also fixed: the first swipe after tapping Delete/Remove on any swipe list is no longer ignored.
+- Offline cache v141.
+- Roadmap: Pilates added to change 17 ("Make your own"); order unchanged.
+
 ## 2026-12-29 — Change 14 of 20 (approved, published)
 - Kettlebell now has Level (Beginner, Intermediate, Advanced) and Length (All, 15, 30, 45, 60 min) choices like Pilates Studio, with 12 new single-kettlebell sessions built from the existing nine movements. Times are estimates that include rests and a few minutes to get ready and cool down; sets are fitted to the length.
 - The six earlier routines stay, under "Classic routines" (including the double-kettlebell ones). Star, Start and Timer work on all of them; the chosen level and length are remembered.

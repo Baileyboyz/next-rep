@@ -1221,3 +1221,12 @@ ul.wk-tools { list-style: none; padding: 0; margin-bottom: 0; }
 .tb-name { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; min-height: 32px; }
 .plan-how { margin-bottom: 10px; }
 .how-about { margin: 0 0 8px; }
+.kb-items li.st-row { display: flex; align-items: center; gap: 10px; }
+.st-row .kb-row { flex: 1; min-width: 0; }
+.st-row > .btn { flex: none; }
+.kb-items li.st-item { display: block; }
+.st-item > .prog-row { display: flex; align-items: center; gap: 10px; }
+.st-item .prog-row > .btn { flex: none; }
+/* The open card also has the "open" class, so only the swiped row may show Remove. */
+.cat-item .st-item .prog-del { visibility: hidden; }
+.cat-item .st-item.open .prog-del { visibility: visible; }
