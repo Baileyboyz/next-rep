@@ -2519,7 +2519,6 @@
   }
   // Rows for the order lists in Settings: hold to move, no arrows.
   const holdRows = (list) => list.map(([k, label, ico], i) => `<li class="prog-item" data-prog="${k}"><div class="prog-row" tabindex="0" role="group" aria-label="${label}, ${i + 1} of ${list.length}" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown">${ico ? `<span class="tool-ico">${I[ico]}</span>` : ''}<span>${label}</span></div></li>`).join('');
-  const dashOrderRows = () => holdRows(dashOrder(state.settings.dashOrder).map((k) => [k, DASH_SECTIONS[k]]));
   function orderedViews() {
     const home = VIEWS.filter(([k]) => k === 'home');
     return home.concat(tabOrder(state.settings.tabOrder).map((k) => VIEWS.find((x) => x[0] === k)));
@@ -4820,11 +4819,6 @@
       <ol class="tab-order prog-list" data-hold="tabs">${tabOrderRows()}</ol>
       <button type="button" class="btn sm ghost block" data-x="taborder">Reset to original order</button>
       </div></details>
-      <details class="set-sec" name="settings"><summary><h3 class="sheet-sub">Dashboard order</h3>${I.chev}</summary><div class="set-body">
-      <p class="muted">Hold to move. The sections under “Today” on Home.</p>
-      <ol class="tab-order dash-order prog-list" data-hold="dash">${dashOrderRows()}</ol>
-      <button type="button" class="btn sm ghost block" data-x="dashorder">Reset to original order</button>
-      </div></details>
       <details class="set-sec" name="settings"><summary><h3 class="sheet-sub">Import and spreadsheets</h3>${I.chev}</summary><div class="set-body">
       <div class="kv"><span>Storage</span><b>${store.persistent ? 'Saved on this device' : 'Temporary (blocked here)'}</b></div>
       <div class="kv"><span>Weights</span><b>Stored in kg · shown in ${unitLabel()}</b></div>
@@ -4868,7 +4862,6 @@
         root.querySelector(`[data-x=${reset}]`).onclick = () => set();
       };
       orderList('tabs', 'tabOrder', tabOrder, tabOrderRows, 'taborder');
-      orderList('dash', 'dashOrder', dashOrder, dashOrderRows, 'dashorder');
       root.querySelector('[data-x=json]').onclick = () => { closeSheet(); exportJSON(); };
       root.querySelector('[data-x=csv]').onclick = () => { closeSheet(); exportStagesCSV(); };
       root.querySelector('[data-x=csvr]').onclick = () => { closeSheet(); exportRepsCSV(); };
