@@ -1352,15 +1352,13 @@
     const side = (k, box, label) => `<div class="mm-side"><svg viewBox="${box}" aria-hidden="true" focusable="false">${Object.entries(ANATOMY[k]).map(([m, d]) => `<path${cls(m)}${m ? ` data-m="${m}"` : ''} d="${d}"/>`).join('')}</svg><span>${label}</span></div>`;
     return `<div class="mm-body" role="img" aria-label="Muscle map. Primary: ${esc(muscleNames(g.primary) || 'none')}. Secondary: ${esc(muscleNames(g.secondary) || 'none')}.">${side('front', '40 80 644 1290', 'Front')}${side('back', '764 80 644 1290', 'Back')}</div>`;
   }
-  const noVideo = '<p class="no-video">No demo video for this one yet.</p>';
   function guideHTML(g, editBtn = '') {
     const has = g.primary.length || g.secondary.length;
     return `<section class="howto mm" aria-label="Muscles used"><div class="howto-head"><h3>Muscles used</h3>${editBtn}</div>
         ${muscleMapSVG(g)}
         ${has ? `<dl class="mm-key"><div><dt><i class="k1"></i>Primary</dt><dd>${esc(muscleNames(g.primary) || 'None')}</dd></div><div><dt><i class="k2"></i>Secondary</dt><dd>${esc(muscleNames(g.secondary) || 'None')}</dd></div></dl>` : `<p class="howto-empty">No muscles marked yet.${editBtn ? ' Tap Edit to choose them.' : ''}</p>`}</section>
       <section class="howto" aria-label="How to do it"><div class="howto-head"><h3>How to do it</h3></div>
-        <div class="howto-body">${g.howTo ? formatHowTo(g.howTo) : `<p class="howto-empty">No technique notes yet.${editBtn ? ' Tap Edit to add your own.' : ''}</p>`}</div></section>
-      ${noVideo}`;
+        <div class="howto-body">${g.howTo ? formatHowTo(g.howTo) : `<p class="howto-empty">No technique notes yet.${editBtn ? ' Tap Edit to add your own.' : ''}</p>`}</div></section>`;
   }
 
   /* ---------- Lift log: actions ---------- */
@@ -2714,12 +2712,11 @@
         if (it.kind === 'lifts') main = guideHTML(liftGuide(own || x));
         else if (isBodySkill(x)) { const m = GUIDE.muscles(x.key); main = guideHTML({ primary: m.primary, secondary: m.secondary, howTo: exerciseHowTo(x) }); }
         else {
-          const texts = new Set(x.stages.map((s) => s.howTo)); const one = texts.size === 1 ? [...texts][0] : ''; const clips = x.stages.some((s) => demoOf(x, s));
+          const texts = new Set(x.stages.map((s) => s.howTo)); const one = texts.size === 1 ? [...texts][0] : '';
           const label = (s) => `<span class="stage-text"><b>${esc(s.name)}</b>${s.criterion ? `<span>${esc(s.criterion)}</span>` : ''}</span>`;
           main = `${one ? `<section class="howto" aria-label="How to do it"><div class="howto-head"><h3>How to do it</h3></div><div class="howto-body">${formatHowTo(one)}</div></section>` : ''}
             <h3 class="sheet-sub">${x.stages.length} stage${x.stages.length === 1 ? '' : 's'}</h3>${one ? '' : '<p class="hint-line">Tap a stage for its how-to.</p>'}
-            <ol class="lib-stages">${x.stages.map((s) => `<li>${one || !(s.howTo || demoOf(x, s)) ? `<div class="lib-stage">${label(s)}</div>` : `<details data-demo="${demoOf(x, s)}"><summary class="lib-stage">${label(s)}${demoOf(x, s) ? `<span class="lib-clip">${I.play || ''}Video</span>` : ''}</summary><div class="lib-demo"></div><div class="howto-body">${formatHowTo(s.howTo)}</div></details>`}</li>`).join('')}</ol>
-            ${clips ? '' : noVideo}`;
+            <ol class="lib-stages">${x.stages.map((s) => `<li>${one || !(s.howTo || demoOf(x, s)) ? `<div class="lib-stage">${label(s)}</div>` : `<details data-demo="${demoOf(x, s)}"><summary class="lib-stage">${label(s)}${demoOf(x, s) ? `<span class="lib-clip">${I.play || ''}Video</span>` : ''}</summary><div class="lib-demo"></div><div class="howto-body">${formatHowTo(s.howTo)}</div></details>`}</li>`).join('')}</ol>`;
         }
         const about = it.kind === 'lifts' ? it.info() : x.description;
         page.innerHTML = `<div class="lib-top lib-pagebar"><button type="button" class="btn sm ghost" data-x="back">${I.back || '‹'} Library</button>
@@ -3751,7 +3748,7 @@
   }
   function kbHow(key) {
     const x = tbPeek(tbLib(key));
-    openSheet(`<h2 id="sheetTitle">${esc(shortName(x))}</h2><img class="kb-fig" src="${figOf(x)}" alt="">${guideHTML(liftGuide(x))}<div class="sheet-actions"><button type="button" class="btn primary" data-x="close">Done</button></div>`, (root) => { root.querySelector('[data-x=close]').onclick = closeSheet; });
+    openSheet(`<div class="sheet-head"><h2 id="sheetTitle">${esc(shortName(x))}</h2><button type="button" class="icon-btn how-done" data-x="close" aria-label="Close">✕</button></div><img class="kb-fig" src="${figOf(x)}" alt="">${guideHTML(liftGuide(x))}`, (root) => { root.closest('.sheet').scrollTop = 0; root.querySelector('[data-x=close]').onclick = closeSheet; });
   }
   function kbAct(b) {
     const k = kbState(); const { act, v, id } = b.dataset;
@@ -3792,7 +3789,7 @@
     const { act, v, id } = b.dataset;
     if (act === 'st-how') {
       const x = tbPeek(tbLib(v)); const m = GUIDE.muscles(x.key);
-      openSheet(`<h2 id="sheetTitle">${esc(shortName(x))}</h2><img class="kb-fig" src="${figOf(x)}" alt="">${guideHTML({ primary: m.primary, secondary: m.secondary, howTo: exerciseHowTo(x) })}<div class="sheet-actions"><button type="button" class="btn primary" data-x="close">Done</button></div>`, (root) => { root.querySelector('[data-x=close]').onclick = closeSheet; });
+      openSheet(`<div class="sheet-head"><h2 id="sheetTitle">${esc(shortName(x))}</h2><button type="button" class="icon-btn how-done" data-x="close" aria-label="Close">✕</button></div><img class="kb-fig" src="${figOf(x)}" alt="">${guideHTML({ primary: m.primary, secondary: m.secondary, howTo: exerciseHowTo(x) })}`, (root) => { root.closest('.sheet').scrollTop = 0; root.querySelector('[data-x=close]').onclick = closeSheet; });
       return;
     }
     const r = STS.find((s) => s.id === id); if (!r) return;

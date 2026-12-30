@@ -2,6 +2,11 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-29 — Change 4 of 20 (approved, published)
+- Removed "No demo video for this one yet" everywhere.
+- Kettlebell, Stretches and Pilates how-to pages: the large bottom "Done" is now an "X" close button at the top right, in the chosen highlight colour, and it stays there while scrolling. The page now opens at the top.
+- Offline cache v123.
+
 ## 2026-12-29 — Changes 2 and 3 of 20 (approved, published)
 - Tapping the Next Rep logo or name goes to the dashboard, like Home (`index.html`: `.brand` is now a button with data-view="home"; small `button.brand` reset at end of `styles.css`).
 - Settings "Button order" is now "Arrange Header Categories" (`app.js`).

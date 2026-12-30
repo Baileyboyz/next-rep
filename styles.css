@@ -665,7 +665,6 @@ details[open] > summary.lib-stage::after { content: '–'; }
 .lib-clip svg { width: 14px; height: 14px; }
 .lib-clip + * { margin-left: 0; }
 .lib-stages .howto-body { padding: 2px 0 12px; }
-.no-video { margin: 14px 0 4px; font-size: 13px; color: var(--text-3); text-align: center; }
 .lift-guide { padding: 14px 16px 16px; }
 .lift-guide .howto + .howto, #lib-page .howto + .howto { margin-top: 12px; }
 .mm-body { display: flex; justify-content: center; gap: 12px; margin: 6px 0 12px; }
@@ -1186,3 +1185,6 @@ p.td-line { min-height: 32px; }
 
 /* The logo and name also go to the dashboard */
 button.brand { appearance: none; background: none; border: 0; padding: 0; min-height: 40px; color: inherit; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+/* Close (X) sits at the top right of how-to pages */
+.sheet-head .how-done { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
