@@ -2209,6 +2209,7 @@
     return `<div class="dash">
       <h1 class="sr">Dashboard</h1>
       ${renderWeek(today)}
+      ${renderLastTrained(today)}
       <button type="button" class="btn primary block plan-cta" data-act="nav" data-view="plan">Plan Today${planCount() ? `<span>${planCount()} on the list</span>` : ''}</button>
       <ul class="dash-sections prog-list" data-hold="dashsec">${dashOrder(state.settings.dashOrder).map((k) => `<li class="prog-item dash-item" data-prog="${k}">${({ today: renderToday, prs: renderHomePRs, milestones: renderHomeSkills })[k](today)}</li>`).join('')}</ul>
     </div>`;
@@ -2239,6 +2240,18 @@
     const sum = [moves ? n(moves, 'exercise') : '', wods ? n(wods, 'workout') : '', sets ? n(sets, 'set') : '', reps ? n(reps, 'rep') : ''].filter(Boolean).join(' · ');
     return `<section class="card dash-card today-card" aria-labelledby="td-t"><div class="dash-head ms-head"><div><h2 id="td-t">Today</h2><p>${sum || 'Nothing logged yet'}</p></div><button type="button" class="btn sm" data-act="log-any" aria-label="Log an exercise">${I.plus} Log</button></div>
       ${rows.length ? `<ul class="dash-list">${rows.join('')}</ul>` : ''}</section>`;
+  }
+
+  // The three most recent training days before today (today has its own card): one line each, tap for the full day.
+  function renderLastTrained(today) {
+    const log = trainingByDay(); const days = [...log.keys()].filter((d) => d < today).sort().reverse().slice(0, 3);
+    const dot = (tags) => `<i style="background:${KINDS[tags[0]][1]}" role="img" aria-label="${KINDS[tags[0]][0]}"></i>`;
+    const line = (d) => { const list = log.get(d); const open = ui.ltOpen === d; return `<li><button type="button" class="lt-line" data-act="lt-day" data-d="${d}" aria-expanded="${open}">
+        <b>${WEEKDAYS[weekdayOf(d)]} ${Number(d.slice(8))}</b><span class="lt-names">${list.slice(0, 2).map(({ x, tags }) => `<span>${dot(tags)}<span>${esc(shortName(x))}</span></span>`).join('')}</span>${list.length > 2 ? `<em>+${list.length - 2}</em>` : ''}</button>
+      ${open ? `<div class="wk-items">${list.map(({ kind, x, tags }) => `<button type="button" class="wk-chip" data-act="go" data-kind="${kind}" data-id="${x.id}" data-k="l-${d}-${x.id}">${dot(tags)}${esc(shortName(x))}</button>`).join('')}</div>` : ''}</li>`; };
+    return `<section class="card dash-card lt-card" aria-labelledby="lt-t"><div class="dash-head"><h2 id="lt-t">Last Trained</h2></div>
+      ${days.length ? `<ul>${days.map(line).join('')}</ul>` : '<p class="dash-empty">Your last three training days will show here.</p>'}
+    </section>`;
   }
 
   function renderWeek(today) {
@@ -5104,6 +5117,11 @@
       case 'calendar': calendarSheet(); break;
       case 'calculator': calculatorSheet(); break;
       case 'timer': wodTimerSheet(); break;
+      case 'lt-day': {
+        const { d } = b.dataset; ui.ltOpen = ui.ltOpen === d ? '' : d; render();
+        const again = document.querySelector(`[data-act="lt-day"][data-d="${d}"]`); if (again) again.focus({ preventScroll: true });
+        break;
+      }
       case 'week-day':
         ui.pick = ui.pick === b.dataset.d ? '' : b.dataset.d; render(); $(`[data-act=week-day][data-d="${b.dataset.d}"]`).focus({ preventScroll: true });
         break;

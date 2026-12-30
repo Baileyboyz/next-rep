@@ -2,6 +2,10 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-29 — Change 10 of 20 (approved, published)
+- New "Last Trained" card: fixed above Plan Today, always open, one line for each of the three most recent training days before today, with a coloured dot (Skill, Lift, WOD, Routine) beside each exercise and "+N" for more. Tap a line for the full day; tap an exercise to open it. Not movable.
+- Offline cache v131.
+
 ## 2026-12-29 — Change 9 of 20 (approved, published)
 - Recommended workouts are now collapsible cards, like Kettlebell and Stretches: tap the heading to open, press and hold it to move. They start closed; hold list `rec`. Order saved as `settings.recOrder` (included in backups); a card that is not currently shown keeps its place.
 - Offline cache v129.
