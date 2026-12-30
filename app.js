@@ -65,7 +65,7 @@
 
   /* ---------- Units: stored in kg, shown in kg or lb ---------- */
   const ACCENTS = [['lime', 'Lime', '#c8f04b'], ['pink', 'Neon pink', '#ff4fb8'], ['blue', 'Electric blue', '#4cc9ff'], ['orange', 'Orange', '#ff9a3c']];
-  const DASH_SECTIONS = { prs: 'Recent PRs', milestones: 'Progressions' };
+  const DASH_SECTIONS = { today: 'Today', prs: 'Recent PRs', milestones: 'Progressions' };
   // The buttons in the “This week” card. New features get added to this list.
   const TOOLS = { calculator: ['Calculator', 'Weight calculator', 'calc'], timer: ['Timer', 'WOD timer', 'timer'] };
   // Light and Dark each keep their own colour: lightAccent for Light, accent for Dark.
@@ -2208,8 +2208,7 @@
       <h1 class="sr">Dashboard</h1>
       ${renderWeek(today)}
       <button type="button" class="btn primary block plan-cta" data-act="nav" data-view="plan">Plan Today${planCount() ? `<span>${planCount()} on the list</span>` : ''}</button>
-      ${renderToday(today)}
-      ${dashOrder(state.settings.dashOrder).map((k) => ({ prs: renderHomePRs, milestones: renderHomeSkills })[k](today)).join('')}
+      <ul class="dash-sections prog-list" data-hold="dashsec">${dashOrder(state.settings.dashOrder).map((k) => `<li class="prog-item dash-item" data-prog="${k}">${({ today: renderToday, prs: renderHomePRs, milestones: renderHomeSkills })[k](today)}</li>`).join('')}</ul>
     </div>`;
   }
 
@@ -2416,6 +2415,7 @@
   }
 
   const HOLD_LISTS = {
+    dashsec: { save: (ids) => { state.settings.dashOrder = dashOrder(ids); save(); render(); } },
     prog: { save: (ids) => saveProgOrder(ids), remove: (id) => hideProg(id) },
     routine: { save: (ids) => saveRoutineOrder(ids), remove: (id) => removeRoutineItem(id) },
     plan: { save: (ids) => savePlanOrder(ids), remove: (id) => removePlanItem(id) },
@@ -2508,6 +2508,7 @@
   function dashOrder(saved) {
     const keys = Object.keys(DASH_SECTIONS);
     const picked = (Array.isArray(saved) ? saved : []).filter((k, i, a) => keys.includes(k) && a.indexOf(k) === i);
+    if (picked.length && !picked.includes('today')) picked.unshift('today'); // an order saved before Today could move
     return picked.concat(keys.filter((k) => !picked.includes(k)));
   }
   function toolOrder(saved) {
@@ -4939,7 +4940,7 @@
       if (open && open !== li) { shut(); if (li) swallow = Date.now() + 700; return; }
       if (!li || target.closest('.prog-del, input, select, textarea')) return; // typing and pickers work as usual
       g = { li, sc: li.closest('.sheet'), x0: x, y0: y, x, y, mode: '', base: open === li ? -OPEN : 0, w: li.offsetWidth };
-      if (listOf(li).save && (!li.matches('.plan-item, .cat-item') || target.closest('.plan-head, .cat-head'))) g.t = setTimeout(lift, HOLD);
+      if (listOf(li).save && (!li.matches('.plan-item, .cat-item') || target.closest('.plan-head, .cat-head')) && !(li.matches('.dash-item') && target.closest('.dash-head button'))) g.t = setTimeout(lift, HOLD);
     }
     // Returns true when the gesture is ours, so the page should not scroll.
     function move(x, y) {
@@ -4982,7 +4983,7 @@
     document.addEventListener('dragstart', (e) => { if (e.target.closest?.('.prog-item') && !e.target.closest('input, select, textarea')) e.preventDefault(); });
     document.addEventListener('contextmenu', (e) => { if (e.target.closest?.('.prog-item') && !e.target.closest('input, select, textarea')) e.preventDefault(); });
     // The tap that ends a hold or swipe must not open the exercise.
-    document.addEventListener('click', (e) => { if (Date.now() < swallow && e.target.closest('.prog-row')) { swallow = 0; e.preventDefault(); e.stopPropagation(); } }, true);
+    document.addEventListener('click', (e) => { if (Date.now() < swallow && e.target.closest('.prog-row, .dash-item')) { swallow = 0; e.preventDefault(); e.stopPropagation(); } }, true);
     // Keyboard: Alt with the arrows moves, Delete removes.
     document.addEventListener('keydown', (e) => {
       const li = e.target.matches?.('.prog-row, .stage-tap') && e.target.closest('.prog-item'); if (!li) return; // not from a field inside a card

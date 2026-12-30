@@ -2,6 +2,10 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-29 — Change 6 of 20 (approved, published)
+- Dashboard: Today, Recent PRs and Progressions (everything under Plan Today) can be pressed and held to reorder. Today is now also in Settings' dashboard order (to be removed in change 8).
+- Offline cache v125. Tested with simulated touch, not on a real iPhone.
+
 ## 2026-12-29 — Change 5 of 20 (approved, published)
 - Training calendar: left/right arrow keys move the chosen day by one, up/down by a week, changing month as needed. Future days are not selectable.
 - Offline cache v124.

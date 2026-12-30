@@ -1188,3 +1188,10 @@ button.brand { appearance: none; background: none; border: 0; padding: 0; min-he
 
 /* Close (X) sits at the top right of how-to pages */
 .sheet-head .how-done { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+
+/* Dashboard sections under Plan Today: hold to move */
+.dash-sections { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.dash-sections > .dash-item { overflow: visible; background: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.dash-item img { pointer-events: none; }
+.dash-item > .dash-card { margin: 0; }
+.dash-sections.moving > .dash-item.lifted { border-radius: var(--radius, 16px); }
