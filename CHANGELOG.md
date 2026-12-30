@@ -2,6 +2,20 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-30 — Change 19 of 20: Name and photo (approved, published)
+- Settings has a new "Name and Photo" section: a name or short message (up to 12 characters), six fonts (Stencil, Tall block, Heavy block, Script, Elegant, Handwriting) and an optional phone photo.
+- Both show at the top of the dashboard; nothing shows until one is set. Long, wide text shrinks to fit.
+- Photo is cropped square, shrunk to 256 px, stored in `settings.myPhoto`, and included in JSON backups. Also `settings.myName`, `settings.nameFont`.
+- Fonts bundled in `fonts/` for offline use, all SIL Open Font License: Saira Stencil One, Bebas Neue, Russo One, Pacifico, Playfair Display, Caveat Brush.
+- Name box has a prompt and highlighted border, and takes the cursor when the section opens with no name.
+- Photo and name sit at the left of the dashboard.
+- Box prompt reads "Type name or text here". The photo ring follows the chosen highlight colour.
+- The name sits lower so letter tails hang over the card below rather than being cut off.
+- Offline cache v159.
+
+## 2026-12-30 — Roadmap update
+- Change 19 now includes an optional phone photo beside the name. Build order: 19, 20, 18. No app changes.
+
 ## 2026-12-30 — Change 17 of 20: Create your own routines (approved, published)
 - Stretches (including warm-up moves), Kettlebell and Pilates Studio each have "Create your own": name it and tick movements from a picture list with search.
 - "Create your own" is a card (below Smart Workout on Kettlebell; below Level and Length on Stretches and Pilates) with your routine cards under it: tap a movement to set sets and seconds (Kettlebell: reps or time, plus weight), Swap, swipe to remove, hold to reorder, Add movements, Start, Settings (rename, copy, delete).

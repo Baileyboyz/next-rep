@@ -896,7 +896,7 @@
     renderNav();
     const app = $('#app');
     ui.day = todayISO();
-    if (state.settings.view === 'home') { app.innerHTML = renderHome(); renderBanner(); return; }
+    if (state.settings.view === 'home') { app.innerHTML = renderHome(); renderBanner(); fitNames(); return; }
     if (state.settings.view === 'routines') { app.innerHTML = renderRoutinesPage(); renderBanner(); return; }
     if (state.settings.view === 'plan') { app.innerHTML = renderPlanPage(); renderBanner(); return; }
     if (ui.findView !== state.settings.view) { ui.find = ''; ui.findView = state.settings.view; }
@@ -2206,10 +2206,72 @@
     return out.sort((a, b) => b.date.localeCompare(a.date) || b.i - a.i);
   }
 
+  // Your name or a short message, and a photo, at the top of the dashboard. Both are optional.
+  const NAME_MAX = 12;
+  const NAME_FONTS = [['stencil', 'Stencil'], ['tall', 'Tall block'], ['block', 'Heavy block'], ['script', 'Script'], ['elegant', 'Elegant'], ['hand', 'Handwriting']];
+  const myName = () => String(state.settings.myName || '').trim();
+  const nameFont = () => (NAME_FONTS.some(([k]) => k === state.settings.nameFont) ? state.settings.nameFont : 'stencil');
+  const myPhoto = () => (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(state.settings.myPhoto || '') ? state.settings.myPhoto : '');
+  const renderMe = () => (myName() || myPhoto() ? `<div class="me">${myPhoto() ? `<img src="${myPhoto()}" alt="Your photo" width="64" height="64">` : ''}${myName() ? `<b class="nf-${nameFont()}">${esc(myName())}</b>` : ''}</div>` : '');
+
+  // Square, small copy of a phone photo, so it fits in browser storage and in backups.
+  function shrinkPhoto(file, done) {
+    const url = URL.createObjectURL(file); const img = new Image();
+    img.onload = () => {
+      const side = Math.min(img.naturalWidth, img.naturalHeight); const c = document.createElement('canvas'); c.width = c.height = 256;
+      // Tall photos are cropped a little high, where faces usually are.
+      c.getContext('2d').drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) * 0.35, side, side, 0, 0, 256, 256);
+      URL.revokeObjectURL(url); done(c.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); done(''); };
+    img.src = url;
+  }
+
+  const meSettings = () => `<details class="set-sec" name="settings"><summary><h3 class="sheet-sub">Name and Photo</h3>${I.chev}</summary><div class="set-body">
+      <label class="me-label" for="meName">Name or short message (up to ${NAME_MAX} characters)</label>
+      <input type="text" id="meName" class="me-input" maxlength="${NAME_MAX}" placeholder="Type name or text here" autocomplete="off" value="${esc(state.settings.myName || '')}">
+      <div class="me-fonts" role="group" aria-label="Font">${NAME_FONTS.map(([k, l]) => `<button type="button" class="btn ${k === nameFont() ? 'on' : ''}" data-name-font="${k}" aria-pressed="${k === nameFont()}"><b class="nf-${k}">${esc(myName() || 'Name')}</b><small>${l}</small></button>`).join('')}</div>
+      <div class="me-photo"><img alt="Your photo" width="64" height="64" ${myPhoto() ? `src="${myPhoto()}"` : 'hidden'}>
+        <label class="btn">Choose photo<input type="file" id="mePhoto" accept="image/*" class="sr"></label>
+        <button type="button" class="btn ghost" data-me-remove ${myPhoto() ? '' : 'hidden'}>Remove photo</button></div>
+      </div></details>`;
+
+  // Wide letters are sized down until the whole name fits.
+  function fitNames() {
+    document.querySelectorAll('.me b, .me-fonts b').forEach((el) => {
+      el.style.fontSize = '';
+      if (!el.clientWidth) return;
+      let size = parseFloat(getComputedStyle(el).fontSize);
+      while (el.scrollWidth > el.clientWidth && size > 8) { size -= 1; el.style.fontSize = `${size}px`; }
+    });
+  }
+  if (document.fonts) document.fonts.addEventListener('loadingdone', fitNames);
+  window.addEventListener('resize', fitNames);
+
+  function wireMe(root) {
+    const box = root.querySelector('#meName'); const sec = box.closest('details');
+    sec.addEventListener('toggle', fitNames);
+    // With no name yet, opening the section puts the cursor in the box. It has to happen during the tap, or phones ignore it.
+    sec.querySelector('summary').addEventListener('click', (e) => {
+      if (sec.open || myName()) return;
+      e.preventDefault(); sec.open = true; box.focus({ preventScroll: true });
+    });
+    const fonts = root.querySelectorAll('[data-name-font]'); const pic = root.querySelector('.me-photo img'); const remove = root.querySelector('[data-me-remove]');
+    root.querySelector('#meName').oninput = (e) => { state.settings.myName = e.target.value.slice(0, NAME_MAX); save(); render(); fonts.forEach((b) => { b.querySelector('b').textContent = myName() || 'Name'; }); fitNames(); };
+    fonts.forEach((b) => { b.onclick = () => { state.settings.nameFont = b.dataset.nameFont; save(); render(); fonts.forEach((o) => { o.classList.toggle('on', o === b); o.setAttribute('aria-pressed', o === b); }); }; });
+    const show = () => { const p = myPhoto(); pic.hidden = remove.hidden = !p; if (p) pic.src = p; save(); render(); };
+    root.querySelector('#mePhoto').onchange = (e) => {
+      const file = e.target.files && e.target.files[0]; e.target.value = '';
+      if (file) shrinkPhoto(file, (data) => { if (!data) { toast('That picture could not be read'); return; } state.settings.myPhoto = data; show(); });
+    };
+    remove.onclick = () => { state.settings.myPhoto = ''; show(); };
+  }
+
   function renderHome() {
     const today = todayISO();
     return `<div class="dash">
       <h1 class="sr">Dashboard</h1>
+      ${renderMe()}
       ${renderWeek(today)}
       ${renderLastTrained(today)}
       <button type="button" class="btn primary block plan-cta" data-act="nav" data-view="plan">Plan Today${planCount() ? `<span>${planCount()} on the list</span>` : ''}</button>
@@ -5159,6 +5221,7 @@
       ${last ? `<div class="kv"><span>Next backup</span><b ${due ? 'class="warn"' : ''}>${due ? 'Due now' : esc(fmtDate(addDays(last, BACKUP_INTERVAL_DAYS)))}</b></div>` : ''}
       <p class="muted">Your data lives only in this browser. Export a backup weekly so nothing is lost.</p>
       <button class="btn primary block" data-x="json">Export backup</button>
+      ${meSettings()}
       <details class="set-sec" name="settings"><summary><h3 class="sheet-sub">Appearance</h3>${I.chev}</summary><div class="set-body">
       <div class="theme-pick" role="group" aria-label="Appearance">${THEMES.map(([k, l]) => `<button type="button" class="btn ${k === themeChoice() ? 'on' : ''}" data-theme-pick="${k}" aria-pressed="${k === themeChoice()}">${l}</button>`).join('')}</div>
       <p class="muted">Auto follows your device’s light or dark setting.</p>
@@ -5213,6 +5276,7 @@
         root.querySelector(`[data-x=${reset}]`).onclick = () => set();
       };
       orderList('tabs', 'tabOrder', tabOrder, tabOrderRows, 'taborder');
+      wireMe(root);
       root.querySelector('[data-x=json]').onclick = () => { closeSheet(); exportJSON(); };
       root.querySelector('[data-x=csv]').onclick = () => { closeSheet(); exportStagesCSV(); };
       root.querySelector('[data-x=csvr]').onclick = () => { closeSheet(); exportRepsCSV(); };
