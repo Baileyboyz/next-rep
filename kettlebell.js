@@ -16,6 +16,13 @@
     kbdclean: ['Double kettlebell clean', 'Two matching kettlebells', true, 'glutes hamstrings', 'upperback forearms biceps abs shoulders', 'both bells land softly in the rack.', 'Feet a little wider so the bells pass between the legs.|Flat back.', 'Drive with the hips.|Keep the elbows close.|Stand tall in the rack.', 'Curling the bells.|Bells knocking the forearms.|Rounding the back.'],
     kbdpress: ['Double kettlebell press', 'Two matching kettlebells', true, 'shoulders triceps', 'abs traps upperback glutes', 'both elbows locked overhead.', 'Both bells in the rack.|Feet under the hips.', 'Squeeze the glutes.|Press both together.|Lower to the rack with control.', 'Arching the lower back.|Bent wrists.|Pressing forward instead of up.'],
     kbfsquat: ['Double kettlebell front squat', 'Two matching kettlebells in the rack', true, 'quads glutes', 'abs upperback adductors hamstrings', 'hips below the top of the knees, then stand fully.', 'Both bells in the rack, elbows close.|Feet about shoulder width.', 'Brace before you go down.|Stay tall.|Drive through the whole foot.', 'Elbows dropping onto the knees.|Heels lifting.|Rounding the upper back.'],
+    kbrlunge: ['Kettlebell reverse lunge', 'Step back with the bell held at the chest', false, 'quads glutes', 'hamstrings adductors abs', 'back knee just above the floor, then stand fully.', 'Hold the bell at the chest with both hands.|Feet under the hips.', 'Step back far enough.|Drive through the front foot.|Stay tall.', 'Front heel lifting.|Back knee hitting the floor.|Leaning forward.'],
+    kbsquat1: ['Single-arm front squat', 'One kettlebell in the rack', false, 'quads glutes', 'abs obliques upperback adductors', 'hips below the top of the knees, then stand fully.', 'Bell in the rack, elbow close.|Free arm out for balance.', 'Brace before you go down.|Do not lean to one side.|Change sides.', 'Twisting toward the bell.|Elbow dropping.|Heels lifting.'],
+    kbpushpress: ['Kettlebell push press', 'Legs help the bell overhead', false, 'shoulders triceps', 'quads glutes abs traps', 'from a shallow dip to a locked elbow overhead.', 'Bell in the rack.|Feet under the hips.', 'Dip straight down a little.|Drive with the legs, then press.|Lower with control.', 'Dipping forward.|Pressing before the legs finish.|Arching the lower back.'],
+    kbfloorpress: ['Kettlebell floor press', 'One arm, lying on your back', false, 'chest triceps', 'shoulders abs', 'from the upper arm touching the floor to a straight arm.', 'Lie back with knees bent.|Roll on to your side to pick up and put down the bell.', 'Keep the wrist straight.|Press straight up.|Let the upper arm rest softly on the floor.', 'Bent wrist.|Bouncing the elbow.|Elbow flared wide.'],
+    kbhighpull: ['Kettlebell high pull', 'Wide stance, both hands', false, 'traps glutes hamstrings', 'shoulders upperback quads biceps', 'from the floor to the lower chest with elbows high.', 'Wide stance, bell between the feet.|Both hands on the handle.', 'Drive with legs and hips first.|Then pull with the elbows high.|Flat back.', 'Pulling with the arms first.|Rounding the back.|Elbows below the hands.'],
+    kbgorilla: ['Gorilla row', 'Two kettlebells, one arm rows at a time', true, 'upperback lats', 'biceps forearms lowerback hamstrings', 'bell to the lower ribs while the other stays on the floor.', 'Wide stance, both bells between the feet.|Hinge with a flat back.', 'Push down into the resting bell.|Pull the elbow toward the hip.|Swap arms.', 'Twisting the body.|Shrugging.|Rounding the back.'],
+    kbaround: ['Around-the-body pass', 'Gentle warm-up for grip and trunk', false, 'abs obliques', 'forearms shoulders', 'smooth circles around the hips, each way.', 'Stand tall, feet hip width.|Start light.', 'Keep the hips still.|Pass the bell hand to hand.|Change direction.', 'Swaying the hips.|Rushing.|Bending forward.'],
   };
   const lines = (s) => s.split('|').map((x) => `- ${x}`).join('\n');
   Object.entries(MOVES).forEach(([key, m]) => L.LIFTS.push([key, m[0], GROUP, [], m[1], m[2]]));
@@ -34,6 +41,11 @@
     { id: 'kb-ladder', title: 'Clean and press ladder', why: 'Do 1, then 2, then 3 reps of each. That is one ladder; do three.', rest: 60, single: [['kbclean', 3, 6, 'each side'], ['kbpress', 3, 6, 'each side']], pair: [['kbdclean', 3, 6], ['kbdpress', 3, 6]] },
     { id: 'kb-abc', title: 'Armor Building Complex', why: 'Dan John’s complex: 2 cleans, 1 press and 3 front squats back to back make one round. Do 5 rounds.', rest: 60, pair: [['kbdclean', 5, 2], ['kbdpress', 5, 1], ['kbfsquat', 5, 3]] },
     { id: 'kb-circuit', title: 'Full-body circuit', why: 'Go from one exercise to the next, rest a minute, and repeat three times.', rest: 60, single: [['kbhalo', 3, 5, 'each way'], ['goblet', 3, 10], ['kbswing', 3, 15], ['kbrow', 3, 8, 'each side'], ['kbpress', 3, 6, 'each side']] },
+    { id: 'kb-minute', title: 'Every-minute swings', why: 'Start a set of 15 swings at the top of each minute and rest for what is left. Ten minutes.', every: 60, single: [['kbswing', 10, 15]] },
+    { id: 'kb-pressday', title: 'Press and row day', why: 'Upper body push and pull. Do all sets of the press, then the rows.', rest: 60, single: [['kbhalo', 2, 5, 'each way'], ['kbpress', 5, 5, 'each side'], ['kbrow', 5, 8, 'each side']] },
+    { id: 'kb-legs', title: 'Leg day', why: 'Squat, hinge and swing for legs and glutes.', rest: 75, single: [['goblet', 4, 10], ['kbdl', 4, 10], ['kbswing', 4, 15]], pair: [['kbfsquat', 4, 6], ['kbdl', 4, 10], ['kbswing', 4, 15]] },
+    { id: 'kb-double', title: 'Double bell strength', why: 'Clean, squat and press with two matching kettlebells. Rest well between sets.', rest: 90, pair: [['kbdclean', 5, 5], ['kbfsquat', 5, 5], ['kbdpress', 5, 5], ['kbgorilla', 4, 8, 'each side']] },
+    { id: 'kb-control', title: 'Core and control', why: 'Slow get-ups and one-arm swings that make you resist twisting.', rest: 60, single: [['kbhalo', 2, 5, 'each way'], ['tgu', 6, 1, 'change sides each set'], ['kbswing1', 5, 10, 'each side']] },
   ];
   /* ---------- Sessions by level and length ---------- */
   const LEVELS = [['b', 'Beginner'], ['i', 'Intermediate'], ['a', 'Advanced']];
@@ -57,12 +69,12 @@
   };
   // Seconds of work in one set, used to fit the sets into the chosen length.
   const work = ([key, reps, note]) => reps * (key === 'tgu' ? 35 : key.startsWith('kbswing') ? 2 : 3) * (note && note.startsWith('each') ? 2 : 1);
-  function build(level, minutes) {
-    const [title, why, moves] = PLANS[level + minutes]; const rest = REST[level];
+  function fit(level, minutes, moves, warm = HALO) {
+    const rest = REST[level];
     // Time kept back for getting ready and cooling down.
     const room = (minutes - Math.min(8, minutes / 5)) * 60;
     const sets = moves.map(() => 1); const cost = moves.map((m) => work(m) + rest);
-    let used = 2 * (work(HALO) + rest) + cost.reduce((n, c) => n + c, 0);
+    let used = 2 * (work(warm) + rest) + cost.reduce((n, c) => n + c, 0);
     // Add one set at a time, to the move with the fewest, while it still fits.
     for (;;) {
       let next = -1;
@@ -70,9 +82,36 @@
       if (next < 0) break;
       sets[next] += 1; used += cost[next];
     }
-    const rows = [HALO, ...moves].map(([key, reps, note], i) => [key, i ? sets[i - 1] : 2, reps, note]);
-    return { id: `kb-s-${level}${minutes}`, level, length: minutes, title, why, rest, single: rows };
+    const rows = [warm, ...moves].map(([key, reps, note], i) => [key, i ? sets[i - 1] : 2, reps, note]);
+    return rows;
   }
+  function build(level, minutes) {
+    const [title, why, moves] = PLANS[level + minutes];
+    return { id: `kb-s-${level}${minutes}`, level, length: minutes, title, why, rest: REST[level], single: fit(level, minutes, moves) };
+  }
+  /* ---------- Surprise me: a random session that stays balanced ---------- */
+  // Reps by level, taken from the sessions above.
+  const REPS = { b: { kbhalo: 5, kbaround: 10, kbdl: 8, kbswing: 10, goblet: 8, kbrlunge: 6, kbpress: 5, kbfloorpress: 6, kbrow: 8, kbhighpull: 8, kbgorilla: 6, tgu: 1 }, i: { kbhalo: 5, kbaround: 10, kbdl: 10, kbswing: 15, kbswing1: 10, kbclean: 6, goblet: 10, kbrlunge: 8, kbsquat1: 6, kbpress: 6, kbpushpress: 6, kbfloorpress: 8, kbrow: 8, kbhighpull: 10, kbgorilla: 8, tgu: 1 }, a: { kbhalo: 5, kbaround: 10, kbdl: 12, kbswing: 20, kbswing1: 12, kbclean: 8, goblet: 12, kbrlunge: 10, kbsquat1: 8, kbpress: 8, kbpushpress: 8, kbfloorpress: 10, kbrow: 10, kbhighpull: 12, kbgorilla: 10, tgu: 2 } };
+  const NOTES = { kbhalo: 'each way', kbaround: 'each way', kbpress: 'each side', kbrow: 'each side', kbswing1: 'each side', kbclean: 'each side', kbrlunge: 'each side', kbsquat1: 'each side', kbpushpress: 'each side', kbfloorpress: 'each side', kbgorilla: 'each side', tgu: 'change sides each set' };
+  const COUNT = { 15: 4, 30: 5, 45: 6, 60: 7 };
+  // The choices for each job. Moves a level has no reps for are left out.
+  const SLOTS = { warm: ['kbhalo', 'kbaround'], hinge: ['kbswing', 'kbswing1', 'kbclean', 'kbdl'], press: ['kbpress', 'kbfloorpress', 'kbpushpress'], squat: ['goblet', 'kbrlunge', 'kbsquat1'], pull: ['kbrow', 'kbhighpull', 'kbgorilla'] };
+  // A warm-up, then one hinge, press, squat and pull; longer sessions add more.
+  // Each slot changes from last time. Gorilla rows need a pair of kettlebells.
+  function pick(level, minutes, before = [], hasPair = false, random = Math.random) {
+    const mix = (a) => { const x = a.slice(); for (let i = x.length - 1; i > 0; i -= 1) { const j = Math.floor(random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; };
+    const can = (slot) => SLOTS[slot].filter((k) => REPS[level][k] && (hasPair || k !== 'kbgorilla'));
+    const one = (slot) => { const all = can(slot); const fresh = all.filter((k, i) => k !== before[Object.keys(SLOTS).indexOf(slot)]); return mix(fresh.length ? fresh : all)[0]; };
+    const main = Object.keys(SLOTS).map(one);
+    const others = can('hinge').filter((k) => k !== main[1]);
+    const extras = mix(level === 'b' && minutes < 45 ? others : [...others, 'tgu']);
+    return [...main, ...extras].slice(0, COUNT[minutes] + 1);
+  }
+  function surprise(level, minutes, keys) {
+    const [warm, ...moves] = keys.map((k) => [k, REPS[level][k], NOTES[k]].filter(Boolean));
+    return { id: `kb-r-${level}${minutes}-${keys.join('-')}`, pickId: 'kb-r', random: true, needsPair: keys.includes('kbgorilla'), level, length: minutes, title: 'Surprise workout', why: 'Picked at random, with a hinge, press, squat and pull so it stays balanced. Shuffle if you want another.', rest: REST[level], single: fit(level, minutes, moves, warm) };
+  }
+  const valid = (x) => !!x && !!REPS[x.level] && !!COUNT[x.length] && Array.isArray(x.keys) && SLOTS.warm.includes(x.keys[0]) && x.keys.every((k) => REPS[x.level][k]);
   const SESSIONS = LEVELS.flatMap(([l]) => LENGTHS.map((n) => build(l, n)));
-  window.NEXTREP_KETTLEBELL = { COLOURS, WEIGHTS: Object.keys(COLOURS).map(Number), ROUTINES, SESSIONS, LEVELS, LENGTHS, ALL: [...SESSIONS, ...ROUTINES], keys: Object.keys(MOVES) };
+  window.NEXTREP_KETTLEBELL = { COLOURS, WEIGHTS: Object.keys(COLOURS).map(Number), ROUTINES, SESSIONS, LEVELS, LENGTHS, ALL: [...SESSIONS, ...ROUTINES], pick, surprise, valid, keys: Object.keys(MOVES) };
 })();

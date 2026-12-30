@@ -957,7 +957,7 @@
   }
 
   /* ---------- Capsule overview (Skills, Lifts and WODs) ---------- */
-  const FIGS = ['legswingf', 'legswings', 'hipcircle', 'anklecircle', 'buttkicks', 'pirgbridge', 'pirghundred', 'pirgrollup', 'pirgpress', 'pirgoverhead', 'pirgsidepress', 'pirgstretch', 'pirgteaser', 'piblcurl', 'piblbridge', 'piblchest', 'pibltoetap', 'pibltwist', 'piblswan', 'piblsidelift', 'piblhundred', 'pibnfootwork', 'pibncircle', 'pibnrollback', 'pibnhundred', 'pibnrow', 'pibnchest', 'pibnsidekick', 'pibnswan', 'pirollover','piopenrocker','picorkscrew','pisinglekick','pidoublekick','pineckpull','pihighscissors','pibicycle','pishoulderbridge','pispinetwist','pijackknife','pihiptwist','pilegpullfront','pilegpullback','pikneelkick','pisidebend','piboomerang','piseal','picrab','pirocking','pibalance','pipushup','kbdl','kbpress','kbrow','kbswing1','kbclean','kbhalo','kbdclean','kbdpress','kbfsquat','stneck','stcross','sttricep','stwrist','stneedle','stchest','stchild','stcatcow','stcobra','sttwist','stlat','sthipflex','stpigeon','stfigure4','stbutterfly','stworld','stquad','stham','stfold','stcalf','pihalfroll','pihundred','pirollup','pilegcircle','pirollball','pisinglestr','pidoublestr','piscissors','picriss','pispine','pisaw','piswan','piswim','pisidekick','piteaser','clamshell','firehydrant','donkeykick','pelvicfloor','pelvictilt','breathing','heelslide','pogohop','bdpull','bdrow','bdface','bdpress','bdohp','bdsquat','bddead','bdwalk','bdcurl','bdtri',
+  const FIGS = ['kbrlunge', 'kbsquat1', 'kbpushpress', 'kbfloorpress', 'kbhighpull', 'kbgorilla', 'kbaround', 'legswingf', 'legswings', 'hipcircle', 'anklecircle', 'buttkicks', 'pirgbridge', 'pirghundred', 'pirgrollup', 'pirgpress', 'pirgoverhead', 'pirgsidepress', 'pirgstretch', 'pirgteaser', 'piblcurl', 'piblbridge', 'piblchest', 'pibltoetap', 'pibltwist', 'piblswan', 'piblsidelift', 'piblhundred', 'pibnfootwork', 'pibncircle', 'pibnrollback', 'pibnhundred', 'pibnrow', 'pibnchest', 'pibnsidekick', 'pibnswan', 'pirollover','piopenrocker','picorkscrew','pisinglekick','pidoublekick','pineckpull','pihighscissors','pibicycle','pishoulderbridge','pispinetwist','pijackknife','pihiptwist','pilegpullfront','pilegpullback','pikneelkick','pisidebend','piboomerang','piseal','picrab','pirocking','pibalance','pipushup','kbdl','kbpress','kbrow','kbswing1','kbclean','kbhalo','kbdclean','kbdpress','kbfsquat','stneck','stcross','sttricep','stwrist','stneedle','stchest','stchild','stcatcow','stcobra','sttwist','stlat','sthipflex','stpigeon','stfigure4','stbutterfly','stworld','stquad','stham','stfold','stcalf','pihalfroll','pihundred','pirollup','pilegcircle','pirollball','pisinglestr','pidoublestr','piscissors','picriss','pispine','pisaw','piswan','piswim','pisidekick','piteaser','clamshell','firehydrant','donkeykick','pelvicfloor','pelvictilt','breathing','heelslide','pogohop','bdpull','bdrow','bdface','bdpress','bdohp','bdsquat','bddead','bdwalk','bdcurl','bdtri',
     'ctread', 'crower', 'cbike', 'cairbike', 'cski', 'celliptical', 'cstairs', 'deadhang', 'scappullup', 'pikepu', 'boxdip', 'ringpu', 'declinepu', 'shouldertap', 'mountainclimber', 'bicycle', 'russiantwist', 'vup', 'deadbug', 'legraise', 'cossack', 'wallsit', 'broadjump', 'tuckjump', 'bearcrawl', 'birddog', 'calfraise', 'glutebridge', 'highknees', 'inchworm', 'jumpingjack', 'nordic', 'sideplank', 'superman', 'mhack', 'mlegcurl', 'mlyingcurl', 'mcalf', 'mabduct', 'madduct', 'mkickback', 'mincline', 'mpecdeck', 'mcrossover', 'mrow', 'mmachinerow', 'mrevdeck', 'mbackext', 'mshoulder', 'mlateral', 'mcurl', 'mpreacher', 'mcablecurl', 'mpushdown', 'mabcrunch', 'mcablecrunch', 'msmithsq', 'msmithbench', 'mlegpress', 'mpulldown', 'mchest', 'mlegext', 'bmu', 'pullup', 'c2b', 't2b', 'hspu', 'du', 'squat', 'deadlift', 'bench', 'ohp', 'clean', 'snatch', 'fran', 'cindy', 'murph',
     'pushpress', 'curl', 'cj', 'dbcurl', 'dbbench', 'dbohp', 'fsquat', 'hpclean', 'ohsquat', 'pclean', 'psnatch', 'daniel',
     'rmu', 'ringdip', 'hswalk', 'pistol', 'rope', 'pushup', 'wallwalk',
@@ -3628,7 +3628,7 @@
   const PATTERNS = { pull: 'pulling', push: 'pressing', squat: 'squats and legs', hinge: 'hinges and hips', core: 'core', cond: 'conditioning' };
   const GROUP_PATTERN = { Pulling: 'pull', Rows: 'pull', 'Back machines': 'pull', Pressing: 'push', Presses: 'push', 'Chest machines': 'push', 'Shoulder machines': 'push', Legs: 'squat', Squats: 'squat', 'Leg machines': 'squat', 'Smith machine': 'squat', 'Deadlifts and hinges': 'hinge', 'Olympic lifts and complexes': 'hinge', 'Dumbbell and kettlebell': 'hinge', Core: 'core', 'Core machines': 'core', 'Jumping and conditioning': 'cond', 'Cardio machines': 'cond' };
   // Exceptions to the library group. '' = a small isolation exercise, never picked.
-  const KEY_PATTERN = { glutebridge: 'hinge', nordic: 'hinge', mlegcurl: 'hinge', mlyingcurl: 'hinge', mkickback: 'hinge', mbackext: 'hinge', backext: 'hinge', superman: 'hinge', thruster: 'squat', cluster: 'squat', dbthruster: 'squat', msmithbench: 'push', shouldertap: 'core', mountainclimber: 'cond', curl: '', dbcurl: '', mcurl: '', mpreacher: '', mcablecurl: '', mpushdown: '', calfraise: '', mcalf: '', mabduct: '', madduct: '', mlateral: '', tgu: 'core' };
+  const KEY_PATTERN = { kbrlunge: 'squat', kbsquat1: 'squat', kbpushpress: 'push', kbfloorpress: 'push', kbhighpull: 'pull', kbgorilla: 'pull', glutebridge: 'hinge', nordic: 'hinge', mlegcurl: 'hinge', mlyingcurl: 'hinge', mkickback: 'hinge', mbackext: 'hinge', backext: 'hinge', superman: 'hinge', thruster: 'squat', cluster: 'squat', dbthruster: 'squat', msmithbench: 'push', shouldertap: 'core', mountainclimber: 'cond', curl: '', dbcurl: '', mcurl: '', mpreacher: '', mcablecurl: '', mpushdown: '', calfraise: '', mcalf: '', mabduct: '', madduct: '', mlateral: '', tgu: 'core' };
   // Good first picks when nothing in a group has been logged yet.
   const FIRST_PICKS = ['ringrow', 'scappullup', 'mpulldown', 'mrow', 'pushup', 'mchest', 'bench', 'ohp', 'airsquat', 'lunge', 'squat', 'goblet', 'glutebridge', 'superman', 'deadlift', 'plank', 'deadbug', 'hollow', 'situp', 'jumpingjack', 'highknees', 'mountainclimber', 'boxjump', 'su', 'pullup', 'du', 't2b'];
   const NAME_PATTERN = [['pull', /pull-?\s?up|chin-?\s?up|muscle-?\s?up|\brows?\b(?! \()|pulldown|rope climb/i], ['push', /push-?\s?up|press|\bdips?\b|handstand|jerk/i], ['squat', /squat|lunge|thruster|wall-?\s?ball|pistol|step-?\s?up/i], ['hinge', /deadlift|clean|snatch|swing|hip thrust|good ?morning/i], ['core', /sit-?\s?up|toes-to|plank|hollow|crunch|\bv-?up/i], ['cond', /\brun|burpee|double-under|jump|-meter row|\bbike|\bski/i]];
@@ -3733,17 +3733,20 @@
     const stripe = kg === 10 || kg === 14 ? '<path d="M13.5 22.5l8 1.5M50.500 22.500l-8 1.500" stroke="#111" stroke-width="2"/>' : '';
     return `<svg class="kb-icon" viewBox="0 0 64 72" role="img" aria-label="${kbNum(kg)} ${unitLabel()} kettlebell"><path d="M18 34C14 20 16 7 32 7s18 13 14 27" fill="none" stroke="#565c58" stroke-width="9" stroke-linecap="round"/><path d="M11.5 22.500l11 2M52.500 22.500l-11 2" stroke="${c}" stroke-width="10"/>${stripe}<path d="M32 24c14 0 24 10 24 23 0 10-5 16-9 20H17c-4-4-9-10-9-20 0-13 10-23 24-23z" fill="#2c312e" stroke="#565c58" stroke-width="1.500"/><text x="32" y="54" text-anchor="middle" font-size="21" font-weight="800" fill="#fff">${kbNum(kg)}</text></svg>`;
   };
-  const kbName = (r) => (r.level ? `Kettlebell: ${KB.LEVELS.find(([k]) => k === r.level)[1]}, ${r.length} minutes` : `Kettlebell: ${r.title}`);
+  const kbName = (r) => (r.level ? `Kettlebell${r.random ? ' surprise' : ''}: ${KB.LEVELS.find(([k]) => k === r.level)[1]}, ${r.length} minutes` : `Kettlebell: ${r.title}`);
+  // The last surprise workout is kept until the next shuffle.
+  const kbRandom = () => { const x = (state.settings.kb || {}).random; return KB.valid(x) ? KB.surprise(x.level, x.length, x.keys) : null; };
+  const kbFind = (id) => KB.ALL.find((x) => x.id === id) || [kbRandom()].find((x) => x && x.id === id);
   // The sets in use and the chosen weight for one routine.
   function kbPlan(r) {
     const k = kbState();
     const owned = (n) => KB.WEIGHTS.filter((w) => (k.bells[w] || 0) >= n);
     const pair = !r.single || (!!r.pair && !!k.pair[r.id]);
-    const weights = owned(pair ? 2 : 1);
-    const kg = weights.includes(k.pick[r.id]) ? k.pick[r.id] : weights[0] || null;
+    const weights = owned(pair || r.needsPair ? 2 : 1);
+    const kg = weights.includes(k.pick[r.pickId || r.id]) ? k.pick[r.pickId || r.id] : weights[0] || null;
     return { pair, weights, kg, rows: pair ? r.pair : r.single };
   }
-  const kbItems = (r) => { const p = kbPlan(r); return p.rows.map(([key, sets, reps]) => { const lib = tbLib(key); const x = tbOwn(lib) || ownItem('lifts', null, key); return newRoutineItem('lifts', x, Object.assign({ sets, reps, rest: r.rest }, p.kg ? { kg: p.kg } : {})); }); };
+  const kbItems = (r) => { const p = kbPlan(r); return p.rows.map(([key, sets, reps]) => { const lib = tbLib(key); const x = tbOwn(lib) || ownItem('lifts', null, key); return newRoutineItem('lifts', x, Object.assign({ sets, reps, rest: r.rest || 0, every: r.every || 0 }, p.kg ? { kg: p.kg } : {})); }); };
   /* ---------- Star a ready-made routine to keep a copy in My Routines ---------- */
   const starSig = (r) => JSON.stringify([r.name, r.items.map((i) => [i.ref, i.sets, i.reps, i.movement, i.kg || 0, i.rest, i.every, i.build])]);
   const starred = (from, name) => state.routines.find((x) => x.from === from || (from.startsWith('rec:') && !x.from && x.name === name)); // older saves had no tag
@@ -3751,7 +3754,7 @@
   function toggleStar(from) {
     const [kind, id] = from.split(':');
     let name; let note = ''; let items;
-    if (kind === 'kb') { const r = KB.ALL.find((x) => x.id === id); name = kbName(r); note = r.why; items = () => kbItems(r); }
+    if (kind === 'kb') { const r = kbFind(id); if (!r) return; name = kbName(r); note = r.why; items = () => kbItems(r); }
     else if (kind === 'pi') { const r = PI.SESSIONS.find((x) => x.id === id); name = piName(r); note = r.why; items = () => stItems(r); }
     else if (kind === 'st') { const r = STS.find((x) => x.id === id); name = stName(r); note = r.why; items = () => stItems(r); }
     else { const r = recommended().find((x) => x.id === id); if (!r) return; name = r.title; items = () => recItems(r); }
@@ -3790,12 +3793,12 @@
       const rows = p.rows.map(([key, sets, reps, note]) => {
         const lib = tbLib(key); const x = tbPeek(lib); const g = liftGuide(x);
         worked.primary.push(...g.primary); worked.secondary.push(...g.secondary);
-        return `<li><button type="button" class="kb-row" data-act="kb-how" data-v="${key}" aria-label="How to do ${esc(shortName(x))}"><img src="${figOf(x)}" alt="" width="52" height="52"><span><b>${esc(shortName(x))}</b><small>${sets} × ${reps}${note ? ` · ${note}` : ''}</small></span>${p.kg ? `<span class="kb-two">${kbIcon(p.kg)}${p.pair ? kbIcon(p.kg) : ''}</span>` : ''}</button></li>`;
+        return `<li><button type="button" class="kb-row" data-act="kb-how" data-v="${key}" aria-label="How to do ${esc(shortName(x))}"><img src="${figOf(x)}" alt="" width="52" height="52"><span><b>${esc(shortName(x))}</b><small>${sets} × ${reps}${note ? ` · ${note}` : ''}</small></span>${p.kg ? `<span class="kb-two">${kbIcon(p.kg)}${p.pair || key === 'kbgorilla' ? kbIcon(p.kg) : ''}</span>` : ''}</button></li>`;
       }).join('');
       const primary = [...new Set(worked.primary)]; const secondary = [...new Set(worked.secondary)].filter((m) => !primary.includes(m));
       return catCard(r, `${p.rows.length} exercise${p.rows.length === 1 ? '' : 's'}${r.length ? ` · about ${r.length} minutes` : ''}`, `<p class="rec-why">${esc(r.why)}</p>
         ${r.single && r.pair ? `<div class="tb-chips" role="group" aria-label="One or two kettlebells">${[['', 'Single'], ['1', 'Double']].map(([v, l]) => `<button type="button" class="tb-chip ${!!v === p.pair ? 'on' : ''}" data-act="kb-pair" data-id="${r.id}" data-v="${v}" aria-pressed="${!!v === p.pair}">${l}</button>`).join('')}</div>` : `<p class="kb-need">${p.pair ? 'Double: two matching kettlebells' : 'Single kettlebell'}</p>`}
-        ${p.weights.length ? `<div class="kb-picks" role="group" aria-label="Weight">${p.weights.map((w) => `<button type="button" class="kb-pick ${w === p.kg ? 'on' : ''}" data-act="kb-pick" data-id="${r.id}" data-v="${w}" aria-pressed="${w === p.kg}">${kbIcon(w)}</button>`).join('')}</div>` : `<p class="hint-line">${p.pair ? 'Mark a pair above to use this one.' : 'Mark yours under My kettlebells to fill in the weight.'}</p>`}
+        ${p.weights.length ? `<div class="kb-picks" role="group" aria-label="Weight">${p.weights.map((w) => `<button type="button" class="kb-pick ${w === p.kg ? 'on' : ''}" data-act="kb-pick" data-id="${r.pickId || r.id}" data-v="${w}" aria-pressed="${w === p.kg}">${kbIcon(w)}</button>`).join('')}</div>` : `<p class="hint-line">${p.pair ? 'Mark a pair above to use this one.' : 'Mark yours under My kettlebells to fill in the weight.'}</p>`}
         <ul class="rec-items kb-items">${rows}</ul>
         ${catMap('Muscles used', primary, secondary)}
         <div class="rec-actions"><button type="button" class="btn primary" data-act="kb-start" data-id="${r.id}" ${ready ? '' : 'disabled'} aria-label="Start ${esc(r.title)}">Start</button><button type="button" class="btn" data-act="timer">${I.timer} Timer</button></div>`);
@@ -3803,12 +3806,15 @@
     const chips = (label, what, list) => `<h2 class="tb-h">${label}</h2><div class="tb-chips" role="group" aria-label="${label}">${list.map(([v, l]) => `<button type="button" class="tb-chip ${String(pick[what]) === v ? 'on' : ''}" data-act="kb-chip" data-id="${what}" data-v="${v}" aria-pressed="${String(pick[what]) === v}">${l}</button>`).join('')}</div>`;
     const sessions = catOrder('kbs', KB.SESSIONS.filter((r) => r.level === pick.level && (pick.len === 'all' || String(r.length) === pick.len))).map(card).join('');
     const classics = catOrder('kb', KB.ROUTINES).map(card).join('');
+    const found = kbRandom(); const random = found && found.level === pick.level && (pick.len === 'all' || String(found.length) === pick.len) ? found : null;
     const owned = KB.WEIGHTS.filter((w) => k.bells[w]).map((w) => `${kbNum(w)} ${unitLabel()}${k.bells[w] === 2 ? ' pair' : ''}`);
     const mine = catOpen.has('kb-mine');
     return `<div class="card rt-card cat-item kb-mine ${mine ? 'open' : ''}">
       <button type="button" class="cat-head" data-act="cat-open" data-id="kb-mine" aria-expanded="${mine}" aria-controls="kb-mine-body"><span><b>My kettlebells</b><small>${owned.length ? owned.join(', ') : 'None marked yet · tap to add yours'}</small></span><span class="chev">${I.chev}</span></button>
       <div class="cat-body" id="kb-mine-body" ${mine ? '' : 'hidden'}><p class="hint-line">Tap a bell to mark it: one, a pair, or none. Colours follow the competition code, so check the number if yours differ.</p><div class="kb-grid">${bells}</div></div></div>
       ${chips('Level', 'level', KB.LEVELS)}${chips('Length', 'len', [['all', 'All'], ...KB.LENGTHS.map((n) => [String(n), `${n} min`])])}
+      <button type="button" class="btn primary block kb-surprise" data-act="kb-surprise">${random ? 'Shuffle again' : 'Surprise me'}</button>
+      ${random ? `<ul class="rt-list kb-random">${card(random)}</ul>` : `<p class="hint-line">A random, balanced workout for this level${pick.len === 'all' ? ', about 30 minutes' : ' and length'}.</p>`}
       <p class="hint-line prog-hint">Tap to open. Hold to move. Star to save to My Routines.</p><ul class="rt-list prog-list" data-hold="catkbs">${sessions}</ul>
       <h2 class="tb-h">Classic routines</h2><ul class="rt-list prog-list" data-hold="catkb">${classics}</ul>
       <p class="footnote">Suggestions only. Times are estimates that include rests and a few minutes to get ready and cool down. Start light and learn each movement first. Start or the star adds these exercises to your Lifts list.</p>`;
@@ -3821,8 +3827,14 @@
     else if (act === 'kb-pair') k.pair[id] = !!v;
     else if (act === 'kb-chip') k[id] = v;
     else if (act === 'kb-how') { kbHow(v); return; }
+    else if (act === 'kb-surprise') {
+      const level = k.level || 'b'; const length = Number(k.len) || 30; const before = kbRandom(); let keys; let next;
+      const hasPair = KB.WEIGHTS.some((w) => k.bells[w] === 2);
+      keys = KB.pick(level, length, before ? k.random.keys : [], hasPair); next = KB.surprise(level, length, keys);
+      k.random = { level, length, keys }; catOpen.add(next.id);
+    }
     else {
-      const r = KB.ALL.find((x) => x.id === id); if (!r) return;
+      const r = kbFind(id); if (!r) return;
       startRoutine({ items: kbItems(r) }); return;
     }
     save(); render();
@@ -5329,7 +5341,7 @@
       case 'pi-start': { const p = PI.SESSIONS.find((r) => r.id === b.dataset.id); startGuide(piName(p), stItems(p), p); break; }
       case 'rt-star': toggleStar(b.dataset.from); break;
       case 'cat-open': { const on = !catOpen.has(b.dataset.id); catOpen[on ? 'add' : 'delete'](b.dataset.id); const li = b.closest('.cat-item'); li.classList.toggle('open', on); b.setAttribute('aria-expanded', on); li.querySelector('.cat-body').hidden = !on; break; }
-      case 'kb-chip': case 'kb-bell': case 'kb-pick': case 'kb-pair': case 'kb-how': case 'kb-start': kbAct(b); break;
+      case 'kb-chip': case 'kb-surprise': case 'kb-bell': case 'kb-pick': case 'kb-pair': case 'kb-how': case 'kb-start': kbAct(b); break;
       case 'rec-swap': {
         const { id } = b.dataset; ui.recSwap[id] = b.dataset.next; render();
         const again = document.querySelector(`[data-act="rec-swap"][data-id="${id}"]`); if (again) again.focus({ preventScroll: true });

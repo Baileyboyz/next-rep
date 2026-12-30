@@ -1126,6 +1126,8 @@ p.td-line { min-height: 32px; }
 .kb-pick { width: 56px; padding: 3px; }
 .kb-pick.on { border-color: var(--accent); background: var(--accent-dim); }
 .kb-need { font-size: 13px; color: var(--text-2); }
+.kb-surprise { margin-top: 14px; }
+.kb-random { margin-top: 10px; }
 .kb-items li { display: block; }
 .kb-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 4px 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .kb-row > span:nth-of-type(1) { flex: 1; min-width: 0; display: flex; flex-direction: column; }

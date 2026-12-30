@@ -6,6 +6,14 @@ All changes to the Next Rep app. Newest first. App source lives in `app/`.
 - Every swipe-to-remove or delete list now works with a two-finger sideways swipe on a trackpad, no click needed. A short swipe shows the button, a long one removes (with Undo; history lists still need a tap), and momentum cannot remove a second row. Touch swipe on phones is unchanged.
 - Offline cache v142.
 
+## 2026-12-30 — Change 16 of 20 (approved, published)
+- Kettlebell: five more classic routines (Every-minute swings, Press and row day, Leg day, Double bell strength, Core and control).
+- "Surprise me" button: a random single-kettlebell workout for the chosen level and length (30 minutes when length is All), always with a hinge, squat, press and row. "Shuffle again" picks another. The last one is kept (`settings.kb.random`) and can be starred to My Routines. No new pictures.
+- Seven new kettlebell moves with pictures and how-to notes: reverse lunge, single-arm front squat, push press, floor press, high pull, gorilla row (two bells), around-the-body pass. Gorilla row also added to "Double bell strength".
+- Shuffle now changes the warm-up, hinge, press, squat and pull every time. Gorilla row appears only when a pair is marked under My kettlebells. Beginners skip the harder moves.
+- Checked all kettlebell pictures; replaced the Turkish get-up picture, which showed three feet.
+- Offline cache v145.
+
 ## 2026-12-30 — Roadmap
 - Change 17 expanded: "Create your own" routines on the Stretches, Kettlebell and Pilates Studio tabs, also listed in My Routines. Order unchanged.
 
