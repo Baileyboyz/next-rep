@@ -2,6 +2,17 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-30 — Jackknife and Pilates push-up move (approved, published)
+- Redrew both figures (flattened head and squashed body fixed) and made them moving pictures. No video credits used.
+- They move in the how-to pop-up, Info screens and follow-along. Cache v171.
+- Next, after approval: the other Pilates still pictures in small batches, and a fault check of the 18 already moving.
+
+## 2026-12-30 — One way out of each Info screen (approved, published)
+- Skills stage screens: X only (Back removed).
+- Info pages inside the search and library lists: Back only (X removed).
+- Body Exercises, Lifts and Machines Info tabs keep the X.
+- Offline cache v170.
+
 ## 2026-12-30 — Close button on Info screens (approved, published)
 - Every Info screen now has an X in the top right corner that returns to where you were (How to pop-ups already had one).
 - Offline cache v169.

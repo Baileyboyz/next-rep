@@ -2842,7 +2842,7 @@
         }
         const about = it.kind === 'lifts' ? it.info() : x.description;
         page.innerHTML = `<div class="lib-top lib-pagebar"><button type="button" class="btn sm ghost" data-x="back">${I.back || '‹'} Library</button>
-            <span class="lib-acts">${favBtn(favId(it.kind, own || it), it.name)}${own ? `<button type="button" class="btn sm" data-open="${own.id}">${I.check} Open mine</button>` : `<button type="button" class="btn sm primary" data-add="${it.key}">${I.plus} Add</button>`}<button type="button" data-x="back" class="icon-btn info-x" aria-label="Close info">✕</button></span></div>
+            <span class="lib-acts">${favBtn(favId(it.kind, own || it), it.name)}${own ? `<button type="button" class="btn sm" data-open="${own.id}">${I.check} Open mine</button>` : `<button type="button" class="btn sm primary" data-add="${it.key}">${I.plus} Add</button>`}</span></div>
           ${infoHero(it, `<h2 tabindex="-1">${esc(it.name)}</h2><p>${esc([it.group, about].filter(Boolean).join(' · '))}</p>${mine ? `<p class="lib-as">You have this as “${esc(shortName(own))}”</p>` : ''}`)}${main}`;
         page.querySelectorAll('details').forEach((d) => { d.ontoggle = () => {
           const slot = d.querySelector('.lib-demo'); if (!d.open) { slot.innerHTML = ''; return; }
@@ -2987,7 +2987,7 @@
     if (!st) return;
 
     openSheet(`
-      ${isNew ? '' : `<button type="button" class="back-btn sheet-back" data-x="cancel">${I.chev}<span>Back</span></button><button type="button" data-x="cancel" class="icon-btn info-x" aria-label="Close info">✕</button>`}
+      ${isNew ? '' : `<button type="button" data-x="cancel" class="icon-btn info-x" aria-label="Close info">✕</button>`}
       <h2 id="sheetTitle">${isNew ? 'Add stage' : esc(st.name)}</h2>
       <p class="muted">${esc(sk.name)}${st.criterion && !isNew ? ' · ' + esc(st.criterion) : ''}</p>
       ${isNew ? '' : demoOf(sk, st) ? demoHTML(demoOf(sk, st)) : '<p class="demo-soon">Video coming soon</p>'}
@@ -3543,7 +3543,7 @@
         const { kind, ref, key } = btn.dataset;
         const own = ref ? state[kind].find((x) => x.id === ref) : null; const it = libItems[kind].find((i) => i.key === (own ? own.key : key));
         const x = own || it.make(); listY = sheet.scrollTop;
-        page.innerHTML = `<button type="button" class="back-btn sheet-back" data-x="about-back">${I.chev}<span>Back</span></button><button type="button" data-x="about-back" class="icon-btn info-x" aria-label="Close info">✕</button>${aboutHTML(kind, x, it)}`;
+        page.innerHTML = `<button type="button" class="back-btn sheet-back" data-x="about-back">${I.chev}<span>Back</span></button>${aboutHTML(kind, x, it)}`;
         listParts.forEach((el) => { el.hidden = true; }); page.hidden = false; sheet.scrollTop = 0;
         page.aboutId = btn.getAttribute('aria-label');
         mountDemo(page);
@@ -4209,7 +4209,7 @@
     guideClock();
   }
   // Movements with a slow moving picture for the follow-along screen.
-  const MOVING = ['piblsidelift', 'pisidekick', 'pibnswan', 'piswim', 'pirollball', 'piblbridge', 'pirgbridge', 'pihundred', 'pirghundred', 'piblhundred', 'pilegcircle', 'pishoulderbridge', 'pilegpullfront', 'pilegpullback', 'pikneelkick', 'picorkscrew', 'piblswan', 'pirocking'];
+  const MOVING = ['piblsidelift', 'pisidekick', 'pibnswan', 'piswim', 'pirollball', 'piblbridge', 'pirgbridge', 'pihundred', 'pirghundred', 'piblhundred', 'pilegcircle', 'pishoulderbridge', 'pilegpullfront', 'pilegpullback', 'pikneelkick', 'picorkscrew', 'piblswan', 'pirocking', 'pijackknife', 'pipushup'];
   function guideClock() {
     const g = guide; if (!g || g.phase === 'end') return;
     const ms = g.paused ? g.left : Math.max(0, g.until - Date.now());
