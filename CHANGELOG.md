@@ -2,6 +2,10 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-29 — Change 7 of 20 (approved, published)
+- Removed the "This week buttons" section from Settings. Press and hold the calculator or timer on the dashboard to swap them (hold list `weektools`, side-by-side drag via `across: true`). The saved order is unchanged in backups.
+- Offline cache v126.
+
 ## 2026-12-29 — Change 6 of 20 (approved, published)
 - Dashboard: Today, Recent PRs and Progressions (everything under Plan Today) can be pressed and held to reorder. Today is now also in Settings' dashboard order (to be removed in change 8).
 - Offline cache v125. Tested with simulated touch, not on a real iPhone.

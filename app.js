@@ -2249,7 +2249,7 @@
     return `<section class="card dash-card wk-card" aria-labelledby="wk-t">
       <div class="dash-head wk-head"><div><h2 id="wk-t">${esc(title)}</h2><p>${trained.length ? `${trained.length} training day${trained.length === 1 ? '' : 's'}` : 'Nothing logged'}</p></div>
         <span class="wk-nav"><button type="button" class="icon-btn" data-act="calendar" aria-label="Month calendar">${I.cal}</button><button type="button" class="btn sm wk-today" data-act="week-today" ${ui.week === 0 ? 'disabled' : ''}>Today</button><button type="button" class="icon-btn prev" data-act="week" data-dir="-1" aria-label="Previous week">${I.chev}</button><button type="button" class="icon-btn next" data-act="week" data-dir="1" aria-label="Next week" ${ui.week === 0 ? 'disabled' : ''}>${I.chev}</button></span></div>
-      <div class="wk-tools">${toolOrder(state.settings.toolOrder).map((k) => `<button type="button" class="icon-btn wk-big" data-act="${k}" aria-label="${TOOLS[k][1]}">${I[TOOLS[k][2]]}</button>`).join('')}</div>
+      <ul class="wk-tools prog-list" data-hold="weektools">${toolOrder(state.settings.toolOrder).map((k) => `<li class="prog-item tool-item" data-prog="${k}"><button type="button" class="icon-btn wk-big" data-act="${k}" aria-label="${TOOLS[k][1]}">${I[TOOLS[k][2]]}</button></li>`).join('')}</ul>
       <div class="wk-strip">${days.map((d, i) => `<button type="button" class="wk-day ${d === today ? 'today' : ''} ${log.has(d) ? 'on' : ''} ${d === pick ? 'sel' : ''}" data-act="week-day" data-d="${d}" ${d > today ? 'disabled' : ''} aria-expanded="${d === pick}" aria-label="${esc(fmtDate(d))}${kindsOf(d).length ? `: ${kindsOf(d).map((k) => KINDS[k][0]).join(', ')}` : ''}"><span>${WEEKDAYS[i]}</span><b>${Number(d.slice(8))}</b><em>${kindsOf(d).map(dot).join('')}</em></button>`).join('')}</div>
       ${pick ? `<div class="wk-picked"><h3 class="sheet-sub">${pick === today ? 'Today' : `${WEEKDAYS[weekdayOf(pick)]} ${esc(fmtDate(pick))}`}</h3>
         ${log.has(pick) ? `<div class="wk-items">${log.get(pick).map(({ kind, x, tags }) => `<button type="button" class="wk-chip" data-act="go" data-kind="${kind}" data-id="${x.id}" data-k="w-${pick}-${x.id}">${dot(tags[0])}${esc(shortName(x))}</button>`).join('')}</div>` : '<p class="muted">Nothing logged on this day.</p>'}</div>` : ''}
@@ -2415,6 +2415,7 @@
   }
 
   const HOLD_LISTS = {
+    weektools: { across: true, save: (ids) => { state.settings.toolOrder = toolOrder(ids); save(); render(); } },
     dashsec: { save: (ids) => { state.settings.dashOrder = dashOrder(ids); save(); render(); } },
     prog: { save: (ids) => saveProgOrder(ids), remove: (id) => hideProg(id) },
     routine: { save: (ids) => saveRoutineOrder(ids), remove: (id) => removeRoutineItem(id) },
@@ -2518,7 +2519,6 @@
   }
   // Rows for the order lists in Settings: hold to move, no arrows.
   const holdRows = (list) => list.map(([k, label, ico], i) => `<li class="prog-item" data-prog="${k}"><div class="prog-row" tabindex="0" role="group" aria-label="${label}, ${i + 1} of ${list.length}" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown">${ico ? `<span class="tool-ico">${I[ico]}</span>` : ''}<span>${label}</span></div></li>`).join('');
-  const toolOrderRows = () => holdRows(toolOrder(state.settings.toolOrder).map((k) => [k, TOOLS[k][0], TOOLS[k][2]]));
   const dashOrderRows = () => holdRows(dashOrder(state.settings.dashOrder).map((k) => [k, DASH_SECTIONS[k]]));
   function orderedViews() {
     const home = VIEWS.filter(([k]) => k === 'home');
@@ -4820,11 +4820,6 @@
       <ol class="tab-order prog-list" data-hold="tabs">${tabOrderRows()}</ol>
       <button type="button" class="btn sm ghost block" data-x="taborder">Reset to original order</button>
       </div></details>
-      <details class="set-sec" name="settings"><summary><h3 class="sheet-sub">“This week” buttons</h3>${I.chev}</summary><div class="set-body">
-      <p class="muted">Hold to move. The top of this list is the left-most button.</p>
-      <ol class="tool-order prog-list" data-hold="tools">${toolOrderRows()}</ol>
-      <button type="button" class="btn sm ghost block" data-x="toolorder">Reset to original order</button>
-      </div></details>
       <details class="set-sec" name="settings"><summary><h3 class="sheet-sub">Dashboard order</h3>${I.chev}</summary><div class="set-body">
       <p class="muted">Hold to move. The sections under “Today” on Home.</p>
       <ol class="tab-order dash-order prog-list" data-hold="dash">${dashOrderRows()}</ol>
@@ -4873,7 +4868,6 @@
         root.querySelector(`[data-x=${reset}]`).onclick = () => set();
       };
       orderList('tabs', 'tabOrder', tabOrder, tabOrderRows, 'taborder');
-      orderList('tools', 'toolOrder', toolOrder, toolOrderRows, 'toolorder');
       orderList('dash', 'dashOrder', dashOrder, dashOrderRows, 'dashorder');
       root.querySelector('[data-x=json]').onclick = () => { closeSheet(); exportJSON(); };
       root.querySelector('[data-x=csv]').onclick = () => { closeSheet(); exportStagesCSV(); };
@@ -4909,12 +4903,13 @@
       if (!g || !g.li.isConnected) { stop(); return; }
       shut(); g.mode = 'move';
       g.items = [...g.li.parentNode.children].filter((el) => el.matches('.prog-item')); g.from = g.items.indexOf(g.li); g.to = g.from;
-      g.box = g.items.map((el) => { const q = el.getBoundingClientRect(); return { top: q.top + at(), h: q.height }; });
+      g.box = g.items.map((el) => { const q = el.getBoundingClientRect(); return { top: q.top + at(), h: q.height, left: q.left, w: q.width }; });
+      g.across = !!listOf(g.li).across; g.x0 = g.x;
       g.gap = g.box.length > 1 ? Math.max(0, Math.min(...g.box.slice(1).map((q, i) => q.top - g.box[i].top - g.box[i].h))) : 0; g.y0 = g.y + at();
       g.li.parentNode.classList.add('moving'); g.li.classList.add('lifted');
       const sel = window.getSelection && window.getSelection(); if (sel) sel.removeAllRanges();
       const tick = () => { // scroll when the finger is near the top or bottom of the screen
-        if (!g || g.mode !== 'move') return;
+        if (!g || g.mode !== 'move' || g.across) return;
         const top = (g.sc ? g.sc.querySelector('.sheet-head') || g.sc : $('.topbar')).getBoundingClientRect().bottom + 50; const low = window.innerHeight - 70;
         const last = g.box[g.box.length - 1]; // only while more of the list is out of sight
         const above = g.box[0].top - at() < top - 40; const below = last.top + last.h - at() > window.innerHeight - 24;
@@ -4924,7 +4919,18 @@
       };
       drag(); tick();
     }
+    function dragAcross() {
+      const b = g.box; const me = b[g.from]; const last = b[b.length - 1];
+      const dx = Math.max(b[0].left - me.left, Math.min(last.left + last.w - me.w - me.left, g.x - g.x0));
+      const near = me.left + dx; const far = near + me.w; g.to = g.from;
+      b.forEach((q, i) => { const mid = q.left + q.w / 2; if (i < g.from && near < mid) g.to = Math.min(g.to, i); if (i > g.from && far > mid) g.to = i; });
+      const step = b.length > 1 ? b[1].left - b[0].left : 0;
+      g.li.style.transform = `translateX(${dx}px) scale(1.08)`;
+      g.items.forEach((el, i) => { if (i === g.from) return;
+        const by = i < g.from && i >= g.to ? step : i > g.from && i <= g.to ? -step : 0; el.style.transform = by ? `translateX(${by}px)` : ''; });
+    }
     function drag() {
+      if (g.across) { dragAcross(); return; }
       const b = g.box; const me = b[g.from]; const last = b[b.length - 1];
       const dy = Math.max(b[0].top - me.top, Math.min(last.top + last.h - me.h - me.top, g.y + at() - g.y0));
       const up = me.top + dy; const down = up + me.h; g.to = g.from;
@@ -4983,7 +4989,7 @@
     document.addEventListener('dragstart', (e) => { if (e.target.closest?.('.prog-item') && !e.target.closest('input, select, textarea')) e.preventDefault(); });
     document.addEventListener('contextmenu', (e) => { if (e.target.closest?.('.prog-item') && !e.target.closest('input, select, textarea')) e.preventDefault(); });
     // The tap that ends a hold or swipe must not open the exercise.
-    document.addEventListener('click', (e) => { if (Date.now() < swallow && e.target.closest('.prog-row, .dash-item')) { swallow = 0; e.preventDefault(); e.stopPropagation(); } }, true);
+    document.addEventListener('click', (e) => { if (Date.now() < swallow && e.target.closest('.prog-row, .dash-item, .tool-item')) { swallow = 0; e.preventDefault(); e.stopPropagation(); } }, true);
     // Keyboard: Alt with the arrows moves, Delete removes.
     document.addEventListener('keydown', (e) => {
       const li = e.target.matches?.('.prog-row, .stage-tap') && e.target.closest('.prog-item'); if (!li) return; // not from a field inside a card
