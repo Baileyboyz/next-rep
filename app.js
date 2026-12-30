@@ -908,7 +908,7 @@
     const bw = tab === 'bodyweight';
     const mine = state.skills.filter((x) => tabOfSkill(x) === tab);
     const shown = mine.find((x) => x.id === ui.detail[tab]);
-    if (tab === 'pilates' && !shown) { app.innerHTML = renderAllPilates(mine); renderBanner(); return; }
+    if (tab === 'pilates' && !shown) { app.innerHTML = renderAllPilates(mine); applyFind(); renderBanner(); return; }
     if (tab === 'stretches' && !shown) { app.innerHTML = renderStretchesPage(mine); renderBanner(); return; }
     if (shown) { app.innerHTML = backRow({ skills: 'All skills', bodyweight: 'All body exercises', stretches: 'All stretches', pilates: 'All Pilates movements' }[tab], 'skills', shown) + renderSkill(shown) + removedRow('skills', shown); renderBanner(); return; }
     // Your own exercises have no equipment information, so they show only under All.
@@ -937,6 +937,8 @@
     const quick = listEditing(mine.length);
     return `<button type="button" class="back-btn" data-act="nav" data-view="routines">${I.chev}<span>Pilates Studio</span></button><div class="section-head"><div><h1 class="page-title">All Pilates movements</h1><p class="page-sub">${mine.length} movement${mine.length === 1 ? '' : 's'}</p></div>
         <div class="head-actions"><button class="btn sm" data-act="add-skill">${I.plus} Movement</button>${editBtn(mine.length, quick)}</div></div>
+      ${mine.length ? `<div class="find find-page"><label class="field page-find"><span class="sr">Search Pilates movements</span><input id="list-find" type="text" inputmode="search" role="searchbox" value="${esc(ui.find || '')}" placeholder="Search Pilates movements" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label><button type="button" class="find-x" data-find-x aria-label="Clear search"><span aria-hidden="true">✕</span></button></div>
+      <p class="hint-line" id="list-none" role="status" hidden>No movements match your search.</p>` : ''}
       ${quick ? editHint : ''}${capsuleGrid(mine, quick ? minusCapsule('skills', skillCapsule) : skillCapsule) || '<div class="card empty">No Pilates movements yet. Add one to start.</div>'}
       <p class="footnote">Saved on this device${store.persistent ? '' : ' (temporarily)'}</p>`;
   }
@@ -2217,24 +2219,85 @@
   const myPhoto = () => (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(state.settings.myPhoto || '') ? state.settings.myPhoto : '');
   const renderMe = () => (myName() || myPhoto() ? `<div class="me">${myPhoto() ? `<img src="${myPhoto()}" alt="Your photo" width="64" height="64">` : ''}${myName() ? `<b class="nf-${nameFont()}">${esc(myName())}</b>` : ''}</div>` : '');
 
-  // Square, small copy of a phone photo, so it fits in browser storage and in backups.
+  // The whole photo is kept (made smaller), so its position in the circle can be changed later.
+  const PHOTO_MAX = 640; const ZOOM_MAX = 4;
+  const fullPhoto = () => (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(state.settings.myPhotoFull || '') ? state.settings.myPhotoFull : myPhoto());
   function shrinkPhoto(file, done) {
     const url = URL.createObjectURL(file); const img = new Image();
     img.onload = () => {
-      const side = Math.min(img.naturalWidth, img.naturalHeight); const c = document.createElement('canvas'); c.width = c.height = 256;
-      // Tall photos are cropped a little high, where faces usually are.
-      c.getContext('2d').drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) * 0.35, side, side, 0, 0, 256, 256);
-      URL.revokeObjectURL(url); done(c.toDataURL('image/jpeg', 0.85));
+      const k = Math.min(1, PHOTO_MAX / Math.max(img.naturalWidth, img.naturalHeight)); const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const side = Math.min(c.width, c.height);
+      // Tall photos start a little high, where faces usually are.
+      URL.revokeObjectURL(url); done(c.toDataURL('image/jpeg', 0.85), { x: 0.5, y: ((c.height - side) * 0.35 + side / 2) / c.height, z: 1 });
     };
     img.onerror = () => { URL.revokeObjectURL(url); done(''); };
     img.src = url;
+  }
+  // The square of the photo that shows in the circle. Keeps the position inside the picture.
+  function cropOf(img, pos) {
+    const w = img.naturalWidth; const h = img.naturalHeight;
+    const z = Math.min(ZOOM_MAX, Math.max(1, Number(pos.z) || 1)); const side = Math.min(w, h) / z;
+    const mid = (v, size) => Math.min(size - side / 2, Math.max(side / 2, (Number.isFinite(v) ? v : 0.5) * size));
+    const cx = mid(pos.x, w); const cy = mid(pos.y, h);
+    Object.assign(pos, { x: cx / w, y: cy / h, z });
+    return { sx: cx - side / 2, sy: cy - side / 2, side };
+  }
+
+  // Drag the photo to move it; pinch, scroll or use the slider to zoom.
+  function wireCrop(root) {
+    const box = root.querySelector('.me-crop'); const zoom = root.querySelector('#meZoom'); const img = box.querySelector('img');
+    let pos = { x: 0.5, y: 0.5, z: 1, ...(state.settings.myPhotoPos || {}) };
+    const draw = () => {
+      if (!img.naturalWidth || !box.clientWidth) return;
+      const c = cropOf(img, pos); const k = box.clientWidth / c.side;
+      img.style.width = `${img.naturalWidth * k}px`; img.style.transform = `translate(${-c.sx * k}px, ${-c.sy * k}px)`;
+      zoom.value = pos.z;
+    };
+    const keep = () => {
+      if (!img.naturalWidth || !fullPhoto()) return;
+      const c = cropOf(img, pos); const out = document.createElement('canvas'); out.width = out.height = 256;
+      out.getContext('2d').drawImage(img, c.sx, c.sy, c.side, c.side, 0, 0, 256, 256);
+      if (!state.settings.myPhotoFull) state.settings.myPhotoFull = img.src;
+      state.settings.myPhotoPos = { ...pos }; state.settings.myPhoto = out.toDataURL('image/jpeg', 0.85); save(); render();
+    };
+    const move = (dx, dy) => {
+      if (!img.naturalWidth) return;
+      const c = cropOf(img, pos); const k = box.clientWidth / c.side;
+      pos.x -= dx / k / img.naturalWidth; pos.y -= dy / k / img.naturalHeight; draw();
+    };
+    const points = new Map(); let changed = false;
+    const gap = () => { const [a, b] = [...points.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+    box.onpointerdown = (e) => { e.preventDefault(); box.setPointerCapture(e.pointerId); points.set(e.pointerId, { x: e.clientX, y: e.clientY }); };
+    box.onpointermove = (e) => {
+      const was = points.get(e.pointerId); if (!was) return;
+      const before = points.size > 1 ? gap() : 0;
+      points.set(e.pointerId, { x: e.clientX, y: e.clientY }); changed = true;
+      if (points.size > 1) { if (before) pos.z *= gap() / before; draw(); } else move(e.clientX - was.x, e.clientY - was.y);
+    };
+    box.onpointerup = box.onpointercancel = (e) => { points.delete(e.pointerId); if (!points.size && changed) { changed = false; keep(); } };
+    box.onkeydown = (e) => {
+      const step = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, -5], ArrowDown: [0, 5] }[e.key];
+      if (step) { e.preventDefault(); move(...step); keep(); }
+    };
+    box.addEventListener('wheel', (e) => { e.preventDefault(); pos.z *= e.deltaY < 0 ? 1.08 : 1 / 1.08; draw(); keep(); }, { passive: false });
+    zoom.oninput = () => { pos.z = Number(zoom.value); draw(); };
+    zoom.onchange = keep;
+    img.onload = draw;
+    root.querySelector('#meName').closest('details').addEventListener('toggle', draw);
+    return (fresh) => { pos = { x: 0.5, y: 0.5, z: 1, ...(fresh || {}) }; const p = fullPhoto(); if (p) img.src = p; draw(); return keep; };
   }
 
   const meSettings = () => `<details class="set-sec" name="settings"><summary><h3 class="sheet-sub">Name and Photo</h3>${I.chev}</summary><div class="set-body">
       <label class="me-label" for="meName">Name or short message (up to ${NAME_MAX} characters)</label>
       <input type="text" id="meName" class="me-input" maxlength="${NAME_MAX}" placeholder="Type name or text here" autocomplete="off" value="${esc(state.settings.myName || '')}">
       <div class="me-fonts" role="group" aria-label="Font">${NAME_FONTS.map(([k, l]) => `<button type="button" class="btn ${k === nameFont() ? 'on' : ''}" data-name-font="${k}" aria-pressed="${k === nameFont()}"><b class="nf-${k}">${esc(myName() || 'Name')}</b><small>${l}</small></button>`).join('')}</div>
-      <div class="me-photo"><img alt="Your photo" width="64" height="64" ${myPhoto() ? `src="${myPhoto()}"` : 'hidden'}>
+      <div class="me-adjust" ${myPhoto() ? '' : 'hidden'}>
+        <div class="me-crop" tabindex="0" role="group" aria-label="Move your photo inside the circle. Drag, or use the arrow keys."><img alt="Your photo" draggable="false" ${myPhoto() ? `src="${fullPhoto()}"` : ''}></div>
+        <label class="me-zoom"><span>Zoom</span><input type="range" id="meZoom" min="1" max="${ZOOM_MAX}" step="0.01" value="1"></label>
+        <p class="hint-line">Drag the photo to fit it in the circle.</p></div>
+      <div class="me-photo">
         <label class="btn">Choose photo<input type="file" id="mePhoto" accept="image/*" class="sr"></label>
         <button type="button" class="btn ghost" data-me-remove ${myPhoto() ? '' : 'hidden'}>Remove photo</button></div>
       </div></details>`;
@@ -2259,15 +2322,25 @@
       if (sec.open || myName()) return;
       e.preventDefault(); sec.open = true; box.focus({ preventScroll: true });
     });
-    const fonts = root.querySelectorAll('[data-name-font]'); const pic = root.querySelector('.me-photo img'); const remove = root.querySelector('[data-me-remove]');
+    const fonts = root.querySelectorAll('[data-name-font]'); const adjust = root.querySelector('.me-adjust'); const place = wireCrop(root); const remove = root.querySelector('[data-me-remove]');
     root.querySelector('#meName').oninput = (e) => { state.settings.myName = e.target.value.slice(0, NAME_MAX); save(); render(); fonts.forEach((b) => { b.querySelector('b').textContent = myName() || 'Name'; }); fitNames(); };
     fonts.forEach((b) => { b.onclick = () => { state.settings.nameFont = b.dataset.nameFont; save(); render(); fonts.forEach((o) => { o.classList.toggle('on', o === b); o.setAttribute('aria-pressed', o === b); }); }; });
-    const show = () => { const p = myPhoto(); pic.hidden = remove.hidden = !p; if (p) pic.src = p; save(); render(); };
+    const show = () => { adjust.hidden = remove.hidden = !myPhoto(); save(); render(); };
     root.querySelector('#mePhoto').onchange = (e) => {
       const file = e.target.files && e.target.files[0]; e.target.value = '';
-      if (file) shrinkPhoto(file, (data) => { if (!data) { toast('That picture could not be read'); return; } state.settings.myPhoto = data; show(); });
+      if (file) shrinkPhoto(file, (data, pos) => {
+        if (!data) { toast('That picture could not be read'); return; }
+        Object.assign(state.settings, { myPhotoFull: data, myPhotoPos: pos });
+        const img = new Image(); img.onload = () => {
+          const c = cropOf(img, { ...pos }); const out = document.createElement('canvas'); out.width = out.height = 256;
+          out.getContext('2d').drawImage(img, c.sx, c.sy, c.side, c.side, 0, 0, 256, 256);
+          state.settings.myPhoto = out.toDataURL('image/jpeg', 0.85); show(); place(pos);
+        };
+        img.src = data;
+      });
     };
-    remove.onclick = () => { state.settings.myPhoto = ''; show(); };
+    remove.onclick = () => { Object.assign(state.settings, { myPhoto: '', myPhotoFull: '', myPhotoPos: null }); show(); };
+    place(state.settings.myPhotoPos);
   }
 
   // One line on the dashboard: the areas (or exercises) most overdue. Opens the full card.

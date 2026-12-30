@@ -2,6 +2,11 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-30 — Photo adjuster, name, Pilates search (approved, published)
+- Settings, Name and Photo: drag the photo inside the circle and zoom it (slider, pinch or scroll). The whole photo is now kept so it can be repositioned later.
+- Dashboard name uses the highlight colour; on a computer it sits level with the middle of the photo.
+- Search box on All Pilates movements. Cache v172.
+
 ## 2026-12-30 — Jackknife and Pilates push-up move (approved, published)
 - Redrew both figures (flattened head and squashed body fixed) and made them moving pictures. No video credits used.
 - They move in the how-to pop-up, Info screens and follow-along. Cache v171.

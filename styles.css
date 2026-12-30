@@ -1276,8 +1276,13 @@ ul.wk-tools { list-style: none; padding: 0; margin-bottom: 0; }
 .me-fonts .btn small { font-size: 11px; color: var(--text-3); }
 .me-fonts .btn.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 .me-photo { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
-.me-photo img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; }
-.me-photo [hidden] { display: none; }
+.me-photo [hidden], .me-adjust[hidden] { display: none; }
+.me-adjust { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-bottom: 12px; }
+.me-crop { position: relative; width: 176px; height: 176px; border-radius: 50%; overflow: hidden; border: 2px solid var(--accent); cursor: grab; touch-action: none; user-select: none; box-sizing: content-box; }
+.me-crop:active { cursor: grabbing; }
+.me-crop img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; pointer-events: none; }
+.me-zoom { display: flex; align-items: center; gap: 10px; width: min(100%, 260px); font-size: 14px; color: var(--text-2); }
+.me-zoom input { flex: 1; min-height: 44px; accent-color: var(--accent); }
 .me b, .me-fonts .btn b { overflow: hidden; max-width: 100%; padding: 0 6px; }
 .me-input { border: 2px solid var(--accent); caret-color: var(--accent); }
 .me-input::placeholder { color: var(--text-3); }
@@ -1312,3 +1317,9 @@ ul.wk-tools { list-style: none; padding: 0; margin-bottom: 0; }
 .card-head .info-x { position: absolute; right: 12px; top: 12px; z-index: 2; }
 .sheet .info-x { float: right; margin: -4px 0 4px 8px; }
 .card-head .info-x + .card-title-row { padding-right: 46px; }
+
+/* Your name takes the highlight colour. On a computer it lines up with the middle of the photo. */
+.me b { color: var(--accent); }
+@media (min-width: 700px), (hover: hover) and (pointer: fine) {
+  .me b { align-self: center; margin-bottom: 0; }
+}
