@@ -2,6 +2,19 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-30 — Close button on Info screens (approved, published)
+- Every Info screen now has an X in the top right corner that returns to where you were (How to pop-ups already had one).
+- Offline cache v169.
+
+## 2026-12-30 — Highlight colour on selected switch buttons (approved, published)
+- Log/Info, Stages/Log, the Routines tabs, level and length choices and other switch buttons now use the chosen highlight colour when selected, matching the header categories.
+- Offline cache v168.
+
+## 2026-12-30 — Large picture at the top of Info screens (approved, published)
+- Body Exercises, Lifts and Machines Info tabs, and the Info pages in the library and search lists, show the picture large at the top, the same size as the Pilates How to screen.
+- The small thumbnail is hidden while the large one shows. Moving pictures play where they exist. Your own exercises without a drawing are unchanged.
+- Offline cache v167.
+
 ## 2026-12-30 — Fix: Kettlebell buttons and exercise search (approved, published)
 - Kettlebell levels, lengths, bell choices, Smart Workout, How to, Swap and Start did nothing or showed "Restored" (broken since "Create your own routines").
 - The exercise search list stayed empty when adding to Plan Today, adding to a routine, creating a routine or using Log (broken since Pilates was added).

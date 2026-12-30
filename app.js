@@ -966,6 +966,9 @@
   // Bodyweight variations without their own figure borrow the closest one.
   const FIG_LIKE = { xdu: 'du', pegboard: 'rope', deficithspu: 'hspu', pirouette: 'hswalk', chinup: 'pullup', deadhang: 'pullup', scappullup: 'pullup', burpeepu: 'burpee', handrelease: 'pushup', diamondpu: 'pushup', declinepu: 'pushup', ringpu: 'pushup', shouldertap: 'plank', mountainclimber: 'plank', vup: 'situp', bicycle: 'situp', russiantwist: 'situp', legraise: 'hollow', flutter: 'hollow', deadbug: 'hollow', hanginglsit: 'lpullup', windshield: 't2b', revlunge: 'lunge', splitsquat: 'lunge', jumplunge: 'lunge', cossack: 'airsquat', jumpsquat: 'airsquat', wallsit: 'airsquat', updown: 'burpee', broadjump: 'boxjump', boxjumpover: 'boxjump', tuckjump: 'boxjump', boxdip: 'bardip', pikepu: 'hspu' };
   const figOf = (x) => `./figs/${FIGS.includes(x.key) ? x.key : FIG_LIKE[x.key] || 'generic'}.webp`;
+  // The large picture at the top of an Info screen (moving where there is a moving one). Nothing for your own exercises with no drawing.
+  const bigFig = (x) => (figOf(x).endsWith('/generic.webp') ? '' : `<img class="kb-fig" src="${MOVING.includes(x.key) && !reducedMotion() ? `./figs/${x.key}_move.webp` : figOf(x)}" alt="">`);
+  const infoHero = (x, text) => `${bigFig(x)}<div class="lib-hero">${bigFig(x) ? '' : `<img src="${figOf(x)}" alt="" width="84" height="84">`}<div>${text}</div></div>`;
   // "Pull-up → Bar muscle-up" shows and sorts as "Bar muscle-up".
   const shortName = (x) => x.name.split('→').pop().trim() || x.name;
   // Names with spaces wrap at the space, not at a hyphen.
@@ -1035,8 +1038,8 @@
         </div>${renderReps(sk)}`;
     return `<section class="card open" aria-labelledby="t-${sk.id}">
       <div class="card-head static">
-        <span class="card-title-row">
-          <img class="head-fig" src="${figOf(sk)}" alt="" width="60" height="60">
+        ${tab === 'guide' ? `<button type="button" data-act="tab" data-skill="${sk.id}" data-tab="log" class="icon-btn info-x" aria-label="Close info">✕</button>${bigFig(sk)}` : ''}<span class="card-title-row">
+          ${tab === 'guide' && bigFig(sk) ? '' : `<img class="head-fig" src="${figOf(sk)}" alt="" width="60" height="60">`}
           <span class="card-title-wrap">
             <span class="card-title" role="heading" aria-level="1" id="t-${sk.id}">${esc(sk.name)}${pr ? ' <span class="pr-badge">PR</span>' : ''}</span>
             <span class="card-sub">${last ? `Last: ${esc(fmtWork(last) + fmtExtra(last))}` : esc(sk.description || 'Nothing logged yet')}</span>
@@ -1247,8 +1250,8 @@
     const pr = recentLiftPR(l);
     return `<section class="card open" aria-labelledby="lt-${l.id}">
       <div class="card-head static">
-        <span class="card-title-row">
-          <img class="head-fig" src="${figOf(l)}" alt="" width="60" height="60">
+        ${ui.tab[l.id] === 'guide' ? `<button type="button" data-act="lift-tab" data-lift="${l.id}" data-tab="log" class="icon-btn info-x" aria-label="Close info">✕</button>${bigFig(l)}` : ''}<span class="card-title-row">
+          ${ui.tab[l.id] === 'guide' && bigFig(l) ? '' : `<img class="head-fig" src="${figOf(l)}" alt="" width="60" height="60">`}
           <span class="card-title-wrap">
             <span class="card-title" role="heading" aria-level="1" id="lt-${l.id}">${esc(l.name)}${pr ? ' <span class="pr-badge">PR</span>' : ''}</span>
             <span class="card-sub">${last ? `Last: ${esc(fmtSets(last.sets) + handTxt(l))}` : 'No sessions yet'}</span>
@@ -2839,8 +2842,8 @@
         }
         const about = it.kind === 'lifts' ? it.info() : x.description;
         page.innerHTML = `<div class="lib-top lib-pagebar"><button type="button" class="btn sm ghost" data-x="back">${I.back || '‹'} Library</button>
-            <span class="lib-acts">${favBtn(favId(it.kind, own || it), it.name)}${own ? `<button type="button" class="btn sm" data-open="${own.id}">${I.check} Open mine</button>` : `<button type="button" class="btn sm primary" data-add="${it.key}">${I.plus} Add</button>`}</span></div>
-          <div class="lib-hero"><img src="${figOf(it)}" alt="" width="84" height="84"><div><h2 tabindex="-1">${esc(it.name)}</h2><p>${esc([it.group, about].filter(Boolean).join(' · '))}</p>${mine ? `<p class="lib-as">You have this as “${esc(shortName(own))}”</p>` : ''}</div></div>${main}`;
+            <span class="lib-acts">${favBtn(favId(it.kind, own || it), it.name)}${own ? `<button type="button" class="btn sm" data-open="${own.id}">${I.check} Open mine</button>` : `<button type="button" class="btn sm primary" data-add="${it.key}">${I.plus} Add</button>`}<button type="button" data-x="back" class="icon-btn info-x" aria-label="Close info">✕</button></span></div>
+          ${infoHero(it, `<h2 tabindex="-1">${esc(it.name)}</h2><p>${esc([it.group, about].filter(Boolean).join(' · '))}</p>${mine ? `<p class="lib-as">You have this as “${esc(shortName(own))}”</p>` : ''}`)}${main}`;
         page.querySelectorAll('details').forEach((d) => { d.ontoggle = () => {
           const slot = d.querySelector('.lib-demo'); if (!d.open) { slot.innerHTML = ''; return; }
           page.querySelectorAll('details[open]').forEach((o) => { if (o !== d) o.open = false; });
@@ -2984,7 +2987,7 @@
     if (!st) return;
 
     openSheet(`
-      ${isNew ? '' : `<button type="button" class="back-btn sheet-back" data-x="cancel">${I.chev}<span>Back</span></button>`}
+      ${isNew ? '' : `<button type="button" class="back-btn sheet-back" data-x="cancel">${I.chev}<span>Back</span></button><button type="button" data-x="cancel" class="icon-btn info-x" aria-label="Close info">✕</button>`}
       <h2 id="sheetTitle">${isNew ? 'Add stage' : esc(st.name)}</h2>
       <p class="muted">${esc(sk.name)}${st.criterion && !isNew ? ' · ' + esc(st.criterion) : ''}</p>
       ${isNew ? '' : demoOf(sk, st) ? demoHTML(demoOf(sk, st)) : '<p class="demo-soon">Video coming soon</p>'}
@@ -3001,7 +3004,7 @@
       ${isNew ? '' : `<div class="divider"></div><button class="btn danger block" data-x="delete">${I.trash} Delete stage</button>`}
     `, (root) => {
       mountDemo(root);
-      root.querySelector('[data-x=cancel]').onclick = closeSheet;
+      root.querySelectorAll('[data-x=cancel]').forEach((b) => { b.onclick = closeSheet; });
       if (!isNew) root.querySelector('[data-x=delete]').onclick = () => { closeSheet(); deleteStage(skillId, st.id); };
       root.querySelector('[data-x=save]').onclick = () => {
         const name = root.querySelector('#f-name').value.trim();
@@ -3478,7 +3481,7 @@
     }
     // rxText already returns safe HTML.
     if (bare) return `${about ? `<p class="muted how-about">${kind === 'wods' ? about : esc(about)}</p>` : ''}${body}`;
-    return `<div class="lib-hero"><img src="${figOf(x)}" alt="" width="84" height="84"><div><h2 tabindex="-1">${esc(shortName(x))}</h2><p>${kind === 'wods' ? about : esc(about || '')}</p></div></div>${body}`;
+    return `${infoHero(x, `<h2 tabindex="-1">${esc(shortName(x))}</h2><p>${kind === 'wods' ? about : esc(about || '')}</p>`)}${body}`;
   }
   // The How-to pop-up behind every exercise list: clip or moving picture where there is one, muscles and technique.
   function howSheet(kind, x) {
@@ -3540,7 +3543,7 @@
         const { kind, ref, key } = btn.dataset;
         const own = ref ? state[kind].find((x) => x.id === ref) : null; const it = libItems[kind].find((i) => i.key === (own ? own.key : key));
         const x = own || it.make(); listY = sheet.scrollTop;
-        page.innerHTML = `<button type="button" class="back-btn sheet-back" data-x="about-back">${I.chev}<span>Back</span></button>${aboutHTML(kind, x, it)}`;
+        page.innerHTML = `<button type="button" class="back-btn sheet-back" data-x="about-back">${I.chev}<span>Back</span></button><button type="button" data-x="about-back" class="icon-btn info-x" aria-label="Close info">✕</button>${aboutHTML(kind, x, it)}`;
         listParts.forEach((el) => { el.hidden = true; }); page.hidden = false; sheet.scrollTop = 0;
         page.aboutId = btn.getAttribute('aria-label');
         mountDemo(page);
