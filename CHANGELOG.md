@@ -2,6 +2,15 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-29 — Changes 2 and 3 of 20 (approved, published)
+- Tapping the Next Rep logo or name goes to the dashboard, like Home (`index.html`: `.brand` is now a button with data-view="home"; small `button.brand` reset at end of `styles.css`).
+- Settings "Button order" is now "Arrange Header Categories" (`app.js`).
+- Offline cache v121 (includes change 1).
+
+## 2026-12-29 — Change 1 of 20: "Pilates Studio" (approved, published)
+- Renamed the Pilates section to "Pilates Studio": Routines tab, back button on All Pilates movements, search group heading and "Shows under" choice. Travel Buddy's "Pilates" workout style and movement names are unchanged. Offline cache v120.
+- Full numbered list of requested changes: `ROADMAP.md`.
+
 ## 2026-12-29 — Moving pictures, batch 4 (approved, published)
 - Slow moving pictures for leg pull front, leg pull back, kneeling side kick, corkscrew, ball swan and rocking. Made from the still pictures, no picture or video credits.
 - Script: `video-work/moving-pictures/batch4.py`; shared clip `batch4-preview.mp4`.

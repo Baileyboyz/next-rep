@@ -1183,3 +1183,6 @@ p.td-line { min-height: 32px; }
 
 /* Calendar dot for routine sessions */
 :root { --routine: #a970ff; }
+
+/* The logo and name also go to the dashboard */
+button.brand { appearance: none; background: none; border: 0; padding: 0; min-height: 40px; color: inherit; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }

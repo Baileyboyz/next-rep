@@ -603,7 +603,7 @@
   const isPilates = (sk) => !isStretch(sk) && (typeof sk.pilates === 'boolean' ? sk.pilates : sk.bodyweight !== false && ((window.NEXTREP_LIBRARY || {}).PILATES || []).includes(sk.key));
   const isBodySkill = (sk) => isStretch(sk) || isPilates(sk) || (typeof sk.bodyweight === 'boolean' ? sk.bodyweight : bodyKeys().includes(sk.key) || cardioKeys().includes(sk.key));
   const tabOfSkill = (sk) => (isStretch(sk) ? 'stretches' : isPilates(sk) ? 'pilates' : isBodySkill(sk) ? 'bodyweight' : 'skills');
-  const SKILL_TABS = { skills: 'Skills', bodyweight: 'Body Exercises', stretches: 'Stretches', pilates: 'Pilates' };
+  const SKILL_TABS = { skills: 'Skills', bodyweight: 'Body Exercises', stretches: 'Stretches', pilates: 'Pilates Studio' };
   const inPilates = (x) => ((window.NEXTREP_LIBRARY || {}).PILATES || []).includes(x.key);
   const gearOk = (x, g) => g === 'all' || (g === 'pilates' ? inPilates(x) : g === 'needs' ? needsGear(x) : bodyKeys().includes(x.key) && !needsGear(x));
   const needsGear = (x) => ((window.NEXTREP_LIBRARY || {}).EQUIPMENT || []).includes(x.key);
@@ -932,7 +932,7 @@
 
   function renderAllPilates(mine) {
     const quick = listEditing(mine.length);
-    return `<button type="button" class="back-btn" data-act="nav" data-view="routines">${I.chev}<span>Pilates sessions</span></button><div class="section-head"><div><h1 class="page-title">All Pilates movements</h1><p class="page-sub">${mine.length} movement${mine.length === 1 ? '' : 's'}</p></div>
+    return `<button type="button" class="back-btn" data-act="nav" data-view="routines">${I.chev}<span>Pilates Studio</span></button><div class="section-head"><div><h1 class="page-title">All Pilates movements</h1><p class="page-sub">${mine.length} movement${mine.length === 1 ? '' : 's'}</p></div>
         <div class="head-actions"><button class="btn sm" data-act="add-skill">${I.plus} Movement</button>${editBtn(mine.length, quick)}</div></div>
       ${quick ? editHint : ''}${capsuleGrid(mine, quick ? minusCapsule('skills', skillCapsule) : skillCapsule) || '<div class="card empty">No Pilates movements yet. Add one to start.</div>'}
       <p class="footnote">Saved on this device${store.persistent ? '' : ' (temporarily)'}</p>`;
@@ -2480,7 +2480,7 @@
     ['skills', 'Skills', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M12 8l-5 4M12 8l5 4M12 14l-4 3M12 14l4 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'],
     ['bodyweight', 'Body Exercises', ''],
     ['stretches', 'Stretches', ''],
-    ['pilates', 'Pilates', ''],
+    ['pilates', 'Pilates Studio', ''],
     ['machines', 'Machines', ''],
     ['lifts', 'Lifts', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'],
     ['body', 'Metrics', ''],
@@ -3391,7 +3391,7 @@
         const recentIds = new Set(recent.map((c) => c.x.id));
         const named = (x) => (words.length && canon(shortName(x)).startsWith(words.join(' ')) ? 1 : 0); // typed the name itself
         const top = group('Recent', recent.map((c) => ownRow(c.kind, c.x, `Last done ${relDays(c.d)}`))) + group('★ Favourites', starred);
-        const mine = [['lifts', 'Lifts'], ['machines', 'Machines'], ['skills', 'Skills'], ['bodyweight', 'Body Exercises'], ['stretches', 'Stretches'], ['pilates', 'Pilates'], ['wods', 'Workouts']].map(([g, title]) => { const kind = g === 'machines' ? 'lifts' : g === 'bodyweight' || g === 'stretches' ? 'skills' : g; const own = state[kind]
+        const mine = [['lifts', 'Lifts'], ['machines', 'Machines'], ['skills', 'Skills'], ['bodyweight', 'Body Exercises'], ['stretches', 'Stretches'], ['pilates', 'Pilates Studio'], ['wods', 'Workouts']].map(([g, title]) => { const kind = g === 'machines' ? 'lifts' : g === 'bodyweight' || g === 'stretches' ? 'skills' : g; const own = state[kind]
           .filter((x) => !!x.machine === (g === 'machines') && (kind !== 'skills' || tabOfSkill(x) === g) && !favs.has(favId(kind, x)) && !recentIds.has(x.id) && match(also(kind, x)))
           .sort((a, b) => named(b) - named(a) || (b[PLAN_LOG[kind]].length > 0) - (a[PLAN_LOG[kind]].length > 0) || shortName(a).localeCompare(shortName(b)));
           return { hit: own.some(named) ? 1 : 0, html: group(title, own.map((x) => ownRow(kind, x, x[PLAN_LOG[kind]].length ? 'Has history' : 'Not logged yet'))) }; }).sort((a, b) => b.hit - a.hit).map((x) => x.html).join('');
@@ -3465,7 +3465,7 @@
     if (r) return renderRoutine(r);
     // Drop new routines that were left with nothing in them.
     if (state.routines.some((x) => !x.name && !x.note && !x.items.length)) { state.routines = state.routines.filter((x) => x.name || x.note || x.items.length); save(); }
-    const tabs = `<div class="seg page-gear rt-tabs" role="group" aria-label="Routines">${[['mine', 'My Routines'], ['rec', 'Recommended'], ['kb', 'Kettlebell'], ['stretch', 'Stretches'], ['pilates', 'Pilates'], ['travel', 'Travel Buddy']].map(([k, l]) => `<button type="button" data-act="rtab" data-rtab="${k}" class="${ui.rtab === k ? 'on' : ''}" aria-pressed="${ui.rtab === k}">${l}</button>`).join('')}</div>`;
+    const tabs = `<div class="seg page-gear rt-tabs" role="group" aria-label="Routines">${[['mine', 'My Routines'], ['rec', 'Recommended'], ['kb', 'Kettlebell'], ['stretch', 'Stretches'], ['pilates', 'Pilates Studio'], ['travel', 'Travel Buddy']].map(([k, l]) => `<button type="button" data-act="rtab" data-rtab="${k}" class="${ui.rtab === k ? 'on' : ''}" aria-pressed="${ui.rtab === k}">${l}</button>`).join('')}</div>`;
     if (ui.rtab === 'rec') return tabs + renderRecommended();
     if (ui.rtab === 'kb') return tabs + renderKettlebells();
     if (ui.rtab === 'stretch') return tabs + renderStretchRoutines();
@@ -4807,7 +4807,7 @@
       ${swatchRow('lightAccent', 'Light colour', ACCENTS.map(([k]) => [k, ...LIGHT_ACCENTS[k]]))}
       ${swatchRow('accent', 'Dark colour', ACCENTS)}
       </div></details>
-      <details class="set-sec" name="settings"><summary><h3 class="sheet-sub">Button order</h3>${I.chev}</summary><div class="set-body">
+      <details class="set-sec" name="settings"><summary><h3 class="sheet-sub">Arrange Header Categories</h3>${I.chev}</summary><div class="set-body">
       <p class="muted">Hold to move. The top of this list is the left-most button. Home is the house button in the top-right corner.</p>
       <ol class="tab-order prog-list" data-hold="tabs">${tabOrderRows()}</ol>
       <button type="button" class="btn sm ghost block" data-x="taborder">Reset to original order</button>
