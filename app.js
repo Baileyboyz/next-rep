@@ -3968,7 +3968,7 @@
     const [kind, id] = from.split(':');
     let name; let note = ''; let items;
     if (kind === 'kb') { const r = kbFind(id); if (!r) return; name = kbName(r); note = r.why; items = () => kbItems(r); }
-    else if (kind === 'pi') { const r = PI.SESSIONS.find((x) => x.id === id); name = piName(r); note = r.why; items = () => stItems(r); }
+    else if (kind === 'pi') { const r = piFind(id); if (!r) return; name = piName(r); note = r.why; items = () => stItems(r); }
     else if (kind === 'st') { const r = STS.find((x) => x.id === id); name = stName(r); note = r.why; items = () => stItems(r); }
     else { const r = recommended().find((x) => x.id === id); if (!r) return; name = r.title; items = () => recItems(r); }
     const redraw = () => { save(); render(); const b = document.querySelector(`[data-act="rt-star"][data-from="${from}"]`); if (b) b.focus({ preventScroll: true }); };
@@ -4104,14 +4104,14 @@
   const stArea = (r, key) => [key, ...((r.warm ? STP.WARMSWAPS : STP.SWAPS)[key] || [])].filter((k) => !(r.level === 'b' && k !== key && (k === 'stpigeon' || k === 'stworld')));
   const stPool = (r) => [...new Set(Object.entries(r.warm ? STP.WARMSWAPS : STP.SWAPS).flatMap(([k, list]) => [k, ...list]))];
   // Slots swiped off a routine (settings.stOff), and the rows that are left with your swaps applied.
-  const stOff = (r) => (STS.includes(r) && (state.settings.stOff || {})[r.id]) || [];
+  const stOff = (r) => ((STS.includes(r) || PI.SESSIONS.includes(r)) && (state.settings.stOff || {})[r.id]) || [];
   const stRows = (r) => { const off = stOff(r); return stAll(r).filter((row, i) => !off.includes(i)); };
   const stTime = (rows) => rows.reduce((n, [, sets, secs, note]) => n + sets * (secs + 5) * (note ? 2 : 1), 0);
   function stSetOff(r, slots) {
     state.settings.stOff = Object.assign({}, state.settings.stOff, { [r.id]: slots }); save(); render();
   }
   function stRemove(id, slot) {
-    const r = STS.find((x) => x.id === id); if (!r) return;
+    const r = STS.concat(PI.SESSIONS).find((x) => x.id === id); if (!r) return;
     const before = stOff(r);
     if (before.includes(slot)) return;
     if (stRows(r).length < 2) { render(); toast('A routine needs at least one movement'); return; }
@@ -4120,6 +4120,7 @@
   }
   // Swapped rows in every slot. Sets are adjusted so the time stays about the same.
   function stAll(r) {
+    if (PI.SESSIONS.includes(r)) return piAll(r);
     const swaps = STP && STS.includes(r) ? (state.settings.stSwap || {})[r.id] : null;
     if (!swaps) return r.rows;
     return r.rows.map((row, i) => {
@@ -4364,28 +4365,99 @@
 
   /* ---------- Pilates mat sessions (in moves.js) ---------- */
   const PI = window.NEXTREP_PILATES;
-  const piName = (r) => `${r.prop === 'mat' ? 'Pilates' : `Pilates ${r.prop.split('-').join(', ').replace(/, (\w+)$/, ' and $1')}`}: ${PI.LEVELS.find(([k]) => k === r.level)[1]}, ${r.length} minutes`;
+  const piName = (r) => `${r.prop === 'mat' ? 'Pilates' : `Pilates ${r.prop.split('-').join(', ').replace(/, (\w+)$/, ' and $1')}`}${r.random ? ' Smart Routine' : ''}: ${PI.LEVELS.find(([k]) => k === r.level)[1]}, ${r.length} minutes`;
   const piPick = () => Object.assign({ props: [], level: 'b', len: 'all' }, state.settings.pilates);
+  // The Smart Routine stays until the next shuffle, and clears itself the next day.
+  const piRandom = () => { const x = (state.settings.pilates || {}).random; return PI.valid(x) && x.day === todayISO() ? PI.surprise(x.level, x.length, x.prop, x.keys) : null; };
+  const piFind = (id) => PI.SESSIONS.find((x) => x.id === id) || [piRandom()].find((x) => x && x.id === id);
+  // The warm-up rows come first, so a movement's place in the list is its row less those.
+  const piWarm = (r) => r.rows.findIndex((row) => row[0] === state.settings.pilates.random.keys[0]);
+  function piPut(slot, key) {
+    const was = state.settings.pilates.random; const keys = was.keys.slice(); keys[slot] = key;
+    state.settings.pilates.random = Object.assign({}, was, { keys, day: todayISO() }); catOpen.add(piRandom().id); save(); closeSheet(); render();
+    const again = document.querySelector(`[data-act="pi-swap"][data-v="${slot}"]`); if (again) again.focus({ preventScroll: true });
+    toast(`Swapped to ${shortName(tbPeek(tbLib(key)))}`);
+  }
+  // Ready-made sessions: your swaps applied, with sets adjusted so the time stays about the same.
+  const piMain = (key) => !['breathing', 'pelvictilt'].includes(key) && !key.startsWith('st');
+  function piAll(r) {
+    const swaps = (state.settings.stSwap || {})[r.id];
+    if (!swaps) return r.rows;
+    return r.rows.map((row, i) => {
+      const key = swaps[i]; if (!key || !tbLib(key)) return row;
+      const sided = PI.EACH.includes(key);
+      const reps = key.endsWith('hundred') ? (r.level === 'b' ? 50 : 100) : r.level === 'b' ? 6 : 8;
+      return [key, Math.max(1, Math.round(row[1] * (row[3] ? 2 : 1) / (sided ? 2 : 1))), reps, sided ? 'each side' : ''];
+    });
+  }
+  const piTime = (rows) => rows.reduce((n, [key, sets, , note]) => n + sets * (note ? 2 : 1) * (key.startsWith('st') ? 0.6 : 1), 0);
+  function piSwapRow(r, row) {
+    const all = stAll(r); const off = stOff(r); const now = all[row][0];
+    const mains = all.map((x, i) => i).filter((i) => piMain(all[i][0]) && (i === row || !off.includes(i)));
+    piSwapSheet(r.level, r.prop, mains.map((i) => all[i][0]), mains.indexOf(row), (key) => {
+      const swaps = Object.assign({}, state.settings.stSwap); const mine = Object.assign({}, swaps[r.id]);
+      if (key === r.rows[row][0]) delete mine[row]; else mine[row] = key;
+      swaps[r.id] = mine; state.settings.stSwap = swaps; save(); closeSheet(); render();
+      const again = document.querySelector(`[data-act="pi-swap"][data-id="${r.id}"][data-v="${row}"]`); if (again) again.focus({ preventScroll: true });
+      toast(`Swapped to ${shortName(tbPeek(tbLib(key)))}`);
+    });
+  }
+  function piSwap(slot) {
+    if (!piRandom()) { render(); return; }
+    const x = state.settings.pilates.random;
+    piSwapSheet(x.level, x.prop, x.keys, slot, (key) => piPut(slot, key));
+  }
+  function piSwapSheet(level, prop, keys, slot, put) {
+    const now = keys[slot];
+    const { same, rest } = PI.choices(level, prop, keys, slot);
+    const pick = (key) => { const m = tbPeek(tbLib(key)); return `<li class="st-row"><button type="button" class="kb-row ${key === now ? 'on' : ''}" data-pick="${key}" aria-pressed="${key === now}"><img src="${figOf(m)}" alt="" width="52" height="52" loading="lazy"><span><b>${esc(shortName(m))}</b>${key === now ? '<small>Selected now</small>' : ''}</span></button></li>`; };
+    openSheet(`<div class="sheet-head"><h2 id="sheetTitle">Swap ${esc(shortName(tbPeek(tbLib(now))))}</h2><button type="button" class="icon-btn" data-x="close" aria-label="Close">✕</button></div>
+      <h3 class="sheet-sub">For the same job</h3><ul class="rec-items kb-items">${[now, ...same].map(pick).join('')}</ul>
+      ${rest.length ? `<button type="button" class="btn block" data-x="all">Show all Pilates movements</button><ul class="rec-items kb-items" data-x="rest" hidden>${rest.map(pick).join('')}</ul>` : ''}`, (root) => {
+      root.querySelector('[data-x=close]').onclick = closeSheet;
+      const all = root.querySelector('[data-x=all]'); if (all) all.onclick = () => { all.hidden = true; root.querySelector('[data-x=rest]').hidden = false; };
+      root.querySelectorAll('[data-pick]').forEach((b) => { b.onclick = () => (b.dataset.pick === now ? closeSheet() : put(b.dataset.pick)); });
+    });
+  }
+  function piSurprise() {
+    const p = piPick(); const length = Number(p.len) || 30; const prop = p.props.join('-') || 'mat'; const before = piRandom();
+    const keys = PI.pick(p.level, length, prop, before ? p.random.keys : [], kbWeight);
+    state.settings.pilates = Object.assign(p, { random: { level: p.level, length, prop, keys, day: todayISO() } });
+    catOpen.add(piRandom().id); save(); render();
+    const again = document.querySelector('[data-act="pi-surprise"]'); if (again) again.focus({ preventScroll: true });
+  }
   function renderPilatesSessions() {
     const pick = piPick();
     const chips = (label, what, list) => `<h2 class="tb-h">${label}</h2><div class="tb-chips" role="group" aria-label="${label}">${list.map(([k, l]) => `<button type="button" class="tb-chip ${pick[what] === k ? 'on' : ''}" data-act="pi-pick" data-what="${what}" data-v="${k}" aria-pressed="${pick[what] === k}">${l}</button>`).join('')}</div>`;
     const shown = PI.SESSIONS.filter((r) => r.prop === (pick.props.join('-') || 'mat') && r.level === pick.level && (pick.len === 'all' || String(r.length) === pick.len));
     const piCard = (r) => {
       const worked = { primary: [], secondary: [] };
-      const rows = r.rows.map(([key, sets, reps, note]) => {
+      const first = r.random ? piWarm(r) : 0; const count = r.random ? state.settings.pilates.random.keys.length : 0;
+      const off = r.random ? [] : stOff(r); const all = r.random ? r.rows : stAll(r); const kept = r.random ? r.rows : stRows(r);
+      const mins = off.length ? Math.max(1, Math.round(r.minutes * piTime(kept) / piTime(all))) : r.minutes;
+      const rows = all.map(([key, sets, reps, note], i) => {
+        if (off.includes(i)) return '';
         const x = tbPeek(tbLib(key)); const g = GUIDE.muscles(x.key);
         worked.primary.push(...g.primary); worked.secondary.push(...g.secondary);
-        return `<li><button type="button" class="kb-row" data-act="st-how" data-v="${key}" aria-label="How to do ${esc(shortName(x))}"><img src="${figOf(x)}" alt="" width="52" height="52" loading="lazy"><span><b>${esc(shortName(x))}</b><small>${sets} × ${reps}${key.startsWith('st') ? ' seconds' : ''}${note ? ` · ${note}` : ''}</small></span></button></li>`;
+        const swap = r.random && i >= first && i < first + count;
+        if (!r.random) return `<li class="st-row st-item prog-item" data-prog="${i}"><button type="button" class="prog-del" data-act="swipe-del" data-id="${i}" tabindex="-1" aria-hidden="true"><span>Remove</span></button><div class="prog-row"><button type="button" class="kb-row" data-act="st-how" data-v="${key}" aria-label="How to do ${esc(shortName(x))}"><img src="${figOf(x)}" alt="" width="52" height="52" loading="lazy"><span><b>${esc(shortName(x))}</b><small>${sets} × ${reps}${key.startsWith('st') ? ' seconds' : ''}${note ? ` · ${note}` : ''}</small></span></button>${piMain(key) ? `<button type="button" class="btn sm" data-act="pi-swap" data-id="${r.id}" data-v="${i}" aria-label="Swap ${esc(shortName(x))} for another">Swap</button>` : ''}</div></li>`;
+        return `<li${swap ? ' class="st-row"' : ''}><button type="button" class="kb-row" data-act="st-how" data-v="${key}" aria-label="How to do ${esc(shortName(x))}"><img src="${figOf(x)}" alt="" width="52" height="52" loading="lazy"><span><b>${esc(shortName(x))}</b><small>${sets} × ${reps}${key.startsWith('st') ? ' seconds' : ''}${note ? ` · ${note}` : ''}</small></span></button>${swap ? `<button type="button" class="btn sm" data-act="pi-swap" data-v="${i - first}" aria-label="Swap ${esc(shortName(x))} for another">Swap</button>` : ''}</li>`;
       }).join('');
       const primary = [...new Set(worked.primary)]; const secondary = [...new Set(worked.secondary)].filter((m) => !primary.includes(m));
-      return catCard(r, `${r.rows.length} movements · about ${r.minutes} minutes`, `<p class="rec-why">${esc(r.why)}</p>
-        <ul class="rec-items kb-items">${rows}</ul>
+      const start = `<div class="rec-actions"><button type="button" class="btn primary" data-act="pi-start" data-id="${r.id}" aria-label="Start ${esc(piName(r))}">Start</button></div>`;
+      return catCard(r, `${kept.length} movement${kept.length === 1 ? '' : 's'} · about ${mins} minute${mins === 1 ? '' : 's'}`, `<p class="rec-why">${esc(r.why)}</p>
+        ${r.random ? start : ''}
+        ${r.random ? `<ul class="rec-items kb-items">${rows}</ul>` : `<ul class="rec-items kb-items prog-list" data-hold="strows" data-owner="${r.id}">${rows}</ul><p class="hint-line prog-hint">Swipe left to remove.</p>`}
+        ${off.length ? `<button type="button" class="btn block" data-act="pi-restore" data-id="${r.id}">Restore removed movements</button>` : ''}
         ${catMap('Muscles used', primary, secondary)}
-        <div class="rec-actions"><button type="button" class="btn primary" data-act="pi-start" data-id="${r.id}" aria-label="Start ${esc(piName(r))}">Start</button></div>`);
+        ${r.random ? '' : start}`);
     };
+    const found = piRandom(); const random = found && found.prop === (pick.props.join('-') || 'mat') && found.level === pick.level && (pick.len === 'all' || String(found.length) === pick.len) ? found : null;
     const cards = catList('pilates', 'catpi', shown, piCard);
     const propChips = `<h2 class="tb-h">Props you have</h2><div class="tb-chips" role="group" aria-label="Props you have">${PI.PROPS.map(([k, l]) => `<button type="button" class="tb-chip ${pick.props.includes(k) ? 'on' : ''}" data-act="pi-prop" data-v="${k}" aria-pressed="${pick.props.includes(k)}">${l}</button>`).join('')}</div>`;
     return `${propChips}${chips('Level', 'level', PI.LEVELS)}${chips('Length', 'len', [['all', 'All'], ...PI.LENGTHS.map((n) => [String(n), `${n} min`])])}
+      <button type="button" class="btn primary block kb-surprise" data-act="pi-surprise">${random ? 'Smart Shuffle' : 'Smart Routine'}</button>
+      ${random ? `<ul class="rt-list kb-random">${piCard(random)}</ul>` : `<p class="hint-line">A random, balanced routine for this level${pick.len === 'all' ? ', about 30 minutes' : ' and length'}.</p>`}
       ${ownSection('pi')}
       <p class="hint-line">${pick.props.length ? 'Uses the props you picked, plus mat movements.' : 'Mat only. Tap any props you have to add them.'} Check with a professional first if you are pregnant or have neck, back or bone concerns, and stop if anything hurts.</p>${cards}
       <button type="button" class="btn block" data-act="nav" data-view="pilates">All Pilates movements</button>
@@ -5755,7 +5827,10 @@
         const props = PI.PROPS.map(([k]) => k).filter((k) => (k === v ? !have.includes(k) : have.includes(k)));
         state.settings.pilates = Object.assign(piPick(), { props }); save(); render(); break;
       }
-      case 'pi-start': { const p = PI.SESSIONS.find((r) => r.id === b.dataset.id); startGuide(piName(p), stItems(p), p); break; }
+      case 'pi-surprise': piSurprise(); break;
+      case 'pi-swap': { const p = PI.SESSIONS.find((r) => r.id === b.dataset.id); if (p) piSwapRow(p, Number(b.dataset.v)); else piSwap(Number(b.dataset.v)); break; }
+      case 'pi-restore': { const p = PI.SESSIONS.find((r) => r.id === b.dataset.id); if (p) stSetOff(p, []); break; }
+      case 'pi-start': { const p = piFind(b.dataset.id); if (!p) { render(); break; } startGuide(piName(p), stItems(p), p); break; }
       case 'rt-star': toggleStar(b.dataset.from); break;
       case 'cat-open': { const on = !catOpen.has(b.dataset.id); catOpen[on ? 'add' : 'delete'](b.dataset.id); const li = b.closest('.cat-item'); li.classList.toggle('expanded', on); b.setAttribute('aria-expanded', on); li.querySelector('.cat-body').hidden = !on; break; }
       case 'cat-restore': catRestore(b.dataset.v); break;

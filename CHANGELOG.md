@@ -2,6 +2,13 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-30 — Swap and remove in timed Pilates routines (approved, published)
+- Ready-made Pilates routines: Swap on each main movement, swipe left to remove any movement, "Restore removed movements", time updates to match, as in Stretches. Choices are saved. Cache v176.
+
+## 2026-12-30 — Pilates Smart Routine (approved, published)
+- New "Smart Routine" button under Level and Length in Routines → Pilates Studio, working like the Kettlebell Smart Workout: random but balanced for level, length and props, leaning towards movements not logged lately.
+- Swap on each main movement, Smart Shuffle for a new one, Start, star to save. Clears the next day. Warm-up and cool-down stay fixed. Cache v175.
+
 ## 2026-12-30 — Fault check of the 18 older moving Pilates pictures (approved, published)
 - Leg pull back: the lowered foot was cut off at the edge; figure drawn a little smaller so it stays inside.
 - Side kick: removed a smudge on the hip when the leg is lowered. Cache v174.

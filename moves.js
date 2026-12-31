@@ -262,17 +262,75 @@ window.NEXTREP_PILATES = (function () {
     return list.join(' ');
   };
   const sides = (note) => (note ? 2 : 1);
-  const build = (level, length, prop) => {
+  const build = (level, length, prop, list) => {
     const split = (s) => s.split(' ').map((k) => [k.replace('*', ''), k.endsWith('*') ? 'each side' : '']);
     const reps = (k) => (k.endsWith('hundred') ? (level === 'b' ? 50 : 100) : level === 'b' ? 6 : 8);
     const warm = split(WARM[level]).map(([k, n]) => [k, 1, 8, n]);
     const cool = split(COOL[length]).map(([k, n]) => [k, length < 30 ? 1 : 2, 30, n]);
-    const main = split(mainList(prop, level, length)).map(([k, n]) => [k, 1, reps(k), n]);
+    const main = split(list || mainList(prop, level, length)).map(([k, n]) => [k, 1, reps(k), n]);
     // Allow about a minute a set, then add sets evenly until the session fills its time.
     const mins = () => warm.concat(main).reduce((t, r) => t + r[1] * sides(r[3]), 0) + cool.reduce((t, r) => t + r[1] * sides(r[3]) * 0.6, 0);
     for (let pass = 2; pass <= 4; pass += 1) main.forEach((r) => { if (r[1] < pass && mins() + sides(r[3]) <= length + 1) r[1] += 1; });
     return { id: prop === 'mat' ? `pi-${level}-${length}` : `pi-${prop}-${level}-${length}`, prop, level, length, minutes: Math.round(mins()), title: `${length} minutes`, why: WHY[level], rows: warm.concat(main, cool) };
   };
+  /* Smart Routine: a session's own shape, with each movement drawn at random from those doing the same job. */
+  const JOBS = [
+    'pihalfroll pihundred pirollup pisinglestr pidoublestr piscissors picriss piteaser pirollover pijackknife pineckpull pibicycle pirghundred pirgrollup pirgstretch pirgteaser piblchest piblcurl piblhundred pibltoetap pibnfootwork pibnrollback pibnhundred',
+    'pirollball piopenrocker piseal picrab piboomerang pibalance',
+    'pilegcircle picorkscrew pihiptwist pihighscissors pibncircle',
+    'pispine pisaw pispinetwist pibltwist',
+    'piswan piswim pisinglekick pidoublekick pirocking piblswan pibnswan pibnrow pibnchest pirgpress pirgoverhead',
+    'pisidekick pikneelkick pisidebend clamshell firehydrant donkeykick pirgsidepress piblsidelift pibnsidekick',
+    'glutebridge pishoulderbridge pilegpullfront pilegpullback pipushup heelslide pirgbridge piblbridge',
+  ].map((j) => j.split(' '));
+  const EACH = 'pilegcircle pisidekick pisidebend pishoulderbridge pikneelkick clamshell firehydrant donkeykick heelslide pirgsidepress piblsidelift pibnsidekick pibncircle'.split(' ');
+  // What a level may draw from: everything in the sessions up to that level.
+  const allowed = (level) => {
+    const out = new Set();
+    ['b', 'i', 'a'].slice(0, 'bia'.indexOf(level) + 1).forEach((l) => {
+      LENGTHS.forEach((n) => MAIN[l][n].split(' ').forEach((k) => out.add(bare(k))));
+      Object.keys(SWAPS).forEach((p) => { SHORT[p][l].split(' ').forEach((k) => out.add(bare(k))); SWAPS[p].forEach(([k, min]) => { if (min === l) out.add(k); }); });
+    });
+    return out;
+  };
+  const jobOf = (k) => JOBS.find((j) => j.includes(k)) || [k];
+  const fits = (k, prop) => !propOf(k) || prop.split('-').includes(propOf(k));
+  const shape = (level, length, prop) => mainList(prop, level, length).split(' ').map(bare);
+  const clash = (k, keys) => keys.some((x) => family(k).includes(x));
+  // The classic running order, so the hundred still opens and the push-up still closes.
+  const ORDER = `pihalfroll ${MAIN.a[45]}`.split(' ').map(bare);
+  const rank = (k) => { const own = ORDER.indexOf(k); return own >= 0 ? own : Math.min(...family(k).map((x) => ORDER.indexOf(x)).filter((n) => n >= 0), ORDER.length); };
+  const pick = (level, length, prop, before = [], weight = () => 1) => {
+    const can = allowed(level); const keys = [];
+    shape(level, length, prop).forEach((was) => {
+      // A prop's place stays with that prop, so the props you picked still get used.
+      let pool = jobOf(was).filter((k) => can.has(k) && fits(k, prop) && propOf(k) === propOf(was) && !clash(k, keys));
+      if (!pool.length) pool = jobOf(was).filter((k) => can.has(k) && fits(k, prop) && !clash(k, keys));
+      if (!pool.length) return;
+      const odds = pool.map((k) => weight(k) * (before.includes(k) ? 0.2 : 1));
+      let at = Math.random() * odds.reduce((a, b) => a + b, 0);
+      let i = 0; while (i < pool.length - 1 && at >= odds[i]) { at -= odds[i]; i += 1; }
+      keys.push(pool[i]);
+    });
+    // Movements doing the same job keep their places but swap into the classic order.
+    JOBS.forEach((j) => {
+      const at = keys.map((k, i) => (j.includes(k) && !propOf(k) ? i : -1)).filter((i) => i >= 0);
+      at.map((i) => keys[i]).sort((a, b) => rank(a) - rank(b)).forEach((k, n) => { keys[at[n]] = k; });
+    });
+    return keys;
+  };
+  const surprise = (level, length, prop, keys) => Object.assign(build(level, length, prop, keys.map((k) => k + (EACH.includes(k) ? '*' : '')).join(' ')), {
+    id: `pi-r-${prop}-${level}-${length}-${keys.join('-')}`, random: true, title: 'Smart Routine',
+    why: 'Picked at random in a balanced Pilates order, leaning towards moves you haven’t logged lately. Tap Smart Shuffle for another.',
+  });
+  const valid = (x) => !!x && !!WHY[x.level] && LENGTHS.includes(x.length) && COMBOS.includes(x.prop) && Array.isArray(x.keys) && x.keys.length > 0 && x.keys.every((k) => allowed(x.level).has(k));
+  // Swapping one movement: others for the same job, then the rest. Nothing already in the routine.
+  const choices = (level, prop, keys, slot) => {
+    const can = (k) => fits(k, prop) && !keys.includes(k);
+    const list = [...allowed(level)].filter(can);
+    const same = jobOf(keys[slot]).filter((k) => list.includes(k));
+    return { same, rest: list.filter((k) => !same.includes(k)) };
+  };
   const COMBOS = ['mat', 'ring', 'ball', 'band', 'ring-ball', 'ring-band', 'ball-band', 'ring-ball-band'];
-  return { PROPS, LEVELS, LENGTHS, SESSIONS: COMBOS.flatMap((p) => LEVELS.flatMap(([l]) => LENGTHS.map((n) => build(l, n, p)))) };
+  return { PROPS, LEVELS, LENGTHS, EACH, pick, surprise, valid, choices, SESSIONS: COMBOS.flatMap((p) => LEVELS.flatMap(([l]) => LENGTHS.map((n) => build(l, n, p)))) };
 }());
