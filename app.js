@@ -2363,7 +2363,7 @@
       ${renderWeek(today)}
       ${renderLastTrained(today)}
       ${renderDueLine()}
-      <button type="button" class="btn primary block plan-cta" data-act="nav" data-view="plan">Plan Today${planCount() ? `<span>${planCount()} on the list</span>` : ''}</button>
+      <button type="button" class="btn primary block plan-cta" data-act="nav" data-view="plan">Plan Today${planLine() ? `<span>${esc(planLine())}</span>` : ''}</button>
       <ul class="dash-sections prog-list" data-hold="dashsec">${dashOrder(state.settings.dashOrder).map((k) => `<li class="prog-item dash-item" data-prog="${k}">${({ today: renderToday, prs: renderHomePRs, milestones: renderHomeSkills })[k](today)}</li>`).join('')}</ul>
     </div>`;
   }
@@ -2589,6 +2589,7 @@
     prog: { save: (ids) => saveProgOrder(ids), remove: (id) => hideProg(id) },
     routine: { save: (ids) => saveRoutineOrder(ids), remove: (id) => removeRoutineItem(id) },
     plan: { save: (ids) => savePlanOrder(ids), remove: (id) => removePlanItem(id) },
+    plansess: { remove: (id) => removeSession(id) },
     favs: { remove: (id) => removeFav(id) }, // always A to Z
     strows: { remove: (slot, ul) => stRemove(ul.dataset.owner, Number(slot)) },
     catkb: { save: (ids) => saveCatOrder('kb', ids), remove: (id) => catRemove(id) },
@@ -3283,7 +3284,26 @@
     if (!state.plan || state.plan.date !== todayISO()) state.plan = { date: todayISO(), items: [] };
     return state.plan;
   };
-  const planCount = () => (state.plan && state.plan.date === todayISO() ? state.plan.items.length : 0);
+  // What is on today's list: whole sessions by type, then anything added on its own, e.g. "1 Pilates session + 2 lifts".
+  function planLine() {
+    const plan = state.plan; if (!plan || plan.date !== todayISO()) return '';
+    const tally = new Map();
+    const add = (one, many) => { const t = tally.get(one) || { n: 0, many }; t.n += 1; tally.set(one, t); };
+    const type = (g) => {
+      const from = g.from || ''; const name = g.name || '';
+      if (/^pi:/.test(from) || /^Pilates/.test(name)) return ['Pilates session', 'Pilates sessions'];
+      if (/^kb:/.test(from) || /^Kettlebell/.test(name)) return ['Kettlebell routine', 'Kettlebell routines'];
+      if (/^tb:/.test(from) || /^Travel/.test(name)) return ['Travel Buddy session', 'Travel Buddy sessions'];
+      if (/^Warm-up:/.test(name)) return ['warm-up', 'warm-ups'];
+      if (/^st:/.test(from) || /^Stretch:/.test(name)) return ['Stretch routine', 'Stretch routines'];
+      return ['routine', 'routines'];
+    };
+    const groups = plan.groups || []; const used = new Set();
+    groups.forEach((g) => { if (g.wod || plan.items.some((x) => x.grp === g.id && planFind(x))) { used.add(g.id); add(...type(g)); } });
+    const loose = { skills: ['skill', 'skills'], bodyweight: ['body exercise', 'body exercises'], stretches: ['stretch', 'stretches'], pilates: ['Pilates movement', 'Pilates movements'], lifts: ['lift', 'lifts'], machines: ['machine', 'machines'], wods: ['WOD', 'WODs'] };
+    plan.items.forEach((it) => { const x = !used.has(it.grp) && planFind(it); if (x) add(...loose[viewOf(it.kind, x.id)]); });
+    return [...tally].map(([one, t]) => `${t.n} ${t.n === 1 ? one : t.many}`.replace(/ /g, '\u00a0')).join(' + ');
+  }
   const planFind = (it) => state[it.kind].find((x) => x.id === it.ref);
   const planItem = (id) => planToday().items.find((x) => x.id === id);
 
@@ -4936,13 +4956,13 @@
     const items = planToday().items.filter((x) => x.grp === g.id && planFind(x)); const open = planOpenSessions.has(g.id);
     const done = items.filter((x) => x.logged && planFind(x)[PLAN_LOG[x.kind]].some((e) => e.id === x.logged)).length;
     const meta = [items.length ? exCount(items.length) : '', g.wod ? 'timed workout' : '', done ? `${done} logged` : ''].filter(Boolean).join(' · ');
-    return `<section class="card plan-session">
-      <div class="sess-head"><button type="button" class="sess-toggle" data-act="plan-sess" data-id="${g.id}" aria-expanded="${open}"><span><b>${esc(g.name)}</b><small>${meta}</small></span><span class="chev">${I.chev}</span></button><button type="button" class="icon-btn" data-act="plan-sess-x" data-id="${g.id}" aria-label="Remove ${esc(g.name)}">✕</button></div>
+    return `<ul class="sess-list prog-list" data-hold="plansess"><li class="card prog-item cat-item plan-session ${open ? 'expanded' : ''}" data-prog="${g.id}"><button type="button" class="prog-del" data-act="swipe-del" data-id="${g.id}" tabindex="-1" aria-hidden="true"><span>Remove</span></button>
+      <button type="button" class="prog-row cat-head sess-toggle" data-act="plan-sess" data-id="${g.id}" aria-expanded="${open}" aria-keyshortcuts="Delete"><span><b>${esc(g.name)}</b><small>${meta}</small></span><span class="chev">${I.chev}</span></button>
       <div class="sess-body" ${open ? '' : 'hidden'}>
         ${isGuided({ items }) ? `<button type="button" class="btn primary block" data-act="plan-follow" data-id="${g.id}">Start</button>` : ''}
         ${g.wod ? `<div class="sess-wod"><p class="tb-wodhead">${wodHead(g.wod)}</p><p class="tb-wodlist">${esc(g.wod.text)}</p><p class="tb-note">${wodHow(g.wod)}</p><button type="button" class="btn block" data-act="plan-wod" data-id="${g.id}">Start workout timer</button></div>` : ''}
         ${items.length ? `<ul class="plan-list prog-list" data-hold="plan">${items.map(planCard).join('')}</ul>` : ''}
-      </div></section>`;
+      </div></li></ul>`;
   }
   function planToRoutine() {
     const items = planToday().items.filter(planFind).map((it) => { const x = planFind(it); const p = it.kind === 'lifts' ? liftPlan(x, it) : null;
@@ -5957,8 +5977,7 @@
       case 'rtab': ui.rtab = b.dataset.rtab; render(); window.scrollTo(0, 0); $(`[data-act=rtab][data-rtab=${ui.rtab}]`).focus({ preventScroll: true }); break;
       case 'tb': travelAct(b); break;
       case 'plan-wod': { const g = (planToday().groups || []).find((x) => x.id === b.dataset.id); const w = g ? g.wod : planToday().wod; if (w) startWod(wodCfg(w)); break; }
-      case 'plan-sess': { const open = !planOpenSessions.has(b.dataset.id); if (open) planOpenSessions.add(b.dataset.id); else planOpenSessions.delete(b.dataset.id); b.setAttribute('aria-expanded', open); b.closest('.plan-session').querySelector('.sess-body').hidden = !open; break; }
-      case 'plan-sess-x': removeSession(b.dataset.id); break;
+      case 'plan-sess': { const open = !planOpenSessions.has(b.dataset.id); if (open) planOpenSessions.add(b.dataset.id); else planOpenSessions.delete(b.dataset.id); b.setAttribute('aria-expanded', open); b.closest('.plan-session').classList.toggle('expanded', open); b.closest('.plan-session').querySelector('.sess-body').hidden = !open; break; }
       case 'plan-follow': followSession(b.dataset.id); break;
       case 'plan-wod-x': { const plan = planToday(); const w = plan.wod; delete plan.wod; save(); render(); toast('Workout removed', () => { plan.wod = w; save(); render(); }); break; }
       case 'st-chip': case 'st-restore': case 'st-swap': case 'st-how': case 'st-start': stAct(b); break;

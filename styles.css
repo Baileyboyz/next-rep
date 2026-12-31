@@ -695,19 +695,20 @@ i.k1 { background: var(--mm1); } i.k2 { background: var(--mm2); }
 .sheet { max-height: calc(100dvh - var(--safe-top) - 12px); }
 
 /* Plan Today */
-.plan-cta { min-height: 56px; font-size: 18px; margin-bottom: 12px; flex-direction: column; gap: 0; }
+.plan-cta { min-height: 56px; font-size: 18px; margin-bottom: 12px; flex-direction: column; gap: 0; padding-block: 8px; padding-inline: 12px; }
 .plan-cta span { font-size: 12.5px; font-weight: 600; opacity: .75; }
 .plan-add { min-height: 48px; margin-bottom: 14px; }
-.plan-session { padding: 10px 12px; margin: 0 0 14px; }
-.plan-session + .card { margin-top: 0; }
-.sess-head { display: flex; align-items: center; gap: 8px; }
-.sess-toggle { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 4px 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.sess-list { list-style: none; margin: 0 0 14px; padding: 0; }
+.sess-list + .card { margin-top: 0; }
+.plan-session.card { padding: 0; margin: 0; }
+.plan-session > .prog-del { bottom: auto; }
+.cat-item.plan-session > .sess-toggle { background: var(--surface); }
 .sess-toggle > span:first-child { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .sess-toggle small { color: var(--text-2); }
 .sess-toggle .chev { display: flex; transition: transform .15s ease; }
-.sess-toggle[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.cat-item.plan-session > .sess-toggle .chev { margin-left: 0; }
 .sess-toggle .chev svg { width: 18px; height: 18px; }
-.sess-body { display: grid; gap: 12px; margin-top: 12px; }
+.sess-body { display: grid; gap: 12px; padding: 0 12px 12px; }
 .sess-body[hidden] { display: none; }
 .plan-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
 .plan-list .card + .card { margin-top: 0; }

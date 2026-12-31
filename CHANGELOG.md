@@ -2,6 +2,14 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-31 — Plan Today button names your sessions (approved, published)
+
+- Dashboard Plan Today button: instead of "11 on the list", whole sessions are counted by type (e.g. "1 Pilates session", "1 Kettlebell routine"), and anything added on its own follows ("+ 2 lifts + 1 skill"). Cache v187.
+
+## 2026-12-31 — Swipe to remove a session (approved, published)
+
+- Plan Today: the X on session cards is gone. Swipe a session left to remove it (Undo still available). Swiping an exercise inside an open session removes only that exercise. Cache v186.
+
 ## 2026-12-31 — Routines play through by themselves (approved, published)
 - Start on any routine or session now opens a start screen to choose the reset time between movements (3, 5, 10 or 15 seconds), then plays through without tapping. Pause, Skip, +15 seconds and Done, next still work. Kettlebell and strength rest between sets of the same exercise is kept.
 - At the end, sets, reps, seconds and weight can be corrected, with Easy, About right or Hard for the session, then saved to the log.
