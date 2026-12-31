@@ -4282,7 +4282,7 @@
     guideClock();
   }
   // Movements with a slow moving picture for the follow-along screen.
-  const MOVING = ['piblsidelift', 'pisidekick', 'pibnswan', 'piswim', 'pirollball', 'piblbridge', 'pirgbridge', 'pihundred', 'pirghundred', 'piblhundred', 'pilegcircle', 'pishoulderbridge', 'pilegpullfront', 'pilegpullback', 'pikneelkick', 'picorkscrew', 'piblswan', 'pirocking', 'pijackknife', 'pipushup'];
+  const MOVING = ['piblsidelift', 'pisidekick', 'pibnswan', 'piswim', 'pirollball', 'piblbridge', 'pirgbridge', 'pihundred', 'pirghundred', 'piblhundred', 'pilegcircle', 'pishoulderbridge', 'pilegpullfront', 'pilegpullback', 'pikneelkick', 'picorkscrew', 'piblswan', 'pirocking', 'pijackknife', 'pipushup', 'pisinglekick', 'pidoublekick', 'pihighscissors', 'pibltoetap'];
   function guideClock() {
     const g = guide; if (!g || g.phase === 'end') return;
     const ms = g.paused ? g.left : Math.max(0, g.until - Date.now());

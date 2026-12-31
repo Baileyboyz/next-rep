@@ -2,6 +2,10 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-30 — Pilates moving pictures, batch 1 (approved, published)
+- Single-leg kick, Double-leg kick, High scissors and Ball toe taps now move. Made from the existing pictures; no video or image credits used. Cache v173.
+- Neck pull held back: its roll-down needs a redrawn picture to look accurate.
+
 ## 2026-12-30 — Photo adjuster, name, Pilates search (approved, published)
 - Settings, Name and Photo: drag the photo inside the circle and zoom it (slider, pinch or scroll). The whole photo is now kept so it can be repositioned later.
 - Dashboard name uses the highlight colour; on a computer it sits level with the middle of the photo.
