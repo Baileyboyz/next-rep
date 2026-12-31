@@ -2712,11 +2712,23 @@
     return home.concat(tabOrder(state.settings.tabOrder).map((k) => VIEWS.find((x) => x[0] === k)));
   }
   const tabOrderRows = () => holdRows(orderedViews().slice(1).filter(([k]) => k !== 'stretches' && k !== 'pilates').map(([k, label]) => [k, label])); // Home is the house button in the top bar
+  // Small symbols shown above each section name in the top bar.
+  const NAV_ICONS = {
+    routines: '<path d="M10 6h10M10 12h10M10 18h10M3.500 6l1.3 1.3L7 4.8M3.500 12l1.3 1.300L7 10.800M3.500 18l1.3 1.300L7 16.800"/>',
+    skills: '<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 20h8"/>',
+    bodyweight: '<circle cx="12" cy="4.500" r="2"/><path d="M4 9h16M12 9v5M12 14l-4 7M12 14l4 7"/>',
+    lifts: '<path d="M2 10v4M5 6.500v11M8 8.500v7M16 8.500v7M19 6.500v11M22 10v4M8 12h8"/>',
+    machines: '<path d="M7 3h10M12 3v5M6 8h12v13H6zM6 12.300h12M6 16.600h12"/>',
+    body: '<rect x="3.500" y="3.500" width="17" height="17" rx="4"/><path d="M7.500 10a6.500 6.500 0 0 1 9 0M12 12l2-3"/>',
+    ratios: '<path d="M12 4v16M8 20h8M5 7h14M5 7l-3 7a3.200 3.200 0 0 0 6 0zM19 7l-3 7a3.200 3.200 0 0 0 6 0z"/>',
+    wods: '<circle cx="12" cy="14" r="7.500"/><path d="M12 14v-4M9.500 2.500h5M12 2.500v4M18 8l1.500-1.500"/>',
+  };
+  const navIcon = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${NAV_ICONS[k] || ''}</svg>`;
   function renderNav() {
     const v = state.settings.view;
     const hb = $('#homeBtn'); hb.classList.toggle('on', v === 'home'); hb.setAttribute('aria-current', v === 'home' ? 'page' : 'false');
     $('#nav').innerHTML = orderedViews().slice(1).filter(([k]) => k !== 'stretches' && k !== 'pilates').map(([k, label, icon]) =>
-      `<button type="button" data-act="nav" data-view="${k}" class="${v === k || ((v === 'stretches' || v === 'pilates') && k === 'routines') ? 'on' : ''}" aria-current="${v === k ? 'page' : 'false'}">${label}</button>`).join('');
+      `<button type="button" data-act="nav" data-view="${k}" class="${v === k || ((v === 'stretches' || v === 'pilates') && k === 'routines') ? 'on' : ''}" aria-current="${v === k ? 'page' : 'false'}">${navIcon(k)}<span>${label}</span></button>`).join('');
     const nav = $('#nav'); const on = nav.querySelector('.on');
     if (on) { const l = on.offsetLeft - nav.offsetLeft; if (l < nav.scrollLeft || l + on.offsetWidth > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = l - 8; }
     navFade();

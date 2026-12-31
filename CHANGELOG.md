@@ -2,6 +2,10 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-31 — Symbols above section names (approved, published)
+
+- A small symbol now sits above each of the eight section names in the top bar, for comparison with the live app. Names are unchanged; names and symbols are now bright white, with the current section in the highlight colour. Cache v189.
+
 ## 2026-12-31 — Plan Today button names your sessions (approved, published)
 
 - Dashboard Plan Today button: instead of "11 on the list", whole sessions are counted by type (e.g. "1 Pilates session", "1 Kettlebell routine"), and anything added on its own follows ("+ 2 lifts + 1 skill"). Cache v187.
