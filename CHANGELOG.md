@@ -2,6 +2,11 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-31 — iPhone project brought up to date
+
+- ios/nextrep-ios.zip now holds the live web app (v219). The build step copies the whole web folder, so new files are not left out. No change to the web app.
+- Checked here: dependencies install, sync runs, and the bundled app opens with no errors. Not yet built in Xcode or run on a phone.
+
 ## 2026-12-31 — Larger dates in History (approved, published)
 
 - Lifts, machines, reps and workouts: the date is large and bright at the left of each past entry (year underneath), and removed from the small line. Cache v219.
