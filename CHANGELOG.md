@@ -2,6 +2,11 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-30 — Fault check of the 18 older moving Pilates pictures (approved, published)
+- Leg pull back: the lowered foot was cut off at the edge; figure drawn a little smaller so it stays inside.
+- Side kick: removed a smudge on the hip when the leg is lowered. Cache v174.
+- Need redrawing (image credits), not changed: Rolling like a ball (shorts and hips are one dark shape) and Corkscrew (lumpy legs).
+
 ## 2026-12-30 — Pilates moving pictures, batch 1 (approved, published)
 - Single-leg kick, Double-leg kick, High scissors and Ball toe taps now move. Made from the existing pictures; no video or image credits used. Cache v173.
 - Neck pull held back: its roll-down needs a redrawn picture to look accurate.
