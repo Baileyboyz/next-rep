@@ -2,6 +2,10 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-31 — Four more moving Pilates pictures, batch 6 (approved, published)
+
+- Ring overhead squeeze, Ring roll-up, Ball curl and Band roll-back now move (40 of 61). Built from the still pictures (video-work/moving-pictures/batch6.py), no credits for pictures. Cache v201.
+
 ## 2026-12-31 — Four more moving Pilates pictures (approved, published)
 
 - Spine stretch, Side bend, Band leg circle and Ring chest press now move (36 of 61). Built from the still pictures (video-work/moving-pictures/batch5.py), no credits for pictures. Cache v200.
