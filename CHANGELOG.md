@@ -2,6 +2,11 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-31 — Third batch of moving Pilates pictures (approved, published)
+- Half roll-back, Swan prep, Ball chest curl and Ring teaser now move in How info (32 moving Pilates pictures). Built from the existing still pictures, so no image or video credits.
+- Half roll-back and Ring teaser are drawn slightly smaller so the head stays in frame.
+- Offline cache bumped to v178. Script: video-work/moving-pictures/batch3.py.
+
 ## 2026-12-30 — Second batch of moving Pilates pictures (approved, published)
 - Teaser, Open-leg rocker, Hip twist and Band chest expansion now move in How info (28 moving Pilates pictures). Built from the existing still pictures, so no image or video credits.
 - Teaser and Open-leg rocker are drawn slightly smaller so the head stays in frame.
