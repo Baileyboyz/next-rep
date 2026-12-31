@@ -2350,13 +2350,24 @@
         const img = new Image(); img.onload = () => {
           const c = cropOf(img, { ...pos }); const out = document.createElement('canvas'); out.width = out.height = 256;
           out.getContext('2d').drawImage(img, c.sx, c.sy, c.side, c.side, 0, 0, 256, 256);
-          state.settings.myPhoto = out.toDataURL('image/jpeg', 0.85); show(); place(pos);
+          state.settings.myPhoto = out.toDataURL('image/jpeg', 0.85); show(); place(pos); box.dispatchEvent(new Event('change', { bubbles: true }));
         };
         img.src = data;
       });
     };
     remove.onclick = () => { Object.assign(state.settings, { myPhoto: '', myPhotoFull: '', myPhotoPos: null }); show(); };
     place(state.settings.myPhotoPos);
+    // Once the name or photo changes, the ✕ at the top right becomes Save. Changes are already kept as you go.
+    const head = root.querySelector('[data-x=x]');
+    const snap = () => JSON.stringify([myName(), nameFont(), myPhoto()]);
+    const start = snap();
+    const mark = () => {
+      const changed = snap() !== start;
+      head.className = changed ? 'btn sm primary' : 'icon-btn'; head.textContent = changed ? 'Save' : '✕';
+      head.setAttribute('aria-label', changed ? 'Save' : 'Close');
+    };
+    ['input', 'click', 'change', 'pointerup', 'keyup'].forEach((t) => sec.addEventListener(t, () => setTimeout(mark, 0)));
+    new MutationObserver(mark).observe(sec, { subtree: true, attributes: true, attributeFilter: ['hidden', 'src'] });
   }
 
   // One line on the dashboard: the areas (or exercises) most overdue. Opens the full card.

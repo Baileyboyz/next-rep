@@ -2,6 +2,16 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-31 — Name and photo: Save button (approved, published)
+
+- In Settings, the ✕ at the top right becomes Save once the name, font or photo changes.
+- Neck pull and Crab are back to still pictures until they can be made as video (50 of 61 moving). Cache v212.
+
+## 2026-12-31 — Neck pull and Crab move (not approved, removed)
+
+- Picture bending only, no picture or video generation (video-work/moving-pictures/batch9.py): Neck pull hinges partway back, Crab rocks. 52 of 61 moving. Cache v211.
+- Candidates to refine with video later: both show only part of the roll.
+
 ## 2026-12-31 — Band hundred and Band side kick move (approved, published)
 
 - Picture bending only, no picture or video generation (video-work/moving-pictures/batch8.py). 50 of 61 moving. Cache v210.
