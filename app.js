@@ -1460,7 +1460,7 @@
       </div>
       <div class="e1-preview" id="e1Prev"></div>
       ${feelField()}
-      <label class="field"><span>Note (optional)</span><input id="s-note" value="${esc(existing ? existing.note : '')}" placeholder="e.g. belt, paused, felt heavy" autocomplete="off"></label>
+      <label class="field"><span>Add Note (optional)</span><input id="s-note" value="${esc(existing ? existing.note : '')}" placeholder="e.g. go deeper, heels flat, go heavier" autocomplete="off"></label>
       <div class="sheet-actions"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="save">${isNew ? 'Save' : 'Save changes'}</button></div>
       ${isNew ? '' : `<div class="divider"></div><button class="btn danger block" data-x="delete">${I.trash} Delete session</button>`}
     `, (root) => {
@@ -2137,8 +2137,8 @@
       ${score}
       <div class="field"><span>How you did it</span><div class="seg wod-rxseg" role="group" aria-label="Rx or scaled"><button type="button" data-rx="1">Rx (as written)</button><button type="button" data-rx="">Scaled</button></div></div>
       ${w.type === 'load' ? '' : kgInput('x-kg', `Weight used in ${unitLabel()} (optional)`, ex ? ex.kg : null)}
-      <label class="field"><span>Note (optional)</span><input id="x-note" value="${esc(ex ? ex.note : '')}" placeholder="e.g. banded pull-ups, no vest" autocomplete="off"></label>
       ${feelField()}
+      <label class="field"><span>Add Note (optional)</span><input id="x-note" value="${esc(ex ? ex.note : '')}" placeholder="e.g. go deeper, heels flat, go heavier" autocomplete="off"></label>
       <div class="sheet-actions"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="save">${isNew ? 'Save' : 'Save changes'}</button></div>
       ${isNew ? '' : `<div class="divider"></div><button class="btn danger block" data-x="delete">${I.trash} Delete result</button>`}
     `, (root) => {
@@ -2806,24 +2806,80 @@
     }).filter(Boolean).sort((a, b) => b.n - a.n || b.date.localeCompare(a.date)).slice(0, 4);
   }
   const hasCoach = (x) => !!(x.tip || coachNotes(x).length);
-  function coachHTML(x) {
-    const notes = coachNotes(x); const themes = coachThemes(notes);
-    const day = (d) => (d ? `<small>${esc(fmtDate(d))}</small>` : '');
-    return `${themes.length ? `<h3 class="sheet-sub">What keeps coming up</h3><ul class="coach-list">${themes.map((t) => `<li><b>${t.name}</b> <span class="coach-n">${t.n === 1 ? 'once' : `${t.n} times`}</span><p>${esc(t.said)}</p>${day(t.date)}</li>`).join('')}</ul>` : ''}
-      ${notes.length ? `<h3 class="sheet-sub">Latest notes</h3><ul class="coach-list">${notes.slice(0, 3).map((e) => `<li><p>${esc(e.note)}</p>${day(e.date)}</li>`).join('')}</ul>` : '<p class="muted">No notes yet. Add one when you log this, and it will show here next time.</p>'}`;
+  // The smart tip: fixed rules over every note, so it works offline. Newer notes outrank older ones.
+  const COACH_CUES = {
+    'Depth': ['Go deeper: get below parallel on every rep.', 'keep going deep'],
+    'Heels and feet': ['Keep your heels flat.', 'keep your heels flat'],
+    'Jump and drive': ['Jump and drive from your hips.', 'keep jumping through it'],
+    'Elbows': ['Get your elbows forward and up.', 'keep those elbows up'],
+    'Shoulders and mobility': ['Warm up your shoulder mobility first.', 'keep up the shoulder warm-up'],
+    'Back position': ['Keep your back flat and chest up.', 'keep that back position'],
+    'Knees': ['Watch your knees: keep them in line.', 'keep your knees in line'],
+    'Grip': ['Check your grip before you start.', 'stick with that grip'],
+    'Breathing and bracing': ['Brace and control your breath each rep.', 'keep bracing'],
+    'Control and tempo': ['Slow down and stay in control.', 'stay controlled'],
+    'Form and technique': ['Put good form ahead of extra weight.', 'keep that form'],
+  };
+  const COACH_FIX = /work on|\bkeep\b|need|should|remember|\bnot\b|continue|watch|imperative|don.?t|\btry\b|too |couldn|failed|dropp(ed|ing)|rounded|cav(ed|ing)|shallow|struggl|came up|\blost\b|\bsore\b/i;
+  const COACH_GOOD = /\bgood\b|easy|great|\bwell\b|better|controlled|manageable|solid|\bnice\b|no worries|\bheld\b/i;
+  const coachBits = (note) => note.split(/(?<=[.!?…])\s+|\s*\|\s*|\s+[-–—]\s+/);
+  function coachSmart(x) {
+    const notes = coachNotes(x); if (!notes.length) return [];
+    const fix = []; const keep = [];
+    COACH_THEMES.forEach(([name, re]) => {
+      const cue = COACH_CUES[name]; if (!cue) return;
+      const all = notes.flatMap((e) => coachBits(e.note).filter((t) => re.test(t)).map((t) => ({ date: e.date, bad: COACH_FIX.test(t), good: !COACH_FIX.test(t) && COACH_GOOD.test(t) })));
+      if (!all.some((m) => m.bad)) return;
+      const now = all.filter((m) => m.date === all[0].date);
+      const item = { n: all.length, date: all[0].date };
+      if (!now.some((m) => m.bad) && now.some((m) => m.good)) keep.push({ ...item, text: `${name} has been good lately: ${cue[1]}.` });
+      else fix.push({ ...item, text: cue[0] });
+    });
+    const rank = (a, b) => b.n - a.n || b.date.localeCompare(a.date);
+    // Weight: only the newest remark counts, and it lapses once you have lifted more since.
+    let load = null;
+    const up = /heavier|go(ne)? higher|too easy|should be doing more/i; const down = /too heavy|couldn.?t|failed|very heavy(?!.*manageable)/i;
+    const said = notes.find((e) => up.test(e.note) || down.test(e.note));
+    // "Too heavy" also lapses after two later sessions.
+    if (said && down.test(said.note)) {
+      if (new Set((x.sessions || []).filter((e) => e.date > said.date).map((e) => e.date)).size < 2) load = 'Build up gradually: it felt too heavy last time you mentioned weight.';
+    } else if (said) {
+      const top = (e) => Math.max(0, ...(e.sets || []).map((t) => t.kg || 0));
+      const was = Math.max(0, ...(x.sessions || []).filter((e) => e.date === said.date).map(top));
+      if (!was) load = 'Go a bit heavier: you noted there was room for more.';
+      else if (!(x.sessions || []).some((e) => e.date > said.date && top(e) > was)) load = `Go heavier than ${fmtW(was)}: you noted there was room for more.`;
+    }
+    const own = notes.filter((e) => e.date === notes[0].date).flatMap((e) => coachBits(e.note))
+      .filter((t) => COACH_FIX.test(t) && !up.test(t) && !down.test(t) && !COACH_THEMES.some(([, re]) => re.test(t)));
+    const lines = [...own.slice(0, 1).map((t) => `From your last note: ${t.trim()}`), ...fix.sort(rank).map((i) => i.text), ...(load ? [load] : []), ...keep.sort(rank).map((i) => i.text)].slice(0, 3);
+    return lines.length ? lines : ['Nothing in your notes needs fixing. Keep doing what works.'];
+  }
+  // A tip typed in an earlier version still shows first.
+  function coachBox(x, max = 3) {
+    const lines = coachSmart(x).slice(0, max);
+    if (!x.tip && !lines.length) return '';
+    return `<div class="coach-tip">${x.tip ? `<p><b>${esc(x.tip)}</b></p>` : ''}${lines.map((t) => `<p>${esc(t)}</p>`).join('')}</div>`;
+  }
+  function coachPast(x) {
+    const notes = coachNotes(x); if (!notes.length) return '';
+    const themes = coachThemes(notes);
+    return `<details class="coach-pre coach-past"><summary><b>Past notes (${notes.length})</b>${I.chev}</summary>
+      ${themes.length ? `<h3 class="sheet-sub">What keeps coming up</h3><p class="coach-n">${themes.map((t) => `${t.name}: ${t.n === 1 ? 'once' : `${t.n} times`}`).join(' · ')}</p>` : ''}
+      <ul class="coach-list">${notes.map((e) => `<li><p>${esc(e.note)}</p>${e.date ? `<small>${esc(fmtDate(e.date))}</small>` : ''}</li>`).join('')}</ul></details>`;
   }
   function coachSheet(kind, id) {
     const x = state[kind].find((y) => y.id === id); if (!x) return;
     openSheet(`<h2 id="sheetTitle">Coach: ${esc(shortName(x))}</h2>
-      <label class="field"><span>My tip (always shown first)</span><textarea id="coach-tip" rows="2" maxlength="300" placeholder="e.g. Keep heels flat">${esc(x.tip || '')}</textarea></label>
-      ${coachHTML(x)}
-      <div class="sheet-actions"><button type="button" class="btn" data-x="cancel">Close</button><button type="button" class="btn primary" data-x="ok">Save tip</button></div>`, (root) => {
+      ${coachBox(x) || '<p class="muted">No notes yet. Use Add Note when you log this, and a tip will show here next time.</p>'}
+      ${coachPast(x)}
+      ${x.tip ? '<button type="button" class="btn block" data-x="untip">Remove my typed tip</button>' : ''}
+      <div class="sheet-actions"><button type="button" class="btn" data-x="cancel">Close</button></div>`, (root) => {
       root.querySelector('[data-x=cancel]').onclick = closeSheet;
-      root.querySelector('[data-x=ok]').onclick = () => { const v = root.querySelector('#coach-tip').value.trim(); if (v) x.tip = v; else delete x.tip; save(); closeSheet(); render(); };
+      const un = root.querySelector('[data-x=untip]'); if (un) un.onclick = () => { delete x.tip; save(); closeSheet(); render(); };
     });
   }
   const coachBtn = (kind, x, cls) => `<button type="button" class="btn sm ${cls}" data-act="coach" data-kind="${kind}" data-id="${x.id}" aria-label="Coach for ${esc(shortName(x))}">Coach</button>`;
-  const coachBar = (kind, x) => `<div class="coach-bar">${coachBtn(kind, x, 'block coach-btn')}${x.tip ? `<p class="coach-tip">${esc(x.tip)}</p>` : ''}</div>`;
+  const coachBar = (kind, x) => `<div class="coach-bar">${coachBtn(kind, x, 'block coach-btn')}${coachBox(x)}</div>`;
 
   function openSheet(html, onMount) {
     $('#sheetBody').innerHTML = html;
@@ -3253,8 +3309,8 @@
         <div class="box-row" role="group" aria-labelledby="boxLbl">${BOX_SIZES.map((n) => `<button type="button" class="btn" data-box="${n}" aria-pressed="false">${n}</button>`).join('')}
           <input id="r-box" type="number" inputmode="decimal" min="1" max="80" step="0.5" value="${esc(r.boxIn || '')}" placeholder="Other" aria-label="Box height in inches"></div></div>` : ''}
       <label class="field"><span>Date</span><input id="r-date" type="date" value="${esc(r.date)}" max="${todayISO()}"></label>
-      <label class="field"><span>Note (optional)</span><input id="r-note" value="${esc(r.note)}" placeholder="e.g. after a 400 m run" autocomplete="off"></label>
       ${feelField()}
+      <label class="field"><span>Add Note (optional)</span><input id="r-note" value="${esc(r.note)}" placeholder="e.g. go deeper, heels flat, go heavier" autocomplete="off"></label>
       <div class="sheet-actions"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="save">${isNew ? 'Save' : 'Save changes'}</button></div>
       ${isNew ? '' : `<div class="divider"></div><button class="btn danger block" data-x="delete">${I.trash} Delete entry</button>`}
       ${isNew && !preset && (!marked || markOnly) ? `<button type="button" class="btn ghost block mark-only" data-x="mark">${markOnly ? 'Remove today’s “trained” mark' : 'Just mark as trained today, no numbers'}</button>` : ''}
@@ -3531,7 +3587,7 @@
       <div class="plan-body" id="plan-body-${it.id}" ${planOpen.has(it.id) ? '' : 'hidden'}>
       <button type="button" class="btn sm block plan-how" data-act="ex-how" data-kind="${it.kind}" data-id="${x.id}">How to do it</button>
       ${hasCoach(x) ? '' : coachBtn(it.kind, x, 'block')}
-      ${x.tip ? `<p class="coach-tip">${esc(x.tip)}</p>` : ''}
+      ${coachBox(x)}
       <p class="plan-last">${p.last ? `<b>Last trained (${esc(agoText(p.last.date))}):</b> ${esc(p.last.text)}${p.last.feel ? ` · felt ${feelText(p.last.feel)}` : ''}` : '<b>No history yet</b>'}</p>
       ${p.best ? `<p class="plan-meta">${esc(p.best)}</p>` : ''}
       <div class="plan-target"><span>${own ? 'Your target' : 'Aim for'}</span><strong>${target}</strong></div>
@@ -4397,7 +4453,7 @@
     return `<p class="hint-line">Change anything that was different.</p><ul class="guide-review">${list.map(({ s, sets }) => {
       const lift = state.lifts.some((y) => y.id === s.x.id);
       const box = (f, label, v, mode = 'numeric') => `<label><span>${label}</span><input type="number" min="0" step="any" inputmode="${mode}" data-r="${f}" value="${v}" data-was="${v}" aria-label="${label} for ${esc(shortName(s.x))}"></label>`;
-      return `<li data-m="${s.m}"><b>${esc(shortName(s.x))}</b><div>${box('sets', 'Sets', sets.size)}${box('amount', s.timed ? 'Seconds' : 'Reps', s.amount)}${lift ? box('kg', unitLabel(), s.kg ? round1(kgToDisplay(s.kg)) : '', 'decimal') : ''}</div><input type="text" class="guide-note" data-r="note" maxlength="300" placeholder="Note for next time (optional)" aria-label="Note for ${esc(shortName(s.x))}"></li>`;
+      return `<li data-m="${s.m}"><b>${esc(shortName(s.x))}</b><div>${box('sets', 'Sets', sets.size)}${box('amount', s.timed ? 'Seconds' : 'Reps', s.amount)}${lift ? box('kg', unitLabel(), s.kg ? round1(kgToDisplay(s.kg)) : '', 'decimal') : ''}</div><input type="text" class="guide-note" data-r="note" maxlength="300" placeholder="Add Note (optional)" aria-label="Note for ${esc(shortName(s.x))}"></li>`;
     }).join('')}</ul>`;
   }
   function guideDraw() {
@@ -4407,7 +4463,7 @@
       g.el.innerHTML = `<p class="timer-set">${esc(g.title)}</p><p class="guide-sum">${n} ${n === 1 ? 'movement' : 'movements'}. It plays through by itself; pause whenever you like.</p>
         <p class="guide-what">Reset time between movements</p><div class="seg guide-gaps" role="group" aria-label="Reset time between movements">${GAPS.map((v) => `<button type="button" data-g="gap" data-v="${v}" class="${v === guideGap() ? 'on' : ''}" aria-pressed="${v === guideGap()}">${v} s</button>`).join('')}</div>
         <button type="button" class="btn primary block" data-g="begin">Begin</button><button type="button" class="btn block" data-g="discard">Cancel</button>
-        ${[...new Map(g.steps.filter((st) => !st.wod && hasCoach(st.x)).map((st) => [st.x.id, st.x])).values()].map((x) => `<details class="coach-pre"><summary><b>Coach: ${esc(shortName(x))}</b>${I.chev}</summary>${x.tip ? `<p class="coach-tip">${esc(x.tip)}</p>` : ''}${coachHTML(x)}</details>`).join('')}`;
+        ${[...new Map(g.steps.filter((st) => !st.wod && hasCoach(st.x)).map((st) => [st.x.id, st.x])).values()].map((x) => `<details class="coach-pre"><summary><b>Coach: ${esc(shortName(x))}</b>${I.chev}</summary>${coachBox(x)}${coachPast(x)}</details>`).join('')}`;
       g.el.classList.add('review');
       return;
     }
@@ -4436,7 +4492,7 @@
 `}
       <p class="timer-clock"></p>
       <p class="timer-sub">${esc(step.wod ? wodHow(step.wod) : cue)}</p>
-      ${!step.wod && step.x.tip ? `<p class="coach-tip">${esc(step.x.tip)}</p>` : ''}
+      ${!step.wod ? coachBox(step.x, 2) : ''}
       <p class="timer-next">${next ? `Next: ${next.wod ? 'Timed workout' : esc(next.m === step.m ? [next.side || shortName(next.x), next.side ? '' : `set ${next.s + 1}`].filter(Boolean).join(', ') : shortName(next.x))}` : 'Last one'}</p>
       ${ready ? '<button type="button" class="btn primary block" data-g="now">Start now</button>' : step.timed && !step.wod ? '' : `<div class="timer-actions">${step.open ? '' : '<button type="button" class="btn" data-g="more">+15 seconds</button>'}<button type="button" class="btn primary" data-g="done">Done, next</button></div>`}
       <div class="timer-actions"><button type="button" class="btn" data-g="back" ${g.i ? '' : 'disabled'}>Back</button><button type="button" class="btn" data-g="pause">${g.paused ? 'Resume' : 'Pause'}</button><button type="button" class="btn" data-g="skip">Skip</button></div>

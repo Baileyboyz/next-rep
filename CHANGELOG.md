@@ -2,6 +2,11 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-31 — Coach smart tip and Add Note (approved, published)
+
+- Coach leads with a short tip built from all notes by fixed rules (newer notes outrank older; improvements and lapsed weight remarks are noticed). Past notes are tucked behind a button.
+- The typed "My tip" box is gone; "Add Note" now comes last when logging a lift, reps or workout, and on each exercise when a session finishes. Cache v194.
+
 ## 2026-12-31 — Coach button (approved, published)
 
 - A Coach button on each skill, exercise, lift, machine and workout page, and on Plan Today cards: your own tip, themes that keep coming up in your notes, and your latest notes. Works offline.

@@ -1381,3 +1381,6 @@ ul.wk-tools { list-style: none; padding: 0; margin-bottom: 0; }
 .coach-pre summary svg { width: 18px; height: 18px; flex: none; }
 .coach-pre .coach-tip { margin-bottom: 8px; }
 .guide-review input.guide-note { margin-top: 8px; }
+.coach-tip p { margin: 2px 0; }
+.coach-past { margin: 8px 0; }
+.coach-past > .coach-n { margin: 0 0 8px; }
