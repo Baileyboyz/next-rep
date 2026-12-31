@@ -2,6 +2,12 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-31 — Roll-over shows the whole movement (approved, published)
+
+- Starts lying flat, legs lift to vertical, then steps to the overhead position and back (44 of 61 moving). Two new drawings (lying flat, legs up); files and build.py in video-work/roll-over. Cache v205.
+- Smoother hip roll: a third, halfway drawing added, and the hips and legs now travel between the poses instead of fading (Cache v206).
+- Replaced the warped drawings with one generated 6-second video clip (MiniMax H3, lying flat to overhead), background removed, played forward then back for real depth and no body morphing. video-work/roll-over: rollover.mp4 and a new build.py (Cache v207).
+
 ## 2026-12-31 — Four more moving Pilates pictures, batch 7 (approved, published)
 
 - Double leg stretch, Boomerang and the ring side press now move (43 of 61). Roll-over was pulled back to a still: it showed only the overhead position, not the roll from lying flat. Built from the still pictures (video-work/moving-pictures/batch7.py), no credits for pictures. Cache v204.
