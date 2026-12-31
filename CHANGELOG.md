@@ -2,6 +2,10 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-31 — Edit screens: close button and grey Save (approved, published)
+
+- Every screen that edits something already saved (sessions, results, entries, targets and settings) has a ✕ at the top right instead of Cancel. Save stays grey until something changes. New log forms are unchanged. Cache v202.
+
 ## 2026-12-31 — Four more moving Pilates pictures, batch 6 (approved, published)
 
 - Ring overhead squeeze, Ring roll-up, Ball curl and Band roll-back now move (40 of 61). Built from the still pictures (video-work/moving-pictures/batch6.py), no credits for pictures. Cache v201.

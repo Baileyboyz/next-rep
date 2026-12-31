@@ -120,6 +120,7 @@ button { cursor: pointer; }
 .btn svg { width: 16px; height: 16px; }
 .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .btn.primary:active { filter: brightness(0.92); }
+.sheet-actions .btn.primary[data-edit]:disabled { background: var(--surface-2); color: var(--text-2); border-color: var(--border); opacity: .5; }
 .btn.danger { color: var(--danger); border-color: rgba(255,107,94,0.35); background: var(--danger-dim); }
 .btn.ghost { background: transparent; }
 .btn.sm { min-height: 32px; padding: 0 10px; font-size: 13px; }

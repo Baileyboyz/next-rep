@@ -1412,7 +1412,7 @@
       <label class="field"><span>Notes (optional)</span><textarea id="l-notes" placeholder="e.g. Belt from 80% · high-bar · hook grip">${esc(l ? l.notes : '')}</textarea></label>
       <label class="check-row"><input id="l-hand" type="checkbox" ${l && l.perHand ? 'checked' : ''}><span>Log weight per hand (dumbbells)</span></label>
       ${isNew ? '' : `<label class="check-row"><input id="l-machine" type="checkbox" ${l.machine ? 'checked' : ''}><span>This is a machine (shows under Machines)</span></label>`}
-      <div class="sheet-actions"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="save">${isNew ? (asMachine ? 'Add machine' : 'Add lift') : 'Save'}</button></div>
+      <div class="sheet-actions"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="save" ${isNew ? '' : 'data-edit'}>${isNew ? (asMachine ? 'Add machine' : 'Add lift') : 'Save'}</button></div>
       ${isNew ? '' : `<div class="divider"></div><button class="btn danger block" data-x="delete">${I.trash} Delete ${l.machine ? 'machine' : 'lift'}</button>`}
     `, (root) => {
       root.querySelector('[data-x=cancel]').onclick = closeSheet;
@@ -1464,7 +1464,7 @@
       <div class="e1-preview" id="e1Prev"></div>
       ${feelField()}
       <label class="field"><span>Add Note (optional)</span><input id="s-note" value="${esc(existing ? existing.note : '')}" placeholder="e.g. go deeper, heels flat, go heavier" autocomplete="off"></label>
-      <div class="sheet-actions"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="save">${isNew ? 'Save' : 'Save changes'}</button></div>
+      <div class="sheet-actions"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="save" ${isNew ? '' : 'data-edit'}>${isNew ? 'Save' : 'Save changes'}</button></div>
       ${isNew ? '' : `<div class="divider"></div><button class="btn danger block" data-x="delete">${I.trash} Delete session</button>`}
     `, (root) => {
       const feel = mountFeel(root, existing && existing.feel);
@@ -1810,7 +1810,7 @@
         <label class="field"><span>Body fat (%) · optional</span><input id="b-bf" type="number" inputmode="decimal" min="0" max="80" step="0.1" value="${esc(existing && existing.bodyFat !== null ? existing.bodyFat : '')}" placeholder="%"></label>
       </div>
       <label class="field"><span>Note (optional)</span><input id="b-note" value="${esc(existing ? existing.note : '')}" placeholder="e.g. after travel, morning, fasted" autocomplete="off"></label>
-      <div class="sheet-actions"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="save">${isNew ? 'Save' : 'Save changes'}</button></div>
+      <div class="sheet-actions"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="save" ${isNew ? '' : 'data-edit'}>${isNew ? 'Save' : 'Save changes'}</button></div>
       ${isNew ? '' : `<div class="divider"></div><button class="btn danger block" data-x="delete">${I.trash} Delete entry</button>`}
     `, (root) => {
       const q = (s) => root.querySelector(s);
@@ -1939,7 +1939,7 @@
       <label class="field"><span>Target (× bodyweight)</span><input id="r-t" type="number" inputmode="decimal" min="0.05" max="5" step="0.05" value="${l.ratioTarget ?? ''}" placeholder="e.g. 1.5"></label>
       <div class="e1-preview" id="rPrev"></div>
       ${sug ? `<p class="hint-line">Suggested starting target: ${fmtR(sug)} <button type="button" class="btn sm ghost" data-x="sug">Use ${fmtR(sug)}</button></p>` : ''}
-      <div class="sheet-actions"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="save">Save</button></div>
+      <div class="sheet-actions"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="save" data-edit>Save</button></div>
       ${l.ratioTarget ? `<div class="divider"></div><button class="btn danger block" data-x="clear">${I.trash} Remove target</button>` : ''}
     `, (root) => {
       const q = (x) => root.querySelector(x);
@@ -2094,7 +2094,7 @@
       <div class="row">${kgInput('w-rx1', `Rx weight (${unitLabel()})`, w.rxKg[0])}${kgInput('w-rx2', `Second Rx weight`, w.rxKg[1], 'Optional')}</div>
       <div id="w-target"></div>
       <label class="field"><span>Notes (optional)</span><textarea id="w-notes" placeholder="e.g. Pacing plan, how you scale it">${esc(w.notes)}</textarea></label>
-      <div class="sheet-actions"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="save">${isNew ? 'Add workout' : 'Save'}</button></div>
+      <div class="sheet-actions"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="save" ${isNew ? '' : 'data-edit'}>${isNew ? 'Add workout' : 'Save'}</button></div>
       ${isNew ? '' : `<div class="divider"></div><button class="btn danger block" data-x="delete">${I.trash} Delete workout</button>`}
     `, (root) => {
       const q = (x) => root.querySelector(x);
@@ -2146,7 +2146,7 @@
       ${w.type === 'load' ? '' : kgInput('x-kg', `Weight used in ${unitLabel()} (optional)`, ex ? ex.kg : null)}
       ${feelField()}
       <label class="field"><span>Add Note (optional)</span><input id="x-note" value="${esc(ex ? ex.note : '')}" placeholder="e.g. go deeper, heels flat, go heavier" autocomplete="off"></label>
-      <div class="sheet-actions"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="save">${isNew ? 'Save' : 'Save changes'}</button></div>
+      <div class="sheet-actions"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="save" ${isNew ? '' : 'data-edit'}>${isNew ? 'Save' : 'Save changes'}</button></div>
       ${isNew ? '' : `<div class="divider"></div><button class="btn danger block" data-x="delete">${I.trash} Delete result</button>`}
     `, (root) => {
       const q = (x) => root.querySelector(x);
@@ -2902,7 +2902,24 @@
     $('#sheet').hidden = false;
     document.body.style.overflow = 'hidden';
     if (onMount) onMount($('#sheetBody'));
+    editSheet($('#sheetBody'));
   }
+  // Screens that edit something already saved: ✕ at the top right, and Save stays grey until something changes.
+  let sheetWatch = null;
+  function editSheet(root) {
+    sheetWatch = null;
+    const btn = root.querySelector('[data-x=save][data-edit]'); if (!btn) return;
+    const x = root.querySelector('[data-x=cancel]');
+    if (x && !x.classList.contains('info-x')) {
+      x.type = 'button'; x.className = 'icon-btn info-x'; x.textContent = '✕'; x.setAttribute('aria-label', 'Close'); root.prepend(x);
+    }
+    const snap = () => JSON.stringify([[...root.querySelectorAll('input, select, textarea')].map((el) => (el.type === 'checkbox' ? el.checked : el.value)),
+      [...root.querySelectorAll('[aria-pressed]')].map((el) => el.getAttribute('aria-pressed'))]);
+    const start = snap();
+    sheetWatch = () => { btn.disabled = snap() === start; };
+    sheetWatch();
+  }
+  ['input', 'change', 'click'].forEach((t) => $('#sheet').addEventListener(t, () => setTimeout(() => sheetWatch && sheetWatch(), 0)));
   function closeSheet() {
     $('#sheet').hidden = true;
     $('#sheetBody').innerHTML = '';
@@ -3208,7 +3225,7 @@
       <label class="field"><span>Notes — cues, what held you back</span><textarea id="f-notes" placeholder="e.g. Keep hollow, pull the bar to the hips. Grip failed after rep 3.">${esc(st.notes)}</textarea></label>
       <div class="sheet-actions">
         ${isNew ? '<button class="btn" data-x="cancel">Cancel</button>' : ''}
-        <button class="btn primary" data-x="save">${isNew ? 'Add stage' : 'Save'}</button>
+        <button class="btn primary" data-x="save" ${isNew ? '' : 'data-edit'}>${isNew ? 'Add stage' : 'Save'}</button>
       </div>
       ${isNew ? '' : `<div class="divider"></div><button class="btn danger block" data-x="delete">${I.trash} Delete stage</button>`}
     `, (root) => {
@@ -3243,7 +3260,7 @@
       ${isNew ? '' : `<label class="field"><span>Shows under</span><select id="f-tab">${Object.entries(SKILL_TABS).map(([k, l]) => `<option value="${k}" ${was === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`}
       <label class="check-row"><input id="f-box" type="checkbox" ${usesBox(sk) ? 'checked' : ''}><span>Log box height</span></label>
       <label class="check-row" id="f-lowrow" ${usesBox(sk) ? '' : 'hidden'}><input id="f-low" type="checkbox" ${lowerBox(sk) ? 'checked' : ''}><span>A lower box is harder (for example, squatting to a box)</span></label>
-      <div class="sheet-actions"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="save">${isNew ? `Add ${one}` : 'Save'}</button></div>
+      <div class="sheet-actions"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="save" ${isNew ? '' : 'data-edit'}>${isNew ? `Add ${one}` : 'Save'}</button></div>
       ${isNew ? '' : `<div class="divider"></div>
         <button class="btn danger block" data-x="delete">${I.trash} Delete ${one}</button>`}
     `, (root) => {
@@ -3327,7 +3344,7 @@
       <label class="field"><span>Date</span><input id="r-date" type="date" value="${esc(r.date)}" max="${todayISO()}"></label>
       ${feelField()}
       <label class="field"><span>Add Note (optional)</span><input id="r-note" value="${esc(r.note)}" placeholder="e.g. go deeper, heels flat, go heavier" autocomplete="off"></label>
-      <div class="sheet-actions"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="save">${isNew ? 'Save' : 'Save changes'}</button></div>
+      <div class="sheet-actions"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="save" ${isNew ? '' : 'data-edit'}>${isNew ? 'Save' : 'Save changes'}</button></div>
       ${isNew ? '' : `<div class="divider"></div><button class="btn danger block" data-x="delete">${I.trash} Delete entry</button>`}
       ${isNew && !preset && (!marked || markOnly) ? `<button type="button" class="btn ghost block mark-only" data-x="mark">${markOnly ? 'Remove today’s “trained” mark' : 'Just mark as trained today, no numbers'}</button>` : ''}
     `, (root) => {
@@ -3884,7 +3901,7 @@
       ${!r ? `<p class="muted">${exCount(items.length)} from today’s plan</p>` : ''}
       <label class="field" style="margin-top:12px"><span>Name (optional)</span><input id="rt-name" maxlength="60" value="${esc(r ? r.name : '')}" placeholder="e.g. Upper body day" autocomplete="off"></label>
       <label class="field"><span>Note (optional)</span><input id="rt-note" value="${esc(r ? r.note : '')}" placeholder="e.g. 45 minutes, home gym" autocomplete="off"></label>
-      <div class="sheet-actions"><button type="button" class="btn" data-x="cancel">Cancel</button><button type="button" class="btn primary" data-x="save">Save</button></div>
+      <div class="sheet-actions"><button type="button" class="btn" data-x="cancel">Cancel</button><button type="button" class="btn primary" data-x="save" ${r ? 'data-edit' : ''}>Save</button></div>
       ${r ? `<div class="divider"></div><button type="button" class="btn block rt-copy" data-x="copy">Make a copy</button>
         <button type="button" class="btn danger block" data-x="delete">${I.trash} Delete routine</button>` : ''}`, (root) => {
       const name = root.querySelector('#rt-name');
@@ -3924,7 +3941,7 @@
         ${it.kind === 'lifts' ? `<label class="field"><span>Weights</span><select id="ri-build"><option value="">Same every set</option><option value="1" ${it.build ? 'selected' : ''}>Build up</option></select></label>` : ''}
         <div class="row">${time('ri-every', 'Interval: every', INTERVALS, it.every)}${time('ri-rest', 'Rest timer', RESTS, it.rest)}</div>
         <p class="hint-line">Use an interval or a rest timer, not both.${it.kind === 'lifts' ? ' Plan Today suggests the weight from your log.' : ''}</p>`}
-      <div class="sheet-actions"><button type="button" class="btn" data-x="cancel">${x && it.kind !== 'wods' ? 'Cancel' : 'Close'}</button>${x && it.kind !== 'wods' ? '<button type="button" class="btn primary" data-x="save">Save</button>' : ''}</div>
+      <div class="sheet-actions"><button type="button" class="btn" data-x="cancel">${x && it.kind !== 'wods' ? 'Cancel' : 'Close'}</button>${x && it.kind !== 'wods' ? '<button type="button" class="btn primary" data-x="save" data-edit>Save</button>' : ''}</div>
       <div class="divider"></div><button type="button" class="btn danger block" data-x="remove">${I.trash} Remove from routine</button>`, (root) => {
       const q = (s) => root.querySelector(s);
       q('[data-x=cancel]').onclick = closeSheet;
@@ -4829,7 +4846,7 @@
       ${kb ? `<label class="field"><span>Count by</span><select id="own-mode"><option value="reps">Reps</option><option value="secs" ${it.secs ? 'selected' : ''}>Time</option></select></label>` : ''}
       <div class="row">${num('own-sets', 'Sets', it.sets, 20)}${num('own-amt', it.secs ? 'Seconds' : 'Reps', it.secs || it.reps, 900)}</div>
       ${kb ? num('own-kg', `Weight (${unitLabel()})`, it.kg ? round1(kgToDisplay(it.kg)) : '', 400, 0.5) : ''}
-      <div class="sheet-actions"><button type="button" class="btn" data-x="cancel">Cancel</button><button type="button" class="btn primary" data-x="save">Save</button></div>`, (root) => {
+      <div class="sheet-actions"><button type="button" class="btn" data-x="cancel">Cancel</button><button type="button" class="btn primary" data-x="save" data-edit>Save</button></div>`, (root) => {
       const q = (s) => root.querySelector(s);
       q('[data-x=cancel]').onclick = closeSheet;
       if (x) q('[data-x=how]').onclick = () => howSheet(it.kind, x);
