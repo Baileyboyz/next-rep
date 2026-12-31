@@ -2,6 +2,10 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-31 — Coach uses your rating (approved, published)
+
+- Coach's first line now reflects how you rated it last time (Easy, About right, Hard), with or without notes: heavier weight, more reps, longer holds or a faster time when Easy. After 6 weeks away it says to ease back in. A newer rating replaces an older weight note. Cache v214.
+
 ## 2026-12-31 — Last Trained dates (approved, published)
 
 - This week (from Monday) shows the full day, e.g. Wednesday; earlier shows e.g. Sun 27 Dec. Cache v213.

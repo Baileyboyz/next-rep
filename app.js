@@ -2835,7 +2835,33 @@
       return { name, n: hits.length, date: pick.date, said: pick.t };
     }).filter(Boolean).sort((a, b) => b.n - a.n || b.date.localeCompare(a.date)).slice(0, 4);
   }
-  const hasCoach = (x) => !!(x.tip || coachNotes(x).length);
+  // How you rated it last time (Easy, About right, Hard). Only the newest day counts, so an old rating never speaks for a later session.
+  function coachRating(x) {
+    const all = [...(x.sessions || []), ...(x.bestReps || []), ...(x.results || [])];
+    const date = all.reduce((d, e) => (e.date > d ? e.date : d), '');
+    const e = all.filter((r) => r.date === date && r.feel).pop();
+    return e ? { date, feel: e.feel, entry: e } : null;
+  }
+  function rateLine(x, r) {
+    const e = r.entry; const days = daysBetween(r.date, todayISO());
+    if (days > 42) return `Last time felt ${feelText(r.feel)}, but it has been ${days} days, so ease back in.`;
+    const lead = { easy: 'Last time felt easy.', right: 'Last time was about right.', hard: 'Last time was hard.' }[r.feel];
+    const pick = (easy, right, hard) => `${lead} ${{ easy, right, hard }[r.feel]}`;
+    const heavier = `Try a little heavier: ${fmtW(stepKg())} more.`;
+    if (x.sessions) {
+      if ((e.sets || []).some((t) => t.kg > 0)) return pick(heavier, 'Repeat it with clean form.', 'Hold or ease the weight and focus on form.');
+      if (/seconds a set/i.test(e.note || '')) return pick('Try holding a little longer.', 'Repeat it with clean form.', 'Match it and focus on form.');
+    }
+    if (x.results) {
+      if (x.type === 'load') return pick(heavier, 'Repeat it with clean form.', 'Hold or ease the weight and focus on form.');
+      if (x.type === 'time') return pick('Try to go a bit faster.', 'Aim to match it or go slightly faster.', 'Aim to match it with steadier pacing.');
+      return pick('Aim to beat your score.', 'Aim to match it or add a little.', 'Aim to match it with steadier pacing.');
+    }
+    if (x.bestReps && isStretch(x)) return pick('Hold a little longer or ease a bit deeper.', 'Repeat it and stay relaxed.', 'Ease off and do not force it.');
+    if (x.bestReps && unitOf(e.movement) === 'seconds') return pick('Try holding a little longer.', 'Repeat it with clean form.', 'Match it and focus on form.');
+    return pick('Try one or two more reps.', 'Repeat it with clean reps.', 'Match it and focus on form.');
+  }
+  const hasCoach = (x) => !!(x.tip || coachNotes(x).length || coachRating(x));
   // The smart tip: fixed rules over every note, so it works offline. Newer notes outrank older ones.
   const COACH_CUES = {
     'Depth': ['Go deeper: get below parallel on every rep.', 'keep going deep'],
@@ -2854,7 +2880,8 @@
   const COACH_GOOD = /\bgood\b|easy|great|\bwell\b|better|controlled|manageable|solid|\bnice\b|no worries|\bheld\b/i;
   const coachBits = (note) => note.split(/(?<=[.!?…])\s+|\s*\|\s*|\s+[-–—]\s+/);
   function coachSmart(x) {
-    const notes = coachNotes(x); if (!notes.length) return [];
+    const notes = coachNotes(x); let rating = coachRating(x);
+    if (!notes.length) return rating ? [rateLine(x, rating)] : [];
     const fix = []; const keep = [];
     COACH_THEMES.forEach(([name, re]) => {
       const cue = COACH_CUES[name]; if (!cue) return;
@@ -2870,8 +2897,12 @@
     let load = null;
     const up = /heavier|go(ne)? higher|too easy|should be doing more/i; const down = /too heavy|couldn.?t|failed|very heavy(?!.*manageable)/i;
     const said = notes.find((e) => up.test(e.note) || down.test(e.note));
+    // A rating as new as the weight remark replaces it. The one exception: "about right" alongside your own "go heavier" that day.
+    const ownCall = !!(rating && said && said.date === rating.date && rating.feel === 'right' && up.test(said.note) && !down.test(said.note));
+    if (ownCall) rating = null;
     // "Too heavy" also lapses after two later sessions.
-    if (said && down.test(said.note)) {
+    if (rating && said && rating.date >= said.date) load = null;
+    else if (said && down.test(said.note)) {
       if (new Set((x.sessions || []).filter((e) => e.date > said.date).map((e) => e.date)).size < 2) load = 'Build up gradually: it felt too heavy last time you mentioned weight.';
     } else if (said) {
       const top = (e) => Math.max(0, ...(e.sets || []).map((t) => t.kg || 0));
@@ -2881,7 +2912,7 @@
     }
     const own = notes.filter((e) => e.date === notes[0].date).flatMap((e) => coachBits(e.note))
       .filter((t) => COACH_FIX.test(t) && !up.test(t) && !down.test(t) && !COACH_THEMES.some(([, re]) => re.test(t)));
-    const lines = [...own.slice(0, 1).map((t) => `From your last note: ${t.trim()}`), ...fix.sort(rank).map((i) => i.text), ...(load ? [load] : []), ...keep.sort(rank).map((i) => i.text)].slice(0, 3);
+    const lines = [...(rating ? [rateLine(x, rating)] : []), ...own.slice(0, 1).map((t) => `From your last note: ${t.trim()}`), ...fix.sort(rank).map((i) => i.text), ...(load ? [load] : []), ...keep.sort(rank).map((i) => i.text)].slice(0, 3);
     return lines.length ? lines : ['Nothing in your notes needs fixing. Keep doing what works.'];
   }
   // A tip typed in an earlier version still shows first.
