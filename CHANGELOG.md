@@ -2,6 +2,15 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-31 — Smaller moving pictures, downloaded only once (approved, published)
+
+- All 48 moving pictures resized to 400 px: 31 MB down to 14 MB (video-work/shrink.py; run it after adding or rebuilding any).
+- They are kept in their own store that survives updates, so only new or changed ones are downloaded. Cache v209.
+
+## 2026-12-31 — Four still Pilates pictures now move, from video clips (approved, published)
+
+- Roll-up, Criss-cross, Scissors and Single-leg stretch (48 of 61 moving). One generated 6-second clip each, grey background removed; video-work/clips has the clips and build.py. Plan: finish the 13 remaining still ones in fours, then refine the big-movement ones. Cache v208.
+
 ## 2026-12-31 — Roll-over shows the whole movement (approved, published)
 
 - Starts lying flat, legs lift to vertical, then steps to the overhead position and back (44 of 61 moving). Two new drawings (lying flat, legs up); files and build.py in video-work/roll-over. Cache v205.
