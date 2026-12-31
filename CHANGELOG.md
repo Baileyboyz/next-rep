@@ -2,6 +2,11 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-30 — Second batch of moving Pilates pictures (approved, published)
+- Teaser, Open-leg rocker, Hip twist and Band chest expansion now move in How info (28 moving Pilates pictures). Built from the existing still pictures, so no image or video credits.
+- Teaser and Open-leg rocker are drawn slightly smaller so the head stays in frame.
+- Offline cache bumped to v177. Script: video-work/moving-pictures/batch2.py.
+
 ## 2026-12-30 — Swap and remove in timed Pilates routines (approved, published)
 - Ready-made Pilates routines: Swap on each main movement, swipe left to remove any movement, "Restore removed movements", time updates to match, as in Stretches. Choices are saved. Cache v176.
 
