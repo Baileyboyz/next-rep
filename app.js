@@ -1172,6 +1172,9 @@
     });
   }
 
+  // Date of a logged entry, large at the left of its History row.
+  const histDate = (iso) => `<span class="hist-date"><b>${esc(fmtShort(iso))}</b><small>${esc(iso.slice(0, 4))}</small></span>`;
+
   function renderReps(sk) {
     const ranked = rankedReps(sk);
     if (!ranked.length) {
@@ -1185,11 +1188,11 @@
       <h3 class="sub-h">History</h3>
       <ul class="rep-list prog-list" data-hold="reps" data-owner="${sk.id}">${hist.map((e) => `<li class="prog-item" data-prog="${e.id}"><button type="button" class="prog-del" data-act="swipe-del" data-id="${e.id}" tabindex="-1" aria-hidden="true"><span>Delete</span></button>
           <button class="prog-row rep-row" data-act="edit-reps" data-skill="${sk.id}" data-rep="${e.id}">
-            <span class="rep-n">${e.reps}</span>
+            <span class="hist-left">${histDate(e.date)}<span class="rep-n">${e.reps}</span></span>
             <span class="rep-text">
               <span class="rep-m">${esc(e.movement)}${esc(fmtExtra(e))}
                 ${e.status === 'pr' ? '<span class="pr-badge">PR</span>' : e.status === 'first' ? '<span class="first-badge">First log</span>' : ''}</span>
-              <span class="rep-d">${e.sets ? `${esc(fmtWork(e))} · ` : ''}${esc(fmtDate(e.date))}</span>${noteTap('skills', sk, e)}
+              ${e.sets ? `<span class="rep-d">${esc(fmtWork(e))}</span>` : ''}${noteTap('skills', sk, e)}
             </span><span class="row-edit">${I.pencil}<span class="sr">Edit</span></span>
           </button></li>`).join('')}</ul><p class="hint-line prog-hint">Swipe left to delete.</p>
     </div>`;
@@ -1322,11 +1325,11 @@
         <h3 class="sub-h">History</h3>
         <ul class="rep-list prog-list" data-hold="sessions" data-owner="${l.id}">${hist.map((e) => `<li class="prog-item" data-prog="${e.id}"><button type="button" class="prog-del" data-act="swipe-del" data-id="${e.id}" tabindex="-1" aria-hidden="true"><span>Delete</span></button>
           <button class="prog-row rep-row" data-act="edit-session" data-lift="${l.id}" data-session="${e.id}">
-            <span class="rep-n lift-n">${fmtNum(e.e1)}<small class="ind-rm">e1RM</small></span>
+            <span class="hist-left">${histDate(e.date)}<span class="rep-n lift-n">${fmtNum(e.e1)}<small class="ind-rm">e1RM</small></span></span>
             <span class="rep-text">
               <span class="rep-m">${esc(fmtSets(e.sets) + handTxt(l))}</span>
               <span class="rep-badges">${e.status === 'pr' ? '<span class="pr-badge">1RM PR</span>' : e.status === 'first' ? '<span class="first-badge">First log</span>' : ''}${e.repPRs.map((r) => `<span class="pr-badge alt">${r}RM PR</span>`).join('')}</span>
-              <span class="rep-d">${esc(fmtDate(e.date))}</span>${noteTap('lifts', l, e)}
+              ${noteTap('lifts', l, e)}
             </span><span class="row-edit">${I.pencil}<span class="sr">Edit</span></span>
           </button></li>`).join('')}</ul><p class="hint-line prog-hint">Swipe left to delete.</p>
       </div></div>`;
@@ -2059,10 +2062,11 @@
           ${renderWodChart(w, ranked)}
           <h3 class="sub-h">History</h3>
           <ul class="rep-list prog-list" data-hold="results" data-owner="${w.id}">${ranked.slice().reverse().map((e) => `<li class="prog-item" data-prog="${e.id}"><button type="button" class="prog-del" data-act="swipe-del" data-id="${e.id}" tabindex="-1" aria-hidden="true"><span>Delete</span></button><button class="prog-row rep-row" data-act="edit-result" data-wod="${w.id}" data-result="${e.id}">
+            <span class="hist-left">${histDate(e.date)}</span>
             <span class="rep-text">
               <span class="rep-m">${esc(fmtScore(w, e, true))} <span class="muted-inline">· ${rxTag(e.rx)}${w.type !== 'load' && e.kg ? ` · ${esc(fmtW(e.kg))}` : ''}</span></span>
               <span class="rep-badges">${e.status === 'pr' ? `<span class="pr-badge">${e.rx ? 'PR' : 'Scaled PR'}</span>` : e.status === 'first' ? `<span class="first-badge">First&nbsp;${rxTag(e.rx)}</span>` : ''}</span>
-              <span class="rep-d">${esc(fmtDate(e.date))}</span>${noteTap('wods', w, e)}
+              ${noteTap('wods', w, e)}
             </span><span class="row-edit">${I.pencil}<span class="sr">Edit</span></span></button></li>`).join('')}</ul><p class="hint-line prog-hint">Swipe left to delete.</p>
         </div>`}
       </div>

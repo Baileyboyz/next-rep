@@ -2,6 +2,10 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-31 — Larger dates in History (approved, published)
+
+- Lifts, machines, reps and workouts: the date is large and bright at the left of each past entry (year underneath), and removed from the small line. Cache v219.
+
 ## 2026-12-31 — Large note popup (approved, published)
 
 - Tapping a note in a History list (lifts, machines, reps, workouts) opens it large, with ✕ and a Save that stays grey until edited; keyboard stays hidden until the text is tapped. Tapping the rest of the row opens the full entry as before. Cache v218.
