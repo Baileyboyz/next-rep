@@ -2,6 +2,11 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-31 — Band hundred and Band side kick move (approved, published)
+
+- Picture bending only, no picture or video generation (video-work/moving-pictures/batch8.py). 50 of 61 moving. Cache v210.
+- Saw, Spine twist, Seal and Bicycle videos not made yet: the account ran out of credits.
+
 ## 2026-12-31 — Smaller moving pictures, downloaded only once (approved, published)
 
 - All 48 moving pictures resized to 400 px: 31 MB down to 14 MB (video-work/shrink.py; run it after adding or rebuilding any).
