@@ -2,6 +2,22 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-31 — Kettlebell follow along (approved, published)
+- Kettlebell Start now opens the follow-along screen: picture, reps, weight, set and side notes. You tap Done, next after each set; rest then counts down. Timed sets and every-minute sets count down by themselves. Finished sets can be saved to the lift log.
+- "Add to Plan Today" added to ready-made, Smart Workout, starred and own Kettlebell routines, beside Start. The card has Follow along.
+- Stretches already had both buttons; unchanged.
+- Offline cache bumped to v181.
+
+## 2026-12-31 — Session cards in Plan Today (approved, published)
+- A routine or session added to Plan Today now shows as one card (name, exercise count) that opens to its exercises, with its own remove button and Undo. Loose exercises and swipe removal work as before; Clear List empties everything.
+- "Add to Plan Today" added to Pilates, Stretch and warm-up sessions and saved follow-along routines, beside Start. Their cards have Follow along, which marks the exercises as logged when saved.
+- A session now keeps all its exercises, even ones already added on their own. Adding the same session twice does not duplicate it.
+- Offline cache bumped to v180.
+
+## 2026-12-31 — Clear List button in Plan Today (approved, published)
+- Small "Clear List" button beside the Plan Today title empties today's list, including a loaded workout, with Undo. Shown only when there is something to clear. Logged history and Favourites are kept.
+- Offline cache bumped to v179.
+
 ## 2026-12-31 — Third batch of moving Pilates pictures (approved, published)
 - Half roll-back, Swan prep, Ball chest curl and Ring teaser now move in How info (32 moving Pilates pictures). Built from the existing still pictures, so no image or video credits.
 - Half roll-back and Ring teaser are drawn slightly smaller so the head stays in frame.

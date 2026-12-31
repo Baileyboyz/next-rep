@@ -106,10 +106,12 @@
     out.plan = {
       date: String(p.date || ''),
       wod: cleanWod(p.wod),
+      // routines and sessions loaded whole: one card each
+      groups: (Array.isArray(p.groups) ? p.groups : []).filter((g) => g && g.id).map((g) => { const w = cleanWod(g.wod); return { id: String(g.id), name: String(g.name || 'Session').slice(0, 120), ...(w ? { wod: w } : {}), ...(g.guided ? { guided: true, from: String(g.from || '') } : {}), ...(g.source ? { source: String(g.source) } : {}) }; }),
       items: (Array.isArray(p.items) ? p.items : []).filter((x) => x && PLAN_LOG[x.kind] && x.ref).map((x) => ({
         id: x.id || uid(), kind: x.kind, ref: String(x.ref), sets: Number(x.sets) || null, reps: Number(x.reps) || null,
         movement: String(x.movement || ''), my: String(x.my || ''), logged: String(x.logged || ''),
-        ...(x.routine ? { routine: true } : {}), ...(Number(x.secs) > 0 ? { secs: Math.min(900, Math.round(Number(x.secs))) } : {}),
+        ...(x.grp ? { grp: String(x.grp) } : {}), ...(x.routine ? { routine: true } : {}), ...(Number(x.secs) > 0 ? { secs: Math.min(900, Math.round(Number(x.secs))) } : {}),
         build: !!x.build, start: String(x.start || ''), every: Math.max(0, Math.min(900, Math.round(Number(x.every) || 0))),
         rest: Math.max(0, Math.min(900, Math.round(Number(x.rest) || 0))),
         loads: (Array.isArray(x.loads) ? x.loads : []).map((v) => (Number.isFinite(v) && v >= 0 ? v : null)),
@@ -3459,16 +3461,20 @@
   }
 
   function renderPlanPage() {
-    const items = planToday().items.filter(planFind);
+    const items = planToday().items.filter(planFind); const sessions = planSessions();
+    const loose = items.filter((x) => !sessions.some((g) => g.id === x.grp));
+    const any = items.length || sessions.length || planToday().wod;
     return `<button type="button" class="back-btn" data-act="nav" data-view="home">${I.chev}<span>Back</span></button>
-      <div class="section-head"><div><h1 class="page-title">Plan Today</h1><p class="page-sub">${WEEKDAYS[weekdayOf(todayISO())]} ${esc(fmtDate(todayISO()))}</p></div><div class="head-actions"><button type="button" class="btn sm" data-act="timer">${I.timer} Timer</button></div></div>
-      ${items.length ? '' : '<div class="card empty plan-empty">Add what’s on today’s workout agenda. You’ll see what you lifted last time, and a target for today’s effort.</div>'}
+      <div class="section-head"><div><div class="plan-title"><h1 class="page-title">Plan Today</h1>${any ? '<button type="button" class="btn sm" data-act="plan-clear">Clear List</button>' : ''}</div><p class="page-sub">${WEEKDAYS[weekdayOf(todayISO())]} ${esc(fmtDate(todayISO()))}</p></div><div class="head-actions"><button type="button" class="btn sm" data-act="timer">${I.timer} Timer</button></div></div>
+      ${any ? '' : '<div class="card empty plan-empty">Add what’s on today’s workout agenda. You’ll see what you lifted last time, and a target for today’s effort.</div>'}
       <button type="button" class="btn primary block plan-add" data-act="plan-add">${I.plus} Add a movement</button>
-      ${items.length || !state.routines.length ? '' : '<button type="button" class="btn block rt-save" data-act="nav" data-view="routines">Choose a routine</button>'}
+      ${any || !state.routines.length ? '' : '<button type="button" class="btn block rt-save" data-act="nav" data-view="routines">Choose a routine</button>'}
       ${planToday().wod ? `<section class="card tb-card tb-planwod"><div class="tb-planhead"><h2 class="rec-title">Workout</h2><button type="button" class="icon-btn" data-act="plan-wod-x" aria-label="Remove workout">✕</button></div>
         <p class="tb-wodhead">${wodHead(planToday().wod)}</p><p class="tb-wodlist">${esc(planToday().wod.text)}</p><p class="tb-note">${wodHow(planToday().wod)}</p>
         <button type="button" class="btn primary block" data-act="plan-wod">Start workout timer</button></section>` : ''}
-      ${items.length ? `<ul class="plan-list prog-list" data-hold="plan">${items.map(planCard).join('')}</ul><p class="hint-line prog-hint">Tap to open. Hold to move. Star to save to Favourites. Swipe left to remove.</p><button type="button" class="btn block rt-save" data-act="plan-to-routine">Save as a routine</button><p class="footnote">Targets are starting points. Change them to match how you feel and what your coach says.</p>` : ''}
+      ${sessions.map(sessionCard).join('')}
+      ${loose.length ? `<ul class="plan-list prog-list" data-hold="plan">${loose.map(planCard).join('')}</ul>` : ''}
+      ${items.length ? `<p class="hint-line prog-hint">Tap to open. Hold to move. Star to save to Favourites. Swipe left to remove.</p><button type="button" class="btn block rt-save" data-act="plan-to-routine">Save as a routine</button><p class="footnote">Targets are starting points. Change them to match how you feel and what your coach says.</p>` : ''}
       ${renderFavs()}`;
   }
 
@@ -3689,7 +3695,7 @@
         <button type="button" class="rt-open" data-act="routine-open" data-id="${x.id}"><b>${esc(rtName(x))}</b>
           <small>${exCount(x.items.length)}${x.lastStarted ? ` · last started ${esc(relDays(x.lastStarted))}` : ''}</small>
           ${x.items.length ? `<span class="rt-figs">${x.items.slice(0, 6).map((it) => `<img src="${figOf(planFind(it) || {})}" alt="" width="38" height="38">`).join('')}${x.items.length > 6 ? `<em>+${x.items.length - 6}</em>` : ''}</span><span class="rt-names">${esc(x.items.map(routineName).join(', '))}</span>` : ''}</button>
-        <button type="button" class="btn primary block" data-act="routine-start" data-id="${x.id}" ${x.items.some(planFind) ? '' : 'disabled'} aria-label="Start ${esc(rtName(x))}">Start</button></li>`).join('')}</ul>`
+        <button type="button" class="btn primary block" data-act="routine-start" data-id="${x.id}" ${x.items.some(planFind) ? '' : 'disabled'} aria-label="Start ${esc(rtName(x))}">Start</button>${isGuided(x) ? `<button type="button" class="btn block" data-act="routine-plan" data-id="${x.id}">Add to Plan Today</button>` : ''}</li>`).join('')}</ul>`
       : `<div class="card empty">Build a workout from any of your skills, exercises, lifts, machines or WODs. Tap Start to load it into Plan Today with your targets.
         <button type="button" class="btn primary block rt-first" data-act="routine-new">${I.plus} Create a routine</button></div>
         <p class="footnote">You can also save a day you liked from Plan Today.</p>`}`;
@@ -3701,6 +3707,7 @@
         <button type="button" class="btn sm" data-act="routine-edit" data-id="${r.id}">Settings</button></div>
       ${r.note ? `<p class="lift-notes rt-note">${I.note}<span>${esc(r.note)}</span></p>` : ''}
       <button type="button" class="btn primary block rt-start" data-act="routine-start" data-id="${r.id}" ${r.items.some(planFind) ? '' : 'disabled'}>Start</button>
+      ${isGuided(r) ? `<button type="button" class="btn block" data-act="routine-plan" data-id="${r.id}">Add to Plan Today</button>` : ''}
       ${n ? `<ol class="rt-items prog-list" data-hold="routine">${r.items.map((it) => { const x = planFind(it); const name = routineName(it); return `<li class="prog-item ${x ? '' : 'gone'}" data-prog="${it.id}"><button type="button" class="prog-del" data-act="routine-remove" data-id="${it.id}" tabindex="-1" aria-hidden="true"><span>Remove</span></button>
         <button type="button" class="prog-row rt-item" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Delete" data-act="routine-item" data-id="${it.id}" aria-label="Change ${esc(name)}"><img src="${figOf(x || {})}" alt="" width="44" height="44"><span><b>${esc(name)}</b><small>${x ? esc(routineSummary(it)) : 'Not in your lists, so it will be skipped'}</small></span></button></li>`; }).join('')}</ol><p class="hint-line prog-hint rt-hint">Hold to move. Swipe left to remove.</p>` : '<div class="card empty plan-empty">Nothing here yet. Add your first exercise.</div>'}
       <button type="button" class="btn block" data-act="routine-add" data-id="${r.id}">${I.plus} Add an exercise</button>
@@ -4021,7 +4028,7 @@
         return `<li${r.random ? ' class="st-row"' : ''}><button type="button" class="kb-row" data-act="kb-how" data-v="${key}" aria-label="How to do ${esc(shortName(x))}"><img src="${figOf(x)}" alt="" width="52" height="52"><span><b>${esc(shortName(x))}</b><small>${sets} × ${reps}${note ? ` · ${note}` : ''}</small></span>${p.kg ? `<span class="kb-two">${kbIcon(p.kg)}${p.pair || key === 'kbgorilla' ? kbIcon(p.kg) : ''}</span>` : ''}</button>${r.random ? `<button type="button" class="btn sm" data-act="kb-swap" data-v="${slot}" aria-label="Swap ${esc(shortName(x))} for another">Swap</button>` : ''}</li>`;
       }).join('');
       const primary = [...new Set(worked.primary)]; const secondary = [...new Set(worked.secondary)].filter((m) => !primary.includes(m));
-      const actions = `<div class="rec-actions"><button type="button" class="btn primary" data-act="kb-start" data-id="${r.id}" ${ready ? '' : 'disabled'} aria-label="Start ${esc(r.title)}">Start</button><button type="button" class="btn" data-act="timer">${I.timer} Timer</button></div>`;
+      const actions = `<div class="rec-actions"><button type="button" class="btn primary" data-act="kb-start" data-id="${r.id}" ${ready ? '' : 'disabled'} aria-label="Start ${esc(r.title)}">Start</button><button type="button" class="btn" data-act="kb-plan" data-id="${r.id}" ${ready ? '' : 'disabled'}>Add to Plan Today</button><button type="button" class="btn" data-act="timer">${I.timer} Timer</button></div>`;
       return catCard(r, `${p.rows.length} exercise${p.rows.length === 1 ? '' : 's'}${r.length ? ` · about ${r.length} minutes` : ''}`, `<p class="rec-why">${esc(r.why)}</p>
         ${r.single && r.pair ? `<div class="tb-chips" role="group" aria-label="One or two kettlebells">${[['', 'Single'], ['1', 'Double']].map(([v, l]) => `<button type="button" class="tb-chip ${!!v === p.pair ? 'on' : ''}" data-act="kb-pair" data-id="${r.id}" data-v="${v}" aria-pressed="${!!v === p.pair}">${l}</button>`).join('')}</div>` : `<p class="kb-need">${p.pair ? 'Double: two matching kettlebells' : 'Single kettlebell'}</p>`}
         ${p.weights.length ? `<div class="kb-picks" role="group" aria-label="Weight">${p.weights.map((w) => `<button type="button" class="kb-pick ${w === p.kg ? 'on' : ''}" data-act="kb-pick" data-id="${r.pickId || r.id}" data-v="${w}" aria-pressed="${w === p.kg}">${kbIcon(w)}</button>`).join('')}</div>` : `<p class="hint-line">${p.pair ? 'Mark a pair above to use this one.' : 'Mark yours under My kettlebells to fill in the weight.'}</p>`}
@@ -4091,7 +4098,9 @@
     }
     else {
       const r = kbFind(id); if (!r) { render(); return; } // yesterday's workout, left on screen overnight
-      startRoutine({ items: kbItems(r) }); return;
+      const session = { items: kbItems(r), from: `kb:${r.id}`, id: r.id };
+      if (act === 'kb-plan') startRoutine(session, kbName(r)); else { save(); startGuide(kbName(r), session.items, session); }
+      return;
     }
     save(); render();
     const again = document.querySelector(`[data-act="${act}"][data-v="${v}"]${id ? `[data-id="${id}"]` : ''}`); if (again) again.focus({ preventScroll: true });
@@ -4175,7 +4184,7 @@
         <ul class="rec-items kb-items prog-list" data-hold="strows" data-owner="${r.id}">${rows}</ul><p class="hint-line prog-hint">Swipe left to remove.</p>
         ${off.length ? `<button type="button" class="btn block" data-act="st-restore" data-id="${r.id}">Restore removed ${r.warm ? 'movements' : 'stretches'}</button>` : ''}
         ${catMap(r.warm ? 'Muscles used' : 'Muscles stretched', primary, secondary)}
-        <div class="rec-actions"><button type="button" class="btn primary" data-act="st-start" data-id="${r.id}" aria-label="Start ${esc(r.title)}">Start</button></div>`);
+        <div class="rec-actions"><button type="button" class="btn primary" data-act="st-start" data-id="${r.id}" aria-label="Start ${esc(r.title)}">Start</button><button type="button" class="btn" data-act="st-plan" data-id="${r.id}">Add to Plan Today</button></div>`);
     };
     const chips = (label, what, list) => `<h2 class="tb-h">${label}</h2><div class="tb-chips" role="group" aria-label="${label}">${list.map(([v, l]) => `<button type="button" class="tb-chip ${pick[what] === v ? 'on' : ''}" data-act="st-chip" data-id="${what}" data-v="${v}" aria-pressed="${pick[what] === v}">${l}</button>`).join('')}</div>`;
     const list = (group, hold, items) => catList(group, hold, items, card);
@@ -4213,15 +4222,32 @@
     const row = own && stRows(own).find((x) => x[0] === key);
     return row ? !!row[3] : src.some((r) => r.rows.some((x) => x[0] === key && x[3]));
   };
+  // Kettlebell sessions follow along set by set: you tap Done, and the rest counts down.
+  const guideFrom = (r) => (!r ? '' : r.from ? r.from : r.own === 'kb' ? 'kb:' : r.id ? `:${r.id}` : '');
+  const isKbRoutine = (r) => r.own === 'kb' || /^kb:/.test(r.from || '');
   function isGuided(r) {
     const found = r.items.filter(planFind);
+    if (found.length && isKbRoutine(r)) return true;
     if (!found.length || found.some((it) => it.kind !== 'skills')) return false;
     return /^(st|pi):/.test(r.from || '') || r.own === 'st' || r.own === 'pi' || found.every((it) => { const x = planFind(it); return isStretch(x) || isPilates(x); });
   }
   function guideSteps(items, from) {
     const steps = []; const list = items.filter(planFind);
     const clocked = STS.some((r) => r.timed && from && from.endsWith(`:${r.id}`));
+    const kb = /^kb:/.test(from || ''); const ready = kb ? kbFind(from.slice(3)) : null;
     list.forEach((it, m) => {
+      if (kb) {
+        const x = planFind(it); const timed = !!it.secs; const amount = Number(it.secs || it.reps) || 8;
+        const sets = Math.max(1, Math.min(20, it.sets || 1));
+        const note = ready ? (kbPlan(ready).rows.find((row) => row[0] === x.key) || [])[3] || '' : '';
+        const every = timed ? 0 : it.every || 0;
+        const rest = it.rest || (timed && it.every > amount ? it.every - amount : 0);
+        for (let s = 0; s < sets; s += 1) {
+          const kg = Number(it.loads && it.loads.length ? it.loads[s] : it.kg) || 0;
+          steps.push({ x, m, s, sets, side: '', note, kg, rest, every, open: !timed && !every, movement: it.movement || x.movements && x.movements[0] || shortName(x), timed, amount, secs: timed ? amount : every, done: false });
+        }
+        return;
+      }
       const x = planFind(it); let movement = it.movement || x.movements[0] || shortName(x);
       const timed = clocked || !!it.secs || unitOf(movement) === 'seconds' || isStretch(x);
       if ((clocked || it.secs) && unitOf(movement) !== 'seconds') movement = `${movement.replace(/\s*\([^)]*\)\s*$/, '')} (seconds)`;
@@ -4236,7 +4262,7 @@
   }
   function startGuide(title, items, routine) {
     if (guide || timer || wod) return;
-    const steps = guideSteps(items, routine && routine.from ? routine.from : routine && routine.id ? `:${routine.id}` : '');
+    const steps = guideSteps(items, guideFrom(routine));
     if (!steps.length) return;
     let audio = null;
     try { const AC = window.AudioContext || window.webkitAudioContext; audio = new AC(); audio.resume(); } catch (e) { /* silent */ }
@@ -4265,19 +4291,19 @@
     }
     const step = g.steps[g.i]; const ready = g.phase === 'ready';
     const moves = new Set(g.steps.map((s) => s.m)).size;
-    const cue = (/^- (.+)$/m.exec(exerciseHowTo(step.x)) || [])[1] || '';
+    const cue = (/^- (.+)$/m.exec(step.x.stages ? exerciseHowTo(step.x) : liftGuide(step.x).howTo || '') || [])[1] || '';
     const next = g.steps[g.i + 1];
-    const extra = [step.sets > 1 ? `Set ${step.s + 1} of ${step.sets}` : '', step.side].filter(Boolean).join(' · ');
+    const extra = [step.kg ? `${round1(kgToDisplay(step.kg))} ${unitLabel()}` : '', step.sets > 1 ? `Set ${step.s + 1} of ${step.sets}` : '', step.side, step.note].filter(Boolean).join(' · ');
     g.el.classList.toggle('go', !ready);
     g.el.innerHTML = `<div class="guide-bar" role="progressbar" aria-label="Session progress" aria-valuemin="0" aria-valuemax="${g.steps.length}" aria-valuenow="${g.i}"><i style="width:${(g.i / g.steps.length) * 100}%"></i></div>
       <p class="timer-name">Movement ${step.m + 1} of ${moves}</p>
       <img class="guide-fig" src="${MOVING.includes(step.x.key) && !g.paused && !reducedMotion() ? `./figs/${step.x.key}_move.webp` : figOf(step.x)}" alt="">
       <p class="timer-set" aria-live="polite">${esc(shortName(step.x))}</p>
-      <p class="guide-what">${ready ? 'Get ready · ' : ''}${step.timed ? `${isStretch(step.x) || isPilates(step.x) ? 'Hold ' : ''}${step.amount} seconds` : `${step.amount} ${step.x.key.endsWith('hundred') ? 'beats' : 'slow reps'}`}${extra ? ` · ${extra}` : ''}</p>
+      <p class="guide-what">${ready ? (g.resting ? 'Rest · ' : 'Get ready · ') : ''}${step.timed ? `${isStretch(step.x) || isPilates(step.x) ? 'Hold ' : ''}${step.amount} seconds` : `${step.amount} ${step.x.key.endsWith('hundred') ? 'beats' : step.kg !== undefined ? (step.amount === 1 ? 'rep' : 'reps') : 'slow reps'}${step.every ? ` every ${step.every} seconds` : ''}`}${extra ? ` · ${extra}` : ''}</p>
       <p class="timer-clock"></p>
       <p class="timer-sub">${esc(cue)}</p>
       <p class="timer-next">${next ? `Next: ${esc(next.m === step.m ? [next.side || shortName(next.x), next.side ? '' : `set ${next.s + 1}`].filter(Boolean).join(', ') : shortName(next.x))}` : 'Last one'}</p>
-      ${ready ? '<button type="button" class="btn primary block" data-g="now">Start now</button>' : step.timed ? '' : '<div class="timer-actions"><button type="button" class="btn" data-g="more">+15 seconds</button><button type="button" class="btn primary" data-g="done">Done, next</button></div>'}
+      ${ready ? '<button type="button" class="btn primary block" data-g="now">Start now</button>' : step.timed ? '' : `<div class="timer-actions">${step.kg !== undefined ? '' : '<button type="button" class="btn" data-g="more">+15 seconds</button>'}<button type="button" class="btn primary" data-g="done">Done, next</button></div>`}
       <div class="timer-actions"><button type="button" class="btn" data-g="back" ${g.i ? '' : 'disabled'}>Back</button><button type="button" class="btn" data-g="pause">${g.paused ? 'Resume' : 'Pause'}</button><button type="button" class="btn" data-g="skip">Skip</button></div>
       <div class="guide-foot"><label>Change-over <select data-g="gap" aria-label="Change-over time between steps">${GAPS.map((n) => `<option value="${n}" ${n === guideGap() ? 'selected' : ''}>${n} s</option>`).join('')}</select></label><button type="button" class="btn sm ghost" data-g="end">End session</button></div>`;
     guideClock();
@@ -4287,21 +4313,25 @@
   function guideClock() {
     const g = guide; if (!g || g.phase === 'end') return;
     const ms = g.paused ? g.left : Math.max(0, g.until - Date.now());
-    const n = g.el.querySelector('.timer-clock'); const v = clock(Math.ceil(ms / 1000)); if (n.textContent !== v) n.textContent = v;
+    const n = g.el.querySelector('.timer-clock'); const v = g.phase === 'work' && g.steps[g.i].open ? '' : clock(Math.ceil(ms / 1000)); if (n.textContent !== v) n.textContent = v;
   }
   // Move to a phase of a step, keeping the pause state.
   function guideGo(i, phase) {
     const g = guide;
     if (i >= g.steps.length) { g.phase = 'end'; beep(1175, 0.8, g.audio); guideDraw(); return; }
     const step = g.steps[i]; const prev = g.steps[g.i];
-    g.i = i; g.phase = phase; g.seen = '';
+    // Kettlebell rest comes after a finished set; "every minute" sets rest for what is left of the minute.
+    let rest = 0;
+    if (phase === 'ready' && prev && prev !== step && prev.done) rest = prev.every ? Math.max(0, Math.ceil(((g.paused ? g.left : g.until - Date.now())) / 1000)) : prev.rest || 0;
+    g.i = i; g.phase = phase; g.seen = ''; g.resting = rest > 0;
     // Swapping sides or repeating a set needs less time than a new movement.
     const wait = prev && prev !== step && prev.m === step.m ? Math.min(5, guideGap()) : guideGap();
-    g.left = (phase === 'ready' ? wait : step.secs) * 1000; g.until = Date.now() + g.left;
+    g.left = (phase === 'ready' ? rest || wait : step.secs) * 1000; g.until = Date.now() + g.left;
     guideDraw();
   }
   function guideTick() {
     const g = guide; if (!g || g.paused || g.phase === 'end') return;
+    if (g.phase === 'work' && g.steps[g.i].open) return;
     const ms = g.until - Date.now(); const sec = Math.ceil(ms / 1000);
     if (ms <= 0) {
       if (g.phase === 'ready') { beep(1175, 0.5, g.audio); guideGo(g.i, 'work'); }
@@ -4341,15 +4371,26 @@
     g.steps.filter((s) => s.done).forEach((s) => { const v = moves.get(s.m) || { s, sets: new Set() }; v.sets.add(s.s); moves.set(s.m, v); });
     const added = []; const today = todayISO();
     moves.forEach(({ s, sets }) => {
+      const lift = state.lifts.find((y) => y.id === s.x.id);
+      if (lift) {
+        const done = g.steps.filter((y) => y.m === s.m && y.done);
+        const entry = { id: uid(), date: today, note: s.timed ? `${s.amount} seconds a set` : '', sets: done.map((y) => ({ reps: y.timed ? 1 : y.amount, kg: y.kg || 0 })), feel: '', routine: true };
+        added.push({ lift, entry }); lift.sessions.push(entry);
+        const row = g.routine && g.routine.group && planToday().items.find((y) => y.grp === g.routine.group && y.ref === lift.id && !y.logged);
+        if (row) row.logged = entry.id;
+        return;
+      }
       const sk = state.skills.find((y) => y.id === s.x.id); if (!sk) return;
       const entry = { id: uid(), movement: s.movement, reps: s.amount, sets: cleanSets(Array(sets.size).fill(s.amount)), addedKg: 0, boxIn: null, date: today, note: s.side ? 'Each side' : '', feel: '', routine: true };
       added.push({ sk, entry, log: sk.practiceLog.slice() });
       sk.bestReps.push(entry); markPracticed(sk, today);
+      const card = g.routine && g.routine.group && planToday().items.find((y) => y.grp === g.routine.group && y.ref === sk.id && !y.logged);
+      if (card) card.logged = entry.id;
     });
     const r = g.routine && (state.routines || []).find((y) => y.id === g.routine.id); const prev = r && r.lastStarted; if (r) r.lastStarted = today;
     save(); stopGuide(); render();
     toast(`Saved ${added.length} movement${added.length === 1 ? '' : 's'} to your log`, () => {
-      added.forEach(({ sk, entry, log }) => { sk.bestReps = sk.bestReps.filter((y) => y !== entry); sk.practiceLog = log; });
+      added.forEach(({ sk, lift, entry, log }) => { if (lift) { lift.sessions = lift.sessions.filter((y) => y !== entry); return; } sk.bestReps = sk.bestReps.filter((y) => y !== entry); sk.practiceLog = log; });
       if (r) r.lastStarted = prev; save(); render();
     });
   }
@@ -4444,7 +4485,7 @@
         return `<li${swap ? ' class="st-row"' : ''}><button type="button" class="kb-row" data-act="st-how" data-v="${key}" aria-label="How to do ${esc(shortName(x))}"><img src="${figOf(x)}" alt="" width="52" height="52" loading="lazy"><span><b>${esc(shortName(x))}</b><small>${sets} × ${reps}${key.startsWith('st') ? ' seconds' : ''}${note ? ` · ${note}` : ''}</small></span></button>${swap ? `<button type="button" class="btn sm" data-act="pi-swap" data-v="${i - first}" aria-label="Swap ${esc(shortName(x))} for another">Swap</button>` : ''}</li>`;
       }).join('');
       const primary = [...new Set(worked.primary)]; const secondary = [...new Set(worked.secondary)].filter((m) => !primary.includes(m));
-      const start = `<div class="rec-actions"><button type="button" class="btn primary" data-act="pi-start" data-id="${r.id}" aria-label="Start ${esc(piName(r))}">Start</button></div>`;
+      const start = `<div class="rec-actions"><button type="button" class="btn primary" data-act="pi-start" data-id="${r.id}" aria-label="Start ${esc(piName(r))}">Start</button><button type="button" class="btn" data-act="pi-plan" data-id="${r.id}">Add to Plan Today</button></div>`;
       return catCard(r, `${kept.length} movement${kept.length === 1 ? '' : 's'} · about ${mins} minute${mins === 1 ? '' : 's'}`, `<p class="rec-why">${esc(r.why)}</p>
         ${r.random ? start : ''}
         ${r.random ? `<ul class="rec-items kb-items">${rows}</ul>` : `<ul class="rec-items kb-items prog-list" data-hold="strows" data-owner="${r.id}">${rows}</ul><p class="hint-line prog-hint">Swipe left to remove.</p>`}
@@ -4508,7 +4549,7 @@
       <div class="cat-body" id="${r.id}-body" ${open ? '' : 'hidden'}>
         ${n ? `<ul class="rec-items kb-items prog-list" data-hold="ownrows" data-owner="${r.id}">${rows}</ul><p class="hint-line prog-hint">Tap to set ${r.own === 'kb' ? 'reps or time and weight' : 'sets and seconds'}. Swipe left to remove.</p>` : '<p class="hint-line">Nothing in it yet.</p>'}
         <button type="button" class="btn block" data-act="own-add" data-id="${r.id}">${I.plus} Add ${d.many}</button>
-        <div class="rec-actions"><button type="button" class="btn primary" data-act="own-start" data-id="${r.id}" ${r.items.some(planFind) ? '' : 'disabled'} aria-label="Start ${esc(rtName(r))}">Start</button><button type="button" class="btn" data-act="routine-edit" data-id="${r.id}">Settings</button></div></div></li>`;
+        <div class="rec-actions"><button type="button" class="btn primary" data-act="own-start" data-id="${r.id}" ${r.items.some(planFind) ? '' : 'disabled'} aria-label="Start ${esc(rtName(r))}">Start</button><button type="button" class="btn" data-act="routine-plan" data-id="${r.id}" ${r.items.some(planFind) ? '' : 'disabled'}>Add to Plan Today</button><button type="button" class="btn" data-act="routine-edit" data-id="${r.id}">Settings</button></div></div></li>`;
   }
   // A "Create your own" box styled like the routine cards, with your saved routines under it.
   function ownSection(type) {
@@ -4598,7 +4639,7 @@
     if (act === 'own-new') { ownPick(v, null); return; }
     const r = findRoutine(id); if (!r) return;
     if (act === 'own-add') { ownPick(r.own, r); return; }
-    if (act === 'own-start') { if (r.own === 'kb') startRoutine(r); else startGuide(rtName(r), r.items, r); return; }
+    if (act === 'own-start') { startGuide(rtName(r), r.items, r); return; }
     const it = r.items.find((x) => x.id === v); if (!it) return;
     if (act === 'own-swap') ownSwap(r, it); else ownDoseSheet(r, it);
   }
@@ -4774,7 +4815,7 @@
       if (!next) { toast('Nothing else to swap in with this equipment'); return; }
       it.key = next.key; it.reps = next.reps; if (it.block === 'wod') { it.base = next.reps; TB.shape(d.wod, d.items, d.level); } save(); render(); again(`[data-op="swap"][data-v="${v}"]`); return;
     }
-    if (op === 'start') { startRoutine({ items: tbItems(d), wod: tbWod(d) }); return; }
+    if (op === 'start') { startRoutine({ items: tbItems(d), wod: tbWod(d) }, 'Travel Buddy'); return; }
     if (op === 'save') {
       const names = state.routines.map((y) => y.name); const base = `Travel: ${tbTitle(d)}`; let n = base; for (let i = 2; names.includes(n); i += 1) n = `${base} ${i}`;
       const w = tbWod(d);
@@ -4794,23 +4835,56 @@
     if (el.dataset.tb === 'reps' && it.block === 'wod') it.base = 0;
     it[el.dataset.tb] = Math.min(el.dataset.tb === 'sets' ? 20 : 999, Math.max(1, Math.round(Number(el.value) || 1))); el.value = it[el.dataset.tb]; if (el.dataset.tb === 'reps' && it.block === 'wod') it.base = d.wod.format === 'emom' && it.area !== 'cardio' ? Math.round(it.reps / 0.8) : it.reps; save();
   });
-  // Add the routine to today's plan. Anything already on it stays as it is.
-  function startRoutine(r) {
+  // A routine or session goes into today's plan whole, as one card that can be removed on its own.
+  function startRoutine(r, name) {
     if (!r) return;
-    const plan = planToday(); const before = plan.items.slice(); const prev = r.lastStarted;
-    const seen = {}; let gone = 0; let dup = 0;
+    const plan = planToday(); const before = plan.items.slice(); const groups = (plan.groups || []).slice(); const prev = r.lastStarted;
+    const title = name || rtName(r); const gid = uid(); let gone = 0;
+    const add = [];
     r.items.forEach((it) => {
       if (!planFind(it)) { gone += 1; return; }
-      // A routine can list an exercise twice (say cardio to start and to finish); today gets as many as it lists.
-      seen[it.ref] = (seen[it.ref] || 0) + 1;
-      if (before.filter((x) => x.ref === it.ref).length >= seen[it.ref]) { dup += 1; return; }
-      plan.items.push({ id: uid(), kind: it.kind, ref: it.ref, sets: it.sets, reps: it.kind === 'lifts' ? it.reps : null, movement: it.movement, my: it.kind === 'skills' && it.reps ? String(it.reps) : it.kind === 'lifts' && it.kg ? String(it.kg) : '', logged: '', build: it.build, start: '', every: it.every, rest: it.rest, loads: [], routine: true, ...(it.secs ? { secs: it.secs } : {}) });
+      add.push({ id: uid(), grp: gid, kind: it.kind, ref: it.ref, sets: it.sets, reps: it.kind === 'lifts' ? it.reps : null, movement: it.movement, my: it.kind === 'skills' && it.reps ? String(it.reps) : it.kind === 'lifts' && it.kg ? String(it.kg) : '', logged: '', build: it.build, start: '', every: it.every, rest: it.rest, loads: [], routine: true, ...(it.secs ? { secs: it.secs } : {}) });
     });
-    const n = plan.items.length - before.length; r.lastStarted = todayISO();
-    const prevWod = plan.wod || null; if (r.wod) plan.wod = r.wod;
-    state.settings.view = 'plan'; save(); render(); window.scrollTo(0, 0);
-    const extra = [dup ? `${dup} already there` : '', gone ? `${gone} skipped` : ''].filter(Boolean).join(', ');
-    toast(`${n ? `Added ${exCount(n)}` : 'Nothing new to add'}${extra ? ` (${extra})` : ''}`, n ? () => { plan.wod = prevWod; plan.items = before; r.lastStarted = prev; save(); render(); } : null);
+    if (!add.length && !r.wod) { toast('Nothing to add'); return; }
+    const sig = (list) => list.map((x) => x.ref).join();
+    const same = groups.find((g) => g.name === title && sig(before.filter((x) => x.grp === g.id)) === sig(add) && (add.length || g.wod));
+    const show = () => { state.settings.view = 'plan'; save(); render(); window.scrollTo(0, 0); };
+    if (same) { show(); toast('Already on today’s list'); return; }
+    const group = { id: gid, name: title };
+    if (r.wod) group.wod = r.wod;
+    if (add.length && isGuided(r)) { group.guided = true; group.from = guideFrom(r); if (r.id) group.source = r.id; }
+    plan.items.push(...add); plan.groups = groups.concat(group); r.lastStarted = todayISO();
+    show();
+    toast(`Added ${esc(title)}${gone ? ` (${gone} skipped)` : ''}`, () => { plan.items = before; plan.groups = groups; r.lastStarted = prev; save(); render(); });
+  }
+  const planSessions = () => { const plan = planToday(); return (plan.groups || []).filter((g) => g.wod || plan.items.some((x) => x.grp === g.id && planFind(x))); };
+  function removeSession(gid) {
+    const plan = planToday(); const g = (plan.groups || []).find((x) => x.id === gid); if (!g) return;
+    const before = plan.items.slice(); const at = plan.groups.indexOf(g);
+    plan.items = plan.items.filter((x) => x.grp !== gid); plan.groups.splice(at, 1); save(); render();
+    toast(`Removed ${esc(g.name)}`, () => { plan.items = before.concat(plan.items.filter((x) => !before.includes(x))); plan.groups.splice(at, 0, g); save(); render(); });
+  }
+  function followSession(gid) {
+    const g = planSessions().find((x) => x.id === gid); if (!g) return;
+    const items = planToday().items.filter((x) => x.grp === gid).map((it) => {
+      const x = planFind(it);
+      if (it.kind !== 'lifts' || !x) return Object.assign({}, it, { reps: Number(it.my) || null });
+      const p = liftPlan(x, it); return Object.assign({}, it, { sets: p.sets, reps: it.reps || p.reps, kg: Number(it.my) || p.kg || 0, loads: planLoads(it, p) });
+    });
+    startGuide(g.name, items, { from: g.from, group: gid, id: g.source });
+  }
+  const planOpenSessions = new Set();
+  function sessionCard(g) {
+    const items = planToday().items.filter((x) => x.grp === g.id && planFind(x)); const open = planOpenSessions.has(g.id);
+    const done = items.filter((x) => x.logged && planFind(x)[PLAN_LOG[x.kind]].some((e) => e.id === x.logged)).length;
+    const meta = [items.length ? exCount(items.length) : '', g.wod ? 'timed workout' : '', done ? `${done} logged` : ''].filter(Boolean).join(' · ');
+    return `<section class="card plan-session">
+      <div class="sess-head"><button type="button" class="sess-toggle" data-act="plan-sess" data-id="${g.id}" aria-expanded="${open}"><span><b>${esc(g.name)}</b><small>${meta}</small></span><span class="chev">${I.chev}</span></button><button type="button" class="icon-btn" data-act="plan-sess-x" data-id="${g.id}" aria-label="Remove ${esc(g.name)}">✕</button></div>
+      <div class="sess-body" ${open ? '' : 'hidden'}>
+        ${g.guided && items.length ? `<button type="button" class="btn primary block" data-act="plan-follow" data-id="${g.id}">Follow along</button>` : ''}
+        ${g.wod ? `<div class="sess-wod"><p class="tb-wodhead">${wodHead(g.wod)}</p><p class="tb-wodlist">${esc(g.wod.text)}</p><p class="tb-note">${wodHow(g.wod)}</p><button type="button" class="btn block" data-act="plan-wod" data-id="${g.id}">Start workout timer</button></div>` : ''}
+        ${items.length ? `<ul class="plan-list prog-list" data-hold="plan">${items.map(planCard).join('')}</ul>` : ''}
+      </div></section>`;
   }
   function planToRoutine() {
     const items = planToday().items.filter(planFind).map((it) => { const x = planFind(it); const p = it.kind === 'lifts' ? liftPlan(x, it) : null;
@@ -5674,9 +5748,15 @@
     const [gone] = items.splice(i, 1); save(); render();
     toast('Removed from today', () => { items.splice(i, 0, gone); save(); render(); });
   }
+  // Empties today's list in one tap. Anything already logged stays in the history.
+  function clearPlan() {
+    const plan = planToday(); const before = plan.items; const w = plan.wod; const groups = plan.groups || []; if (!before.length && !w && !groups.length) return;
+    plan.items = []; plan.groups = []; delete plan.wod; save(); render();
+    toast('List cleared', () => { plan.items = before.concat(plan.items); plan.groups = groups.concat(plan.groups || []); if (w && !plan.wod) plan.wod = w; save(); render(); });
+  }
   function savePlanOrder(ids) {
-    const at = (x) => { const i = ids.indexOf(x.id); return i < 0 ? ids.length : i; };
-    planToday().items.sort((a, b) => at(a) - at(b)); save(); render();
+    const plan = planToday(); const next = ids.map(planItem).filter(Boolean); let n = 0;
+    plan.items = plan.items.map((x) => (ids.includes(x.id) ? next[n++] : x)); save(); render();
   }
   function removeFav(id) {
     const before = state.settings.favs || []; if (!before.includes(id)) return;
@@ -5818,7 +5898,10 @@
       }
       case 'rtab': ui.rtab = b.dataset.rtab; render(); window.scrollTo(0, 0); $(`[data-act=rtab][data-rtab=${ui.rtab}]`).focus({ preventScroll: true }); break;
       case 'tb': travelAct(b); break;
-      case 'plan-wod': if (planToday().wod) startWod(wodCfg(planToday().wod)); break;
+      case 'plan-wod': { const g = (planToday().groups || []).find((x) => x.id === b.dataset.id); const w = g ? g.wod : planToday().wod; if (w) startWod(wodCfg(w)); break; }
+      case 'plan-sess': { const open = !planOpenSessions.has(b.dataset.id); if (open) planOpenSessions.add(b.dataset.id); else planOpenSessions.delete(b.dataset.id); b.setAttribute('aria-expanded', open); b.closest('.plan-session').querySelector('.sess-body').hidden = !open; break; }
+      case 'plan-sess-x': removeSession(b.dataset.id); break;
+      case 'plan-follow': followSession(b.dataset.id); break;
       case 'plan-wod-x': { const plan = planToday(); const w = plan.wod; delete plan.wod; save(); render(); toast('Workout removed', () => { plan.wod = w; save(); render(); }); break; }
       case 'st-chip': case 'st-restore': case 'st-swap': case 'st-how': case 'st-start': stAct(b); break;
       case 'pi-pick': state.settings.pilates = Object.assign(piPick(), { [b.dataset.what]: b.dataset.v }); save(); render(); break;
@@ -5830,12 +5913,15 @@
       case 'pi-surprise': piSurprise(); break;
       case 'pi-swap': { const p = PI.SESSIONS.find((r) => r.id === b.dataset.id); if (p) piSwapRow(p, Number(b.dataset.v)); else piSwap(Number(b.dataset.v)); break; }
       case 'pi-restore': { const p = PI.SESSIONS.find((r) => r.id === b.dataset.id); if (p) stSetOff(p, []); break; }
+      case 'pi-plan': { const p = piFind(b.dataset.id); if (!p) { render(); break; } startRoutine({ items: stItems(p), from: `pi:${p.id}`, id: p.id }, piName(p)); break; }
+      case 'st-plan': { const p = STS.find((x) => x.id === b.dataset.id); if (p) startRoutine({ items: stItems(p), from: `st:${p.id}`, id: p.id }, stName(p)); break; }
+      case 'routine-plan': { const r = findRoutine(b.dataset.id); if (r) startRoutine(r); break; }
       case 'pi-start': { const p = piFind(b.dataset.id); if (!p) { render(); break; } startGuide(piName(p), stItems(p), p); break; }
       case 'rt-star': toggleStar(b.dataset.from); break;
       case 'cat-open': { const on = !catOpen.has(b.dataset.id); catOpen[on ? 'add' : 'delete'](b.dataset.id); const li = b.closest('.cat-item'); li.classList.toggle('expanded', on); b.setAttribute('aria-expanded', on); li.querySelector('.cat-body').hidden = !on; break; }
       case 'cat-restore': catRestore(b.dataset.v); break;
       case 'own-new': case 'own-add': case 'own-dose': case 'own-swap': case 'own-start': ownAct(b); break;
-      case 'kb-chip': case 'kb-surprise': case 'kb-bell': case 'kb-pick': case 'kb-pair': case 'kb-how': case 'kb-swap': case 'kb-start': kbAct(b); break;
+      case 'kb-chip': case 'kb-surprise': case 'kb-bell': case 'kb-pick': case 'kb-pair': case 'kb-how': case 'kb-swap': case 'kb-start': case 'kb-plan': kbAct(b); break;
       case 'due-by': {
         state.settings.dueBy = b.dataset.v; Object.keys(ui.recSwap).forEach((k) => { if (k.startsWith('due:')) delete ui.recSwap[k]; }); save(); render();
         const on = document.querySelector(`[data-act="due-by"][data-v="${b.dataset.v}"]`); if (on) on.focus({ preventScroll: true });
@@ -5848,7 +5934,7 @@
       }
       case 'rec-start': {
         const rec = recommended().find((x) => x.id === b.dataset.id); if (!rec) break;
-        startRoutine({ items: recItems(rec) });
+        startRoutine({ items: recItems(rec) }, rec.title);
         break;
       }
       case 'routine-new': {
@@ -5892,6 +5978,7 @@
       case 'plan-log': planLog(b.dataset.id); break;
       case 'plan-timer': startTimer(b.dataset.id); break;
       case 'plan-remove': removePlanItem(b.dataset.id); break;
+      case 'plan-clear': clearPlan(); break;
       case 'overview': {
         if (ui.fromHome) {
           ui.fromHome = false; ui.detail[state.settings.view] = null; state.settings.view = 'home'; save(); render(); window.scrollTo(0, ui.homeY);
