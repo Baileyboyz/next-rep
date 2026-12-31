@@ -1221,7 +1221,7 @@ ul.wk-tools { list-style: none; padding: 0; margin-bottom: 0; }
 .lt-card li + li { border-top: 1px solid var(--border); }
 .lt-card .dash-empty { margin-bottom: 6px; }
 .lt-line { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 4px 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
-.lt-line > b { flex: none; width: 52px; }
+.lt-line > b { flex: none; width: 82px; white-space: nowrap; }
 .lt-names { flex: 1; min-width: 0; display: flex; gap: 12px; color: var(--text-2); }
 .lt-names > span { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .lt-names > span > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

@@ -2,6 +2,10 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-31 — Last Trained dates (approved, published)
+
+- This week (from Monday) shows the full day, e.g. Wednesday; earlier shows e.g. Sun 27 Dec. Cache v213.
+
 ## 2026-12-31 — Name and photo: Save button (approved, published)
 
 - In Settings, the ✕ at the top right becomes Save once the name, font or photo changes.
