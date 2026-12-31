@@ -2,6 +2,11 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-31 — Travel Buddy: Start and Add to Plan Today (approved, published)
+- "Add to Plan Today" added to Travel Buddy: the session goes in as one card with Follow along.
+- Start now opens the follow-along screen: Done, next after each set, rest counts down, paired exercises take turns, and the timed workout is one countdown with its list. Finished sets can be saved to the log. Saved Travel routines in My Routines work the same way.
+- Offline cache bumped to v182.
+
 ## 2026-12-31 — Kettlebell follow along (approved, published)
 - Kettlebell Start now opens the follow-along screen: picture, reps, weight, set and side notes. You tap Done, next after each set; rest then counts down. Timed sets and every-minute sets count down by themselves. Finished sets can be saved to the lift log.
 - "Add to Plan Today" added to ready-made, Smart Workout, starred and own Kettlebell routines, beside Start. The card has Follow along.

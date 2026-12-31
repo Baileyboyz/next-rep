@@ -111,7 +111,7 @@
       items: (Array.isArray(p.items) ? p.items : []).filter((x) => x && PLAN_LOG[x.kind] && x.ref).map((x) => ({
         id: x.id || uid(), kind: x.kind, ref: String(x.ref), sets: Number(x.sets) || null, reps: Number(x.reps) || null,
         movement: String(x.movement || ''), my: String(x.my || ''), logged: String(x.logged || ''),
-        ...(x.grp ? { grp: String(x.grp) } : {}), ...(x.routine ? { routine: true } : {}), ...(Number(x.secs) > 0 ? { secs: Math.min(900, Math.round(Number(x.secs))) } : {}),
+        ...(x.grp ? { grp: String(x.grp) } : {}), ...(Number(x.pair) > 0 ? { pair: Number(x.pair) } : {}), ...(x.inwod ? { inwod: true } : {}), ...(x.routine ? { routine: true } : {}), ...(Number(x.secs) > 0 ? { secs: Math.min(900, Math.round(Number(x.secs))) } : {}),
         build: !!x.build, start: String(x.start || ''), every: Math.max(0, Math.min(900, Math.round(Number(x.every) || 0))),
         rest: Math.max(0, Math.min(900, Math.round(Number(x.rest) || 0))),
         loads: (Array.isArray(x.loads) ? x.loads : []).map((v) => (Number.isFinite(v) && v >= 0 ? v : null)),
@@ -132,7 +132,7 @@
       items: (Array.isArray(r.items) ? r.items : []).filter((x) => x && PLAN_LOG[x.kind] && x.ref).map((x) => ({
         id: x.id || uid(), kind: x.kind, ref: String(x.ref), name: String(x.name || ''), sets: count(x.sets, 20), reps: count(x.reps, 999),
         movement: String(x.movement || ''), build: !!x.build, every: secs(x.every), rest: secs(x.rest),
-        ...(Number(x.kg) > 0 ? { kg: Number(x.kg) } : {}), ...(secs(x.secs) ? { secs: secs(x.secs) } : {}),
+        ...(Number(x.kg) > 0 ? { kg: Number(x.kg) } : {}), ...(Number(x.pair) > 0 ? { pair: Number(x.pair) } : {}), ...(x.inwod ? { inwod: true } : {}), ...(secs(x.secs) ? { secs: secs(x.secs) } : {}),
       })),
       ...(r.from ? { from: String(r.from), sig: String(r.sig || '') } : {}), // saved with a star
       ...(['st', 'kb', 'pi'].includes(r.own) ? { own: r.own } : {}), // made on its own tab
@@ -4223,28 +4223,38 @@
     return row ? !!row[3] : src.some((r) => r.rows.some((x) => x[0] === key && x[3]));
   };
   // Kettlebell sessions follow along set by set: you tap Done, and the rest counts down.
-  const guideFrom = (r) => (!r ? '' : r.from ? r.from : r.own === 'kb' ? 'kb:' : r.id ? `:${r.id}` : '');
+  const isTbRoutine = (r) => /^tb:/.test(r.from || '') || /^Travel: /.test(r.name || '');
+  const guideFrom = (r) => (!r ? '' : r.from ? r.from : r.own === 'kb' ? 'kb:' : /^Travel: /.test(r.name || '') ? 'tb:' : r.id ? `:${r.id}` : '');
   const isKbRoutine = (r) => r.own === 'kb' || /^kb:/.test(r.from || '');
   function isGuided(r) {
     const found = r.items.filter(planFind);
-    if (found.length && isKbRoutine(r)) return true;
+    if (found.length && (isKbRoutine(r) || isTbRoutine(r))) return true;
     if (!found.length || found.some((it) => it.kind !== 'skills')) return false;
     return /^(st|pi):/.test(r.from || '') || r.own === 'st' || r.own === 'pi' || found.every((it) => { const x = planFind(it); return isStretch(x) || isPilates(x); });
   }
-  function guideSteps(items, from) {
+  function guideSteps(items, from, wodInfo) {
     const steps = []; const list = items.filter(planFind);
     const clocked = STS.some((r) => r.timed && from && from.endsWith(`:${r.id}`));
-    const kb = /^kb:/.test(from || ''); const ready = kb ? kbFind(from.slice(3)) : null;
+    // Kettlebell and Travel Buddy go set by set; Travel Buddy's timed workout is one countdown.
+    const tb = /^tb:/.test(from || ''); const kb = tb || /^kb:/.test(from || ''); const ready = kb && !tb ? kbFind(from.slice(3)) : null;
+    const timedWod = tb && wodInfo && list.some((it) => it.inwod) ? wodInfo : null; let wodIn = false;
     list.forEach((it, m) => {
       if (kb) {
-        const x = planFind(it); const timed = !!it.secs; const amount = Number(it.secs || it.reps) || 8;
+        const x = planFind(it);
+        if (timedWod && it.inwod) {
+          if (!wodIn) { const total = timedWod.minutes * 60; steps.push({ x, m, s: 0, sets: 1, side: '', note: '', kg: 0, rest: 0, every: 0, open: false, movement: '', timed: true, amount: total, secs: total, wod: timedWod, done: false }); wodIn = true; }
+          return;
+        }
+        const movement = it.movement || (x.movements || [])[0] || shortName(x); const unit = unitOf(movement);
+        const timed = !!it.secs || unit === 'seconds' || isStretch(x); const amount = Number(it.secs || it.reps) || (timed ? 30 : 8);
         const sets = Math.max(1, Math.min(20, it.sets || 1));
         const note = ready ? (kbPlan(ready).rows.find((row) => row[0] === x.key) || [])[3] || '' : '';
         const every = timed ? 0 : it.every || 0;
         const rest = it.rest || (timed && it.every > amount ? it.every - amount : 0);
         for (let s = 0; s < sets; s += 1) {
           const kg = Number(it.loads && it.loads.length ? it.loads[s] : it.kg) || 0;
-          steps.push({ x, m, s, sets, side: '', note, kg, rest, every, open: !timed && !every, movement: it.movement || x.movements && x.movements[0] || shortName(x), timed, amount, secs: timed ? amount : every, done: false });
+          const sides = tb && isStretch(x) && eachSide(x.key, '') ? ['Left side', 'Right side'] : [''];
+          sides.forEach((side) => steps.push({ x, m, s, sets, side, note, kg, rest, every, open: !timed && !every, movement, unit: unit && unit !== 'seconds' ? unit : 'reps', pair: it.pair || 0, timed, amount, secs: timed ? amount : every, done: false }));
         }
         return;
       }
@@ -4258,11 +4268,22 @@
       const sets = Math.max(1, Math.min(20, it.sets || 1));
       for (let s = 0; s < sets; s += 1) sides.forEach((side) => steps.push({ x, m, s, sets, side, movement, timed, amount, secs, done: false }));
     });
+    // Paired exercises take turns, set for set.
+    for (let i = 0; i < steps.length; i += 1) {
+      const p = steps[i].pair; if (!p) continue;
+      let j = i; while (j < steps.length && steps[j].pair === p) j += 1;
+      steps.splice(i, j - i, ...steps.slice(i, j).sort((a, b) => a.s - b.s || a.m - b.m)); i = j - 1;
+    }
     return steps;
   }
   function startGuide(title, items, routine) {
     if (guide || timer || wod) return;
-    const steps = guideSteps(items, guideFrom(routine));
+    // Travel Buddy lifts start at your usual weight.
+    const loaded = /^tb:/.test(guideFrom(routine)) ? items.map((it) => {
+      const x = planFind(it); if (it.kind !== 'lifts' || !x || it.kg || (it.loads && it.loads.length)) return it;
+      const base = Object.assign({ my: '', loads: [] }, it); return Object.assign({}, it, { loads: planLoads(base, liftPlan(x, base)) });
+    }) : items;
+    const steps = guideSteps(loaded, guideFrom(routine), routine && routine.wod);
     if (!steps.length) return;
     let audio = null;
     try { const AC = window.AudioContext || window.webkitAudioContext; audio = new AC(); audio.resume(); } catch (e) { /* silent */ }
@@ -4290,20 +4311,21 @@
       return;
     }
     const step = g.steps[g.i]; const ready = g.phase === 'ready';
-    const moves = new Set(g.steps.map((s) => s.m)).size;
+    const order = [...new Set(g.steps.map((s) => s.m))]; const moves = order.length;
     const cue = (/^- (.+)$/m.exec(step.x.stages ? exerciseHowTo(step.x) : liftGuide(step.x).howTo || '') || [])[1] || '';
     const next = g.steps[g.i + 1];
     const extra = [step.kg ? `${round1(kgToDisplay(step.kg))} ${unitLabel()}` : '', step.sets > 1 ? `Set ${step.s + 1} of ${step.sets}` : '', step.side, step.note].filter(Boolean).join(' · ');
     g.el.classList.toggle('go', !ready);
     g.el.innerHTML = `<div class="guide-bar" role="progressbar" aria-label="Session progress" aria-valuemin="0" aria-valuemax="${g.steps.length}" aria-valuenow="${g.i}"><i style="width:${(g.i / g.steps.length) * 100}%"></i></div>
-      <p class="timer-name">Movement ${step.m + 1} of ${moves}</p>
-      <img class="guide-fig" src="${MOVING.includes(step.x.key) && !g.paused && !reducedMotion() ? `./figs/${step.x.key}_move.webp` : figOf(step.x)}" alt="">
+      <p class="timer-name">Movement ${order.indexOf(step.m) + 1} of ${moves}</p>
+      ${step.wod ? `<p class="timer-set">Timed workout</p><p class="guide-what">${ready ? (g.resting ? 'Rest · ' : 'Get ready · ') : ''}${wodHead(step.wod)}</p><p class="tb-wodlist">${esc(step.wod.text)}</p>` : `<img class="guide-fig" src="${MOVING.includes(step.x.key) && !g.paused && !reducedMotion() ? `./figs/${step.x.key}_move.webp` : figOf(step.x)}" alt="">
       <p class="timer-set" aria-live="polite">${esc(shortName(step.x))}</p>
-      <p class="guide-what">${ready ? (g.resting ? 'Rest · ' : 'Get ready · ') : ''}${step.timed ? `${isStretch(step.x) || isPilates(step.x) ? 'Hold ' : ''}${step.amount} seconds` : `${step.amount} ${step.x.key.endsWith('hundred') ? 'beats' : step.kg !== undefined ? (step.amount === 1 ? 'rep' : 'reps') : 'slow reps'}${step.every ? ` every ${step.every} seconds` : ''}`}${extra ? ` · ${extra}` : ''}</p>
+      <p class="guide-what">${ready ? (g.resting ? 'Rest · ' : 'Get ready · ') : ''}${step.timed ? `${isStretch(step.x) || isPilates(step.x) ? 'Hold ' : ''}${step.amount} seconds` : `${step.amount} ${step.x.key.endsWith('hundred') ? 'beats' : step.kg !== undefined ? (step.amount === 1 ? (step.unit || 'reps').replace(/s$/, '') : step.unit || 'reps') : 'slow reps'}${step.every ? ` every ${step.every} seconds` : ''}`}${extra ? ` · ${extra}` : ''}</p>
+`}
       <p class="timer-clock"></p>
-      <p class="timer-sub">${esc(cue)}</p>
-      <p class="timer-next">${next ? `Next: ${esc(next.m === step.m ? [next.side || shortName(next.x), next.side ? '' : `set ${next.s + 1}`].filter(Boolean).join(', ') : shortName(next.x))}` : 'Last one'}</p>
-      ${ready ? '<button type="button" class="btn primary block" data-g="now">Start now</button>' : step.timed ? '' : `<div class="timer-actions">${step.kg !== undefined ? '' : '<button type="button" class="btn" data-g="more">+15 seconds</button>'}<button type="button" class="btn primary" data-g="done">Done, next</button></div>`}
+      <p class="timer-sub">${esc(step.wod ? wodHow(step.wod) : cue)}</p>
+      <p class="timer-next">${next ? `Next: ${next.wod ? 'Timed workout' : esc(next.m === step.m ? [next.side || shortName(next.x), next.side ? '' : `set ${next.s + 1}`].filter(Boolean).join(', ') : shortName(next.x))}` : 'Last one'}</p>
+      ${ready ? '<button type="button" class="btn primary block" data-g="now">Start now</button>' : step.timed && !step.wod ? '' : `<div class="timer-actions">${step.kg !== undefined ? '' : '<button type="button" class="btn" data-g="more">+15 seconds</button>'}<button type="button" class="btn primary" data-g="done">Done, next</button></div>`}
       <div class="timer-actions"><button type="button" class="btn" data-g="back" ${g.i ? '' : 'disabled'}>Back</button><button type="button" class="btn" data-g="pause">${g.paused ? 'Resume' : 'Pause'}</button><button type="button" class="btn" data-g="skip">Skip</button></div>
       <div class="guide-foot"><label>Change-over <select data-g="gap" aria-label="Change-over time between steps">${GAPS.map((n) => `<option value="${n}" ${n === guideGap() ? 'selected' : ''}>${n} s</option>`).join('')}</select></label><button type="button" class="btn sm ghost" data-g="end">End session</button></div>`;
     guideClock();
@@ -4368,7 +4390,7 @@
   // One log entry per movement, with one number for each set you did.
   function saveGuide() {
     const g = guide; const moves = new Map();
-    g.steps.filter((s) => s.done).forEach((s) => { const v = moves.get(s.m) || { s, sets: new Set() }; v.sets.add(s.s); moves.set(s.m, v); });
+    g.steps.filter((s) => s.done && !s.wod).forEach((s) => { const v = moves.get(s.m) || { s, sets: new Set() }; v.sets.add(s.s); moves.set(s.m, v); });
     const added = []; const today = todayISO();
     moves.forEach(({ s, sets }) => {
       const lift = state.lifts.find((y) => y.id === s.x.id);
@@ -4743,14 +4765,16 @@
       ${d.notes.map((n) => `<p class="tb-note">${esc(n)}</p>`).join('')}
       ${blocks || '<div class="card empty">No exercises left. Add one, or try a new mix.</div>'}
       <div class="tb-quick"><button type="button" class="btn" data-act="tb" data-op="add">${I.plus} Add an exercise</button><button type="button" class="btn" data-act="tb" data-op="make">New mix</button></div>
-      <div class="rec-actions"><button type="button" class="btn" data-act="tb" data-op="save" ${d.items.length ? '' : 'disabled'}>Save</button><button type="button" class="btn primary" data-act="tb" data-op="start" ${d.items.length ? '' : 'disabled'}>Start</button></div>
-      <p class="footnote">Suggestions only. Start puts them in Plan Today with your usual targets and timers. Exercises you don’t have yet are added to your lists when you start or save.</p>`;
+      <div class="rec-actions"><button type="button" class="btn" data-act="tb" data-op="save" ${d.items.length ? '' : 'disabled'}>Save</button><button type="button" class="btn" data-act="tb" data-op="plan" ${d.items.length ? '' : 'disabled'}>Add to Plan Today</button><button type="button" class="btn primary" data-act="tb" data-op="start" ${d.items.length ? '' : 'disabled'}>Start</button></div>
+      <p class="footnote">Suggestions only. Start takes you through them now; Add to Plan Today keeps them for later. Exercises you don’t have yet are added to your lists when you start or save.</p>`;
   }
   // Turn the draft into routine items, adding anything that isn't in the user's lists yet.
   function tbItems(d) {
+    let main = 0;
     return d.items.filter((it) => tbLib(it.key)).map((it) => {
       const lib = tbLib(it.key); const x = tbOwn(lib) || ownItem(lib.kind, null, lib.key);
-      return newRoutineItem(lib.kind, x, { sets: it.sets, reps: it.reps, rest: it.block === 'main' || it.block === 'bone' ? TB.REST[d.level || 2] : it.block === 'skill' ? TB.REST[d.level || 2] + 30 : 0 });
+      const extra = it.block === 'main' ? { pair: Math.floor(main++ / 2) + 1 } : it.block === 'wod' ? { inwod: true } : {};
+      return newRoutineItem(lib.kind, x, { ...extra, sets: it.sets, reps: it.reps, rest: it.block === 'main' || it.block === 'bone' ? TB.REST[d.level || 2] : it.block === 'skill' ? TB.REST[d.level || 2] + 30 : 0 });
     });
   }
   function tbAddSheet(d) {
@@ -4815,11 +4839,15 @@
       if (!next) { toast('Nothing else to swap in with this equipment'); return; }
       it.key = next.key; it.reps = next.reps; if (it.block === 'wod') { it.base = next.reps; TB.shape(d.wod, d.items, d.level); } save(); render(); again(`[data-op="swap"][data-v="${v}"]`); return;
     }
-    if (op === 'start') { startRoutine({ items: tbItems(d), wod: tbWod(d) }, 'Travel Buddy'); return; }
+    if (op === 'plan') { startRoutine({ items: tbItems(d), wod: tbWod(d), from: 'tb:' }, 'Travel Buddy'); return; }
+    if (op === 'start') {
+      const items = tbItems(d);
+      save(); startGuide('Travel Buddy', items, { from: 'tb:', wod: tbWod(d) }); return;
+    }
     if (op === 'save') {
       const names = state.routines.map((y) => y.name); const base = `Travel: ${tbTitle(d)}`; let n = base; for (let i = 2; names.includes(n); i += 1) n = `${base} ${i}`;
       const w = tbWod(d);
-      const x = { id: uid(), name: n, note: d.style === 'crossfit' ? (w ? `Workout: ${wodHead(w).toLowerCase()}.` : '') : d.style === 'strength' ? 'Take turns between each pair of exercises in the main workout.' : '', lastStarted: '', items: tbItems(d), wod: w };
+      const x = { id: uid(), name: n, note: d.style === 'crossfit' ? (w ? `Workout: ${wodHead(w).toLowerCase()}.` : '') : d.style === 'strength' ? 'Take turns between each pair of exercises in the main workout.' : '', lastStarted: '', items: tbItems(d), wod: w, from: 'tb:saved', sig: '' };
       state.routines.push(x); ui.rtab = 'mine'; ui.detail.routines = x.id; save(); render(); window.scrollTo(0, 0); toast('Saved to My Routines');
     }
   }
@@ -4843,7 +4871,7 @@
     const add = [];
     r.items.forEach((it) => {
       if (!planFind(it)) { gone += 1; return; }
-      add.push({ id: uid(), grp: gid, kind: it.kind, ref: it.ref, sets: it.sets, reps: it.kind === 'lifts' ? it.reps : null, movement: it.movement, my: it.kind === 'skills' && it.reps ? String(it.reps) : it.kind === 'lifts' && it.kg ? String(it.kg) : '', logged: '', build: it.build, start: '', every: it.every, rest: it.rest, loads: [], routine: true, ...(it.secs ? { secs: it.secs } : {}) });
+      add.push({ id: uid(), grp: gid, kind: it.kind, ref: it.ref, sets: it.sets, reps: it.kind === 'lifts' ? it.reps : null, movement: it.movement, my: it.kind === 'skills' && it.reps ? String(it.reps) : it.kind === 'lifts' && it.kg ? String(it.kg) : '', logged: '', build: it.build, start: '', every: it.every, rest: it.rest, loads: [], routine: true, ...(it.secs ? { secs: it.secs } : {}), ...(it.pair ? { pair: it.pair } : {}), ...(it.inwod ? { inwod: true } : {}) });
     });
     if (!add.length && !r.wod) { toast('Nothing to add'); return; }
     const sig = (list) => list.map((x) => x.ref).join();
@@ -4871,7 +4899,7 @@
       if (it.kind !== 'lifts' || !x) return Object.assign({}, it, { reps: Number(it.my) || null });
       const p = liftPlan(x, it); return Object.assign({}, it, { sets: p.sets, reps: it.reps || p.reps, kg: Number(it.my) || p.kg || 0, loads: planLoads(it, p) });
     });
-    startGuide(g.name, items, { from: g.from, group: gid, id: g.source });
+    startGuide(g.name, items, { from: g.from, group: gid, id: g.source, wod: g.wod });
   }
   const planOpenSessions = new Set();
   function sessionCard(g) {
