@@ -1335,3 +1335,28 @@ ul.wk-tools { list-style: none; padding: 0; margin-bottom: 0; }
 @media (min-width: 700px), (hover: hover) and (pointer: fine) {
   .me b { align-self: center; margin-bottom: 0; }
 }
+
+/* Start and Add to Plan Today, small, at the top of a session */
+.top-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin: 0 0 12px; }
+.rt-card .top-acts .btn, .top-acts .btn { min-height: 44px; }
+.rt-card > .top-acts { justify-content: flex-start; }
+.rt-open.rt-more { margin-bottom: 0; }
+.cat-item.has-acts > .top-acts { display: none; }
+.cat-item.has-acts.expanded { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.cat-item.has-acts.expanded > .cat-head { grid-column: 1 / -1; }
+.cat-item.has-acts.expanded > .top-acts { display: flex; grid-column: 1; grid-row: 2; justify-content: flex-end; padding: 0 8px 0 14px; margin-bottom: 10px; }
+.cat-item.has-acts.expanded > .rt-star { position: static; grid-column: 2; grid-row: 2; align-self: start; margin-right: 14px; }
+.cat-item.has-acts.expanded > .cat-body { grid-column: 1 / -1; grid-row: 3; }
+.cat-item.has-acts.expanded > .cat-head .chev { margin-left: 0; }
+
+/* Start screen and end-of-session review */
+.guide-gaps { display: flex; width: 100%; max-width: 420px; flex: none; }
+.guide-gaps button { flex: 1; min-height: 48px; }
+.timer.guide.review { justify-content: flex-start; overflow-y: auto; }
+.timer.guide.review > * { flex: none; max-width: 420px; }
+.guide.review .field { width: 100%; }
+.guide-review { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: 8px; text-align: left; }
+.guide-review li { padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; }
+.guide-review li > div { display: flex; gap: 8px; margin-top: 6px; }
+.guide-review label { flex: 1; min-width: 0; font-size: 13px; color: var(--text-2); }
+.guide-review input { width: 100%; min-height: 40px; margin-top: 2px; }

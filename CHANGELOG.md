@@ -2,6 +2,19 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-31 — Routines play through by themselves (approved, published)
+- Start on any routine or session now opens a start screen to choose the reset time between movements (3, 5, 10 or 15 seconds), then plays through without tapping. Pause, Skip, +15 seconds and Done, next still work. Kettlebell and strength rest between sets of the same exercise is kept.
+- At the end, sets, reps, seconds and weight can be corrected, with Easy, About right or Hard for the session, then saved to the log.
+- Recommended and mixed saved routines play through too, and Recommended has + Plan Today.
+- "Follow along" on Plan Today cards is renamed Start.
+- Offline cache bumped to v185.
+
+## 2026-12-31 — Start buttons at the top of sessions (approved, published)
+- Start and Add to Plan Today are now two small buttons at the top of each session, left of the star, on Pilates, Stretches, warm-ups, Kettlebell, Recommended (Start only), own and saved routines, and Travel Buddy (with Save).
+- The buttons show when a session is opened. Kettlebell's Timer stays in its old place.
+- The second button is labelled "+ Plan Today".
+- Offline cache bumped to v184.
+
 ## 2026-12-31 — Travel Buddy: Start and Add to Plan Today (approved, published)
 - "Add to Plan Today" added to Travel Buddy: the session goes in as one card with Follow along.
 - Start now opens the follow-along screen: Done, next after each set, rest counts down, paired exercises take turns, and the timed workout is one countdown with its list. Finished sets can be saved to the log. Saved Travel routines in My Routines work the same way.
