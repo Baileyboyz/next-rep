@@ -2,6 +2,11 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-31 — Coaching library; no-haste progression (approved, published)
+
+- New `coachlib.js`: about 200 original lines in common North American coaching style (rating lines, 20 note themes, rotating focus cues by movement type). Coach now shows on every exercise, with or without notes.
+- One "About right" says make it clean and repeat; two solid sessions in a row (or your own "go heavier" note) moves up one small step, same for reps and holds, Plan Today targets too. If the step is over a tenth of the weight, add reps first. "Easy" goes up two steps when that stays within a tenth. No push to go heavier on a day pain is noted. Cache v216.
+
 ## 2026-12-31 — Coach uses your rating (approved, published)
 
 - Coach's first line now reflects how you rated it last time (Easy, About right, Hard), with or without notes: heavier weight, more reps, longer holds or a faster time when Easy. After 6 weeks away it says to ease back in. A newer rating replaces an older weight note. Cache v214.

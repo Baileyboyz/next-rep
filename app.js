@@ -2819,6 +2819,10 @@
     ['Elbows', /\belbows?\b/i], ['Shoulders and mobility', /shoulders?\b(?! press| tap)|mobility/i], ['Back position', /back (flat|straight|round)|round(ed|ing) back|chest up/i],
     ['Knees', /\bknees? (out|in|cav)/i], ['Grip', /\bgrip\b(?! push| press)/i], ['Breathing and bracing', /breath|brac(e|ing)/i], ['Control and tempo', /control|\bslow|\bpause/i],
     ['Form and technique', /\bform\b|techni(que|cal)/i], ['Room to go heavier', /heavier|go(ne)? higher|too easy|do(ing)? more/i], ['Weight felt heavy', /too heavy|very heavy|couldn.?t|failed/i],
+    ['Lockout', /lock(ed|ing)?[- ]?out|extension at the top/i], ['Bar path', /bar path|bar (close|away|drift)|looped/i], ['Hips', /\bhips?\b(?! drive)|glutes?/i],
+    ['Core and midline', /\bcore\b|midline|\bribs\b|hollow/i], ['Range of motion', /range of motion|full range|half reps?/i], ['Pacing', /\bpace|pacing|too fast|went out|\bgassed|sets of/i],
+    ['Landing', /\bland(ed|ing)?\b/i], ['Balance and sides', /balance|one side|(left|right) side|uneven|weaker/i],
+    ['Aches and pains', /(?<!\bno )(?<!\bno more )(\bpain(ful)?\b|\bhurt(s|ing)?\b|\btweak(ed)?\b|\bach(e|ed|ing|y)\b|\bsore(ness)?\b)/i],
   ];
   const coachNotes = (x) => [
     ...(x.sessions || []), ...(x.bestReps || []), ...(x.results || []),
@@ -2842,64 +2846,88 @@
     const e = all.filter((r) => r.date === date && r.feel).pop();
     return e ? { date, feel: e.feel, entry: e } : null;
   }
+  const turn = (list, n) => list[n % list.length];
+  const coachCount = (x) => (x.sessions || x.bestReps || x.results || []).length;
+  // About right and Easy both move up. Jumps stay small: one step, or two after Easy when that is still within a tenth of the weight.
+  const jumpFor = (kg, feel) => (feel === 'easy' && stepKg() * 2 <= kg * 0.1 ? stepKg() * 2 : stepKg());
+  const bigJump = (kg) => stepKg() > kg * 0.1;
+  // No haste: one "About right" means make it clean. Move up after two solid sessions in a row, or when your own note says go heavier.
+  const PAIN = /(?<!\bno )(?<!\bno more )(\bpain(ful)?\b|\bhurt(s|ing)?\b|\btweak(ed)?\b|\bach(e|ed|ing|y)\b|\bsore(ness)?\b)/i;
+  const solidFeel = (f) => f === 'right' || f === 'easy';
+  const newestBefore = (list, date, match) => list.filter((s) => s.date < date && match(s)).sort((a, b) => a.date.localeCompare(b.date)).pop();
+  const recentEnough = (prev, e) => !!prev && solidFeel(prev.feel) && daysBetween(prev.date, e.date) <= 42;
+  const topKg = (s, reps) => Math.max(0, ...(s.sets || []).filter((t) => !reps || t.reps === reps).map((t) => t.kg || 0));
+  function solidTwice(x, e, reps) {
+    const note = String(e.note || '');
+    if (PAIN.test(note)) return false;
+    if (/heavier|go(ne)? higher|too easy|should be doing more/i.test(note)) return true;
+    if (x.sessions) {
+      const kg = topKg(e, reps); const n = reps || Math.max(0, ...(e.sets || []).filter((t) => (t.kg || 0) === kg).map((t) => t.reps));
+      const prev = newestBefore(x.sessions, e.date, (s) => (s.sets || []).some((t) => t.reps === n));
+      return recentEnough(prev, e) && Math.abs(topKg(prev, n) - topKg(e, n)) < 0.05;
+    }
+    if (x.results) { const prev = newestBefore(x.results, e.date, () => true); return recentEnough(prev, e) && Math.abs((prev.kg || 0) - (e.kg || 0)) < 0.05; }
+    const prev = newestBefore(x.bestReps || [], e.date, (s) => repKey(s) === repKey(e));
+    return recentEnough(prev, e) && prev.reps >= e.reps && (prev.addedKg || 0) >= (e.addedKg || 0);
+  }
   function rateLine(x, r) {
     const e = r.entry; const days = daysBetween(r.date, todayISO());
     if (days > 42) return `Last time felt ${feelText(r.feel)}, but it has been ${days} days, so ease back in.`;
-    const lead = { easy: 'Last time felt easy.', right: 'Last time was about right.', hard: 'Last time was hard.' }[r.feel];
-    const pick = (easy, right, hard) => `${lead} ${{ easy, right, hard }[r.feel]}`;
-    const heavier = `Try a little heavier: ${fmtW(stepKg())} more.`;
+    const say = (set, kg) => turn(LIB().rating[set][r.feel], coachCount(x)).replace('{w}', kg ? fmtW(kg) : '');
+    const first = r.feel === 'right' && !solidTwice(x, e);
+    const loaded = (kg) => (first ? say('cleanLoad', kg) : say(bigJump(kg) ? 'light' : 'heavier', jumpFor(kg, r.feel)));
     if (x.sessions) {
-      if ((e.sets || []).some((t) => t.kg > 0)) return pick(heavier, 'Repeat it with clean form.', 'Hold or ease the weight and focus on form.');
-      if (/seconds a set/i.test(e.note || '')) return pick('Try holding a little longer.', 'Repeat it with clean form.', 'Match it and focus on form.');
+      const top = Math.max(0, ...(e.sets || []).map((t) => t.kg || 0));
+      if (top) return loaded(top);
+      return /seconds a set/i.test(e.note || '') ? say(first ? 'cleanHold' : 'hold') : say(first ? 'cleanReps' : 'reps');
     }
-    if (x.results) {
-      if (x.type === 'load') return pick(heavier, 'Repeat it with clean form.', 'Hold or ease the weight and focus on form.');
-      if (x.type === 'time') return pick('Try to go a bit faster.', 'Aim to match it or go slightly faster.', 'Aim to match it with steadier pacing.');
-      return pick('Aim to beat your score.', 'Aim to match it or add a little.', 'Aim to match it with steadier pacing.');
-    }
-    if (x.bestReps && isStretch(x)) return pick('Hold a little longer or ease a bit deeper.', 'Repeat it and stay relaxed.', 'Ease off and do not force it.');
-    if (x.bestReps && unitOf(e.movement) === 'seconds') return pick('Try holding a little longer.', 'Repeat it with clean form.', 'Match it and focus on form.');
-    return pick('Try one or two more reps.', 'Repeat it with clean reps.', 'Match it and focus on form.');
+    if (x.results) return x.type === 'load' && e.kg ? loaded(e.kg) : say(x.type === 'time' ? 'time' : 'score');
+    if (isStretch(x)) return say('stretch');
+    return unitOf(e.movement) === 'seconds' ? say(first ? 'cleanHold' : 'hold') : say(first ? 'cleanReps' : 'reps');
+  }
+  // Which set of focus cues suits this movement. Order matters: the first match wins.
+  const FOCUS_NAMES = [
+    ['kip', /kip|toes[- ]to|knees[- ]to|muscle[- ]?up|butterfly|bar swing/i], ['handstand', /handstand|wall walk/i], ['olympic', /snatch|clean|jerk/i],
+    ['cardio', /\brun|\bbike|\bski\b|erg\b|meter row|rower|rowing|treadmill|elliptical|assault|stair/i], ['jump', /jump|double[- ]?under|single[- ]?under|skip|burpee|high knees|mountain climber|butt kick/i],
+    ['carry', /carry|farmer|sled|yoke|walk with/i], ['lunge', /lunge|step[- ]?up|split squat|pistol/i], ['machine', /leg (extension|curl)|abduct|adduct|calf/i], ['squat', /squat|thruster|cluster|wall[- ]?ball|leg press/i],
+    ['hinge', /deadlift|good ?morning|hip thrust|glute|swing|back extension|superman|nordic|hamstring/i], ['arms', /curl|pushdown|triceps?|biceps?|lateral raise|fly/i],
+    ['row', /\brows?\b|face pull/i], ['pull', /pull[- ]?up|chin[- ]?up|pulldown|rope climb|pull[- ]over|hang/i],
+    ['overhead', /overhead|shoulder press|push press|strict press|military|arnold|^press$|z press|shoulder/i], ['press', /press|push[- ]?up|\bdips?\b|chest/i],
+    ['core', /sit[- ]?up|plank|hollow|crunch|v[- ]?up|dead ?bug|\bl[- ]sit|russian|\bab\b|\babs\b|twist|leg raise|bird dog/i],
+  ];
+  function focusCue(x) {
+    let set;
+    if (x.bestReps && isStretch(x)) set = 'stretch';
+    else if (x.bestReps && isPilates(x)) set = 'pilates';
+    else if (x.results && x.type !== 'load') set = 'metcon';
+    else set = (FOCUS_NAMES.find(([, re]) => re.test(x.name.split('→').pop().trim())) || ['general'])[0];
+    const seed = [...String(x.key || x.name)].reduce((n, c) => n + c.charCodeAt(0), 0); // so different movements start on different cues
+    return `Focus today: ${turn(LIB().focus[set], seed + coachCount(x))}`;
   }
   const hasCoach = (x) => !!(x.tip || coachNotes(x).length || coachRating(x));
   // The smart tip: fixed rules over every note, so it works offline. Newer notes outrank older ones.
-  const COACH_CUES = {
-    'Depth': ['Go deeper: get below parallel on every rep.', 'keep going deep'],
-    'Heels and feet': ['Keep your heels flat.', 'keep your heels flat'],
-    'Jump and drive': ['Jump and drive from your hips.', 'keep jumping through it'],
-    'Elbows': ['Get your elbows forward and up.', 'keep those elbows up'],
-    'Shoulders and mobility': ['Warm up your shoulder mobility first.', 'keep up the shoulder warm-up'],
-    'Back position': ['Keep your back flat and chest up.', 'keep that back position'],
-    'Knees': ['Watch your knees: keep them in line.', 'keep your knees in line'],
-    'Grip': ['Check your grip before you start.', 'stick with that grip'],
-    'Breathing and bracing': ['Brace and control your breath each rep.', 'keep bracing'],
-    'Control and tempo': ['Slow down and stay in control.', 'stay controlled'],
-    'Form and technique': ['Put good form ahead of extra weight.', 'keep that form'],
-  };
-  const COACH_FIX = /work on|\bkeep\b|need|should|remember|\bnot\b|continue|watch|imperative|don.?t|\btry\b|too |couldn|failed|dropp(ed|ing)|rounded|cav(ed|ing)|shallow|struggl|came up|\blost\b|\bsore\b/i;
+  const LIB = () => window.NEXTREP_COACH;
+  const COACH_FIX = /work on|\bkeep\b|need|should|remember|\bnot\b|continue|watch|imperative|don.?t|\btry\b|too |couldn|failed|dropp(ed|ing)|rounded|cav(ed|ing)|shallow|struggl|came up|\blost\b|(?<!\bno )(?<!\bno more )(\bsore|\bpain|\bhurt|\btweak|\bach(e|ing|y))/i;
   const COACH_GOOD = /\bgood\b|easy|great|\bwell\b|better|controlled|manageable|solid|\bnice\b|no worries|\bheld\b/i;
   const coachBits = (note) => note.split(/(?<=[.!?…])\s+|\s*\|\s*|\s+[-–—]\s+/);
   function coachSmart(x) {
     const notes = coachNotes(x); let rating = coachRating(x);
-    if (!notes.length) return rating ? [rateLine(x, rating)] : [];
+    if (!notes.length) return [...(rating ? [rateLine(x, rating)] : []), focusCue(x)];
     const fix = []; const keep = [];
     COACH_THEMES.forEach(([name, re]) => {
-      const cue = COACH_CUES[name]; if (!cue) return;
+      const cue = LIB().themes[name]; if (!cue) return;
       const all = notes.flatMap((e) => coachBits(e.note).filter((t) => re.test(t)).map((t) => ({ date: e.date, bad: COACH_FIX.test(t), good: !COACH_FIX.test(t) && COACH_GOOD.test(t) })));
       if (!all.some((m) => m.bad)) return;
       const now = all.filter((m) => m.date === all[0].date);
       const item = { n: all.length, date: all[0].date };
-      if (!now.some((m) => m.bad) && now.some((m) => m.good)) keep.push({ ...item, text: `${name} has been good lately: ${cue[1]}.` });
-      else fix.push({ ...item, text: cue[0] });
+      if (!now.some((m) => m.bad) && now.some((m) => m.good)) keep.push({ ...item, text: `${name} has been good lately: ${cue.keep}.` });
+      else fix.push({ ...item, name, text: turn(cue.fix, coachCount(x)) });
     });
     const rank = (a, b) => b.n - a.n || b.date.localeCompare(a.date);
     // Weight: only the newest remark counts, and it lapses once you have lifted more since.
     let load = null;
     const up = /heavier|go(ne)? higher|too easy|should be doing more/i; const down = /too heavy|couldn.?t|failed|very heavy(?!.*manageable)/i;
     const said = notes.find((e) => up.test(e.note) || down.test(e.note));
-    // A rating as new as the weight remark replaces it. The one exception: "about right" alongside your own "go heavier" that day.
-    const ownCall = !!(rating && said && said.date === rating.date && rating.feel === 'right' && up.test(said.note) && !down.test(said.note));
-    if (ownCall) rating = null;
     // "Too heavy" also lapses after two later sessions.
     if (rating && said && rating.date >= said.date) load = null;
     else if (said && down.test(said.note)) {
@@ -2912,8 +2940,14 @@
     }
     const own = notes.filter((e) => e.date === notes[0].date).flatMap((e) => coachBits(e.note))
       .filter((t) => COACH_FIX.test(t) && !up.test(t) && !down.test(t) && !COACH_THEMES.some(([, re]) => re.test(t)));
-    const lines = [...(rating ? [rateLine(x, rating)] : []), ...own.slice(0, 1).map((t) => `From your last note: ${t.trim()}`), ...fix.sort(rank).map((i) => i.text), ...(load ? [load] : []), ...keep.sort(rank).map((i) => i.text)].slice(0, 3);
-    return lines.length ? lines : ['Nothing in your notes needs fixing. Keep doing what works.'];
+    // Never push the weight up on a day you noted pain.
+    const aching = fix.some((i) => i.name === 'Aches and pains' && i.date === notes[0].date);
+    if (aching) load = null;
+    const first = !rating ? [] : [aching && rating.feel !== 'hard' ? 'You noted some discomfort last time, so hold where you are and see how it feels.' : rateLine(x, rating)];
+    const lines = [...first, ...own.slice(0, 1).map((t) => `From your last note: ${t.trim()}`), ...fix.sort(rank).map((i) => i.text), ...(load ? [load] : []), ...keep.sort(rank).map((i) => i.text)];
+    if (!lines.length) lines.push(turn(LIB().nothing, coachCount(x)));
+    lines.push(focusCue(x));
+    return lines.slice(0, 3);
   }
   // A tip typed in an earlier version still shows first.
   function coachBox(x, max = 3) {
@@ -2931,7 +2965,8 @@
   function coachSheet(kind, id) {
     const x = state[kind].find((y) => y.id === id); if (!x) return;
     openSheet(`<h2 id="sheetTitle">Coach: ${esc(shortName(x))}</h2>
-      ${coachBox(x) || '<p class="muted">No notes yet. Use Add Note when you log this, and a tip will show here next time.</p>'}
+      ${coachBox(x) || ''}
+      ${coachNotes(x).length ? '' : '<p class="muted">No notes yet. Use Add Note when you log this and Coach will work it in.</p>'}
       ${coachPast(x)}
       ${x.tip ? '<button type="button" class="btn block" data-x="untip">Remove my typed tip</button>' : ''}
       <div class="sheet-actions"><button type="button" class="btn" data-x="cancel">Close</button></div>`, (root) => {
@@ -3542,9 +3577,12 @@
     }
     const days = daysBetween(last.date, todayISO()); const gap = gapFactor(days);
     if (gap < 1) { kg = toPlates(kg * gap); why += `. It has been ${days} days, so this eases back about ${Math.round((1 - gap) * 100)}%.`; }
-    else if (feel === 'easy') { kg = toPlates(kg + stepKg()); why += ' and it felt easy, so go up a step.'; }
+    else if (feel === 'easy' && !PAIN.test((same || last).note || '')) { kg = toPlates(kg + jumpFor(kg, 'easy')); why += ' and it felt easy, so go up.'; }
     else if (feel === 'hard') { kg = toPlates(kg - Math.max(stepKg(), kg * 0.05)); why += ' and it felt hard, so ease off slightly.'; }
-    else why += feel === 'right' ? ' and it felt about right, so repeat it.' : '.';
+    else if (feel === 'right' && same && !solidTwice(l, same, reps)) why += ' and it felt about right. Make it clean once more before moving up.';
+    else if (feel === 'right' && same && !bigJump(kg)) { kg = toPlates(kg + stepKg()); why += ' and you have been solid, so go a little heavier.'; }
+    else if (feel === 'right' && same) why += ' and it felt about right. The next jump is big, so add a rep or two first.';
+    else why += '.';
     out.kg = kg; out.why = why;
     return out;
   }
@@ -3571,6 +3609,7 @@
       out.reps = Math.max(1, Math.round(base * 0.75 * gapFactor(days))); out.why = `About three quarters of your best of ${base}, so you can repeat it for ${it.sets} sets.`;
     } else if (days > 42) { out.reps = Math.max(1, Math.round(top.reps * gapFactor(days))); out.why = `It has been ${days} days, so start a little under your recent ${top.reps} and build from there.`; }
     else if (last.feel === 'hard') { out.reps = top.reps; out.why = 'Last time felt hard, so match your recent best with clean reps.'; }
+    else if (last.feel === 'right' && !solidTwice(sk, last)) { out.reps = top.reps; out.why = 'Last time was about right, so match your recent best with clean reps before adding more.'; }
     else { const up = last.feel === 'easy' ? 2 : 1; out.reps = top.reps + up; out.why = `${up === 2 ? 'Two' : 'One'} more than your recent best of ${top.reps}${last.feel === 'easy' ? ', since it felt easy' : ''}.`; }
     return out;
   }
@@ -3585,9 +3624,10 @@
     out.last = { date: last.date, text: `${fmtScore(w, last, true)} (${kind})`, feel: last.feel };
     out.best = `Best ${kind}: ${fmtScore(w, best, true)} (${fmtDate(best.date)})`;
     const days = daysBetween(last.date, todayISO());
-    if (days > 42 || last.feel === 'hard') {
+    const hold = w.type === 'load' && last.feel === 'right' && !solidTwice(w, last);
+    if (days > 42 || last.feel === 'hard' || hold) {
       out.target = `Match ${fmtScore(w, last, true)}`;
-      out.why = days > 42 ? `It has been ${days} days, so matching your last score is a solid goal.` : 'Last time felt hard, so aim to match it with better pacing.';
+      out.why = days > 42 ? `It has been ${days} days, so matching your last score is a solid goal.` : (hold ? 'Last time was about right, so own this weight once more before moving up.' : 'Last time felt hard, so aim to match it with better pacing.');
       return out;
     }
     if (w.type === 'time') out.target = `Under ${fmtTime(Math.max(1, Math.floor(last.seconds * (last.feel === 'easy' ? 0.95 : 0.98))))}`;
