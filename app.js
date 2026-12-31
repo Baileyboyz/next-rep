@@ -1153,6 +1153,25 @@
   /* ---------- Best reps: chart + history ---------- */
   const SERIES_COLORS = ['var(--accent)', 'var(--series-2)', 'var(--series-3)', 'var(--series-4)', 'var(--series-5)', 'var(--series-6)'];
 
+  // A logged note in a history list: tap it to read or edit it large.
+  const noteTap = (kind, x, e) => (e.note ? `<span class="rep-note tap" data-act="note-view" data-kind="${kind}" data-id="${x.id}" data-entry="${e.id}">${esc(e.note)}</span>` : '');
+  function noteSheet(kind, id, entryId) {
+    const x = state[kind].find((y) => y.id === id); if (!x) return;
+    const e = (x.sessions || x.bestReps || x.results).find((y) => y.id === entryId); if (!e) return;
+    openSheet(`<h2 id="sheetTitle">${esc(shortName(x))}</h2>
+      <p class="muted">Note · ${esc(fmtDate(e.date))}</p>
+      <textarea id="n-note" class="note note-big" rows="3" aria-label="Note" autocomplete="off">${esc(e.note)}</textarea>
+      <button type="button" class="btn primary block" data-x="save" data-edit>Save changes</button>
+      <button type="button" class="btn ghost block" data-x="cancel">Cancel</button>`, (root) => {
+      root.querySelector('[data-x=cancel]').onclick = closeSheet;
+      root.querySelector('[data-x=save]').onclick = () => {
+        const was = e.note; e.note = root.querySelector('#n-note').value.trim();
+        save(); closeSheet(); render();
+        toast('Note saved', () => { e.note = was; save(); render(); });
+      };
+    });
+  }
+
   function renderReps(sk) {
     const ranked = rankedReps(sk);
     if (!ranked.length) {
@@ -1170,7 +1189,7 @@
             <span class="rep-text">
               <span class="rep-m">${esc(e.movement)}${esc(fmtExtra(e))}
                 ${e.status === 'pr' ? '<span class="pr-badge">PR</span>' : e.status === 'first' ? '<span class="first-badge">First log</span>' : ''}</span>
-              <span class="rep-d">${e.sets ? `${esc(fmtWork(e))} · ` : ''}${esc(fmtDate(e.date))}</span>${e.note ? `<span class="rep-note">${esc(e.note)}</span>` : ''}
+              <span class="rep-d">${e.sets ? `${esc(fmtWork(e))} · ` : ''}${esc(fmtDate(e.date))}</span>${noteTap('skills', sk, e)}
             </span><span class="row-edit">${I.pencil}<span class="sr">Edit</span></span>
           </button></li>`).join('')}</ul><p class="hint-line prog-hint">Swipe left to delete.</p>
     </div>`;
@@ -1307,7 +1326,7 @@
             <span class="rep-text">
               <span class="rep-m">${esc(fmtSets(e.sets) + handTxt(l))}</span>
               <span class="rep-badges">${e.status === 'pr' ? '<span class="pr-badge">1RM PR</span>' : e.status === 'first' ? '<span class="first-badge">First log</span>' : ''}${e.repPRs.map((r) => `<span class="pr-badge alt">${r}RM PR</span>`).join('')}</span>
-              <span class="rep-d">${esc(fmtDate(e.date))}</span>${e.note ? `<span class="rep-note">${esc(e.note)}</span>` : ''}
+              <span class="rep-d">${esc(fmtDate(e.date))}</span>${noteTap('lifts', l, e)}
             </span><span class="row-edit">${I.pencil}<span class="sr">Edit</span></span>
           </button></li>`).join('')}</ul><p class="hint-line prog-hint">Swipe left to delete.</p>
       </div></div>`;
@@ -2043,7 +2062,7 @@
             <span class="rep-text">
               <span class="rep-m">${esc(fmtScore(w, e, true))} <span class="muted-inline">· ${rxTag(e.rx)}${w.type !== 'load' && e.kg ? ` · ${esc(fmtW(e.kg))}` : ''}</span></span>
               <span class="rep-badges">${e.status === 'pr' ? `<span class="pr-badge">${e.rx ? 'PR' : 'Scaled PR'}</span>` : e.status === 'first' ? `<span class="first-badge">First&nbsp;${rxTag(e.rx)}</span>` : ''}</span>
-              <span class="rep-d">${esc(fmtDate(e.date))}</span>${e.note ? `<span class="rep-note">${esc(e.note)}</span>` : ''}
+              <span class="rep-d">${esc(fmtDate(e.date))}</span>${noteTap('wods', w, e)}
             </span><span class="row-edit">${I.pencil}<span class="sr">Edit</span></span></button></li>`).join('')}</ul><p class="hint-line prog-hint">Swipe left to delete.</p>
         </div>`}
       </div>
@@ -6323,6 +6342,7 @@
       }
       case 'add-wod': librarySheet('wods'); break;
       case 'edit-wod': wodSheet(b.dataset.wod); break;
+      case 'note-view': noteSheet(b.dataset.kind, b.dataset.id, b.dataset.entry); break;
       case 'coach': coachSheet(b.dataset.kind, b.dataset.id); break;
       case 'log-wod': resultSheet(b.dataset.wod, null); break;
       case 'edit-result': resultSheet(b.dataset.wod, b.dataset.result); break;

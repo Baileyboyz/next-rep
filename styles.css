@@ -1409,3 +1409,8 @@ ul.wk-tools { list-style: none; padding: 0; margin-bottom: 0; }
 .seg.rt-tabs button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; padding-top: 6px; padding-bottom: 6px; }
 .seg.rt-tabs button svg { width: 22px; height: 22px; flex: none; }
 .seg.rt-tabs button:not(.on) { color: var(--text); }
+
+/* Tap a logged note to read it large. */
+.rep-note.tap { margin-top: 6px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; }
+textarea.note-big { display: block; width: 100%; box-sizing: border-box; min-height: 240px; margin: 4px 0 16px; padding: 16px; font-size: 22px; line-height: 1.45; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; resize: none; overflow: hidden; }
+textarea.note-big:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }

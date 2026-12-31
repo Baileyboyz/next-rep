@@ -2,6 +2,10 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-31 — Large note popup (approved, published)
+
+- Tapping a note in a History list (lifts, machines, reps, workouts) opens it large, with ✕ and a Save that stays grey until edited; keyboard stays hidden until the text is tapped. Tapping the rest of the row opens the full entry as before. Cache v218.
+
 ## 2026-12-31 — Whole notes visible (approved, published)
 
 - Add Note boxes (lift, reps, workout) grow to show the whole note; Return closes the keyboard. History rows show the full note on its own lines instead of cutting it off. Cache v217.
