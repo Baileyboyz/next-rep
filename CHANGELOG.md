@@ -2,6 +2,14 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-31 — Four more moving Pilates pictures (approved, published)
+
+- Spine stretch, Side bend, Band leg circle and Ring chest press now move (36 of 61). Built from the still pictures (video-work/moving-pictures/batch5.py), no credits for pictures. Cache v200.
+
+## 2026-12-31 — Quicker updates (approved, published)
+
+- The app looks for a new version each time it is opened or brought back, and skips the phone's 10-minute download cache for app files. It waits while a form or session is open. Cache v199.
+
 ## 2026-12-31 — Routines category symbols (approved, published)
 
 - A symbol above each category under Routines: checklist, thumbs up, kettlebell, stretching figure, Pilates ring and airplane, with bright names. Cache v198.

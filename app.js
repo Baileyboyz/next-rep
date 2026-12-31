@@ -4519,7 +4519,7 @@
     guideClock();
   }
   // Movements with a slow moving picture for the follow-along screen.
-  const MOVING = ['piblsidelift', 'pisidekick', 'pibnswan', 'piswim', 'pirollball', 'piblbridge', 'pirgbridge', 'pihundred', 'pirghundred', 'piblhundred', 'pilegcircle', 'pishoulderbridge', 'pilegpullfront', 'pilegpullback', 'pikneelkick', 'picorkscrew', 'piblswan', 'pirocking', 'pijackknife', 'pipushup', 'pisinglekick', 'pidoublekick', 'pihighscissors', 'pibltoetap', 'piteaser', 'piopenrocker', 'pihiptwist', 'pibnchest', 'pihalfroll', 'piswan', 'piblchest', 'pirgteaser'];
+  const MOVING = ['piblsidelift', 'pisidekick', 'pibnswan', 'piswim', 'pirollball', 'piblbridge', 'pirgbridge', 'pihundred', 'pirghundred', 'piblhundred', 'pilegcircle', 'pishoulderbridge', 'pilegpullfront', 'pilegpullback', 'pikneelkick', 'picorkscrew', 'piblswan', 'pirocking', 'pijackknife', 'pipushup', 'pisinglekick', 'pidoublekick', 'pihighscissors', 'pibltoetap', 'piteaser', 'piopenrocker', 'pihiptwist', 'pibnchest', 'pihalfroll', 'piswan', 'piblchest', 'pirgteaser', 'pispine', 'pisidebend', 'pibncircle', 'pirgpress'];
   function guideClock() {
     const g = guide; if (!g || g.phase === 'end') return;
     const ms = g.paused ? g.left : Math.max(0, g.until - Date.now());
@@ -6265,8 +6265,15 @@
   }
 
   if ('serviceWorker' in navigator && window.isSecureContext) {
+    // Look for a new version each time the app is opened or brought back, and switch to it when nothing is in progress.
+    let reg = null; let stale = false; let shown = Date.now();
+    const updating = !!navigator.serviceWorker.controller; // false on the very first visit
+    const freshen = () => { if (stale && !document.hidden && $('#sheet').hidden && !$('.timer')) { stale = false; location.reload(); } };
+    const check = () => { if (reg) reg.update().catch(() => {}); };
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (!updating) return; stale = true; if (Date.now() - shown < 15000) freshen(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) return; shown = Date.now(); freshen(); check(); });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(() => { /* blocked in some embedded previews */ });
+      navigator.serviceWorker.register('./sw.js').then((r) => { reg = r; check(); }).catch(() => { /* blocked in some embedded previews */ });
     });
   }
 })();
