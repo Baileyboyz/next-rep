@@ -1403,3 +1403,6 @@ ul.wk-tools { list-style: none; padding: 0; margin-bottom: 0; }
 .ind-sc, .cap-tag.ind-sc { color: var(--ind-sc); font-weight: 700; }
 .ind-fmt, .wod-rx span.ind-fmt { color: var(--ind-fmt); font-weight: 700; }
 .rep-n small.ind-rm { color: var(--ind-rm); }
+.seg.rt-tabs button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; padding-top: 6px; padding-bottom: 6px; }
+.seg.rt-tabs button svg { width: 22px; height: 22px; flex: none; }
+.seg.rt-tabs button:not(.on) { color: var(--text); }

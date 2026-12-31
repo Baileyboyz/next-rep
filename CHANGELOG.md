@@ -2,6 +2,14 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-31 — Routines category symbols (approved, published)
+
+- A symbol above each category under Routines: checklist, thumbs up, kettlebell, stretching figure, Pilates ring and airplane, with bright names. Cache v198.
+
+## 2026-12-31 — Plan Today PR badge and purple 1RM (approved, published)
+
+- A gold PR badge on a Plan Today card when what you logged there is a new best; "estimated 1RM" inside the card is purple. Cache v197.
+
 ## 2026-12-31 — Colour-coded training indicators (approved, published)
 
 - Fixed colours, separate from the highlight colour: PR gold, rep max (1RM, e1RM, 3RM) purple, Rx teal, Scaled silver, For time / AMRAP / EMOM coral. Darker shades in Light. Cache v196.

@@ -2737,6 +2737,15 @@
     ratios: '<path d="M12 4v16M8 20h8M5 7h14M5 7l-3 7a3.200 3.200 0 0 0 6 0zM19 7l-3 7a3.200 3.200 0 0 0 6 0z"/>',
     wods: '<circle cx="12" cy="14" r="7.500"/><path d="M12 14v-4M9.500 2.500h5M12 2.500v4M18 8l1.500-1.500"/>',
   };
+  // Symbols for the categories under Routines (My Routines shares the Routines checklist).
+  Object.assign(NAV_ICONS, {
+    'rt-mine': NAV_ICONS.routines,
+    'rt-rec': '<path d="M3.5 10H7v10.5H3.5zM7 10l4-7c2 0 2.8 1.5 2.3 3.2L12.500 9H19a2 2 0 0 1 2 2.4l-1.4 7a2.5 2.500 0 0 1-2.500 2.1H7"/>',
+    'rt-kb': '<path d="M8 10.5C5.500 7 6 3 12 3s6.500 4 4 7.500M10 9.3C9 7.500 9.500 6 12 6s3 1.500 2 3.300M8 10.500a6.500 6.500 0 0 0-.5 10.500h9a6.500 6.500 0 0 0-.5-10.500c-2.5-1.700-5.500-1.700-8 0z"/>',
+    'rt-stretch': '<circle cx="12" cy="7" r="2"/><path d="M7 2.500c0 5 2 8 5 8.500 3-.5 5-3.500 5-8.500M12 11v4M12 15l5.500 1v5.500M12 15l-4 3.500-5.500 3"/>',
+    'rt-pilates': '<circle cx="12" cy="12" r="7.500"/><path d="M2.500 9h3v6h-3zM18.500 9h3v6h-3z"/>',
+    'rt-travel': '<path d="M12 2.500c1 0 1.500 1 1.500 2V9l8 5v2l-8-2.500V18l2.500 2v1.500l-4-1-4 1V20l2.500-2v-4.500l-8 2.500v-2l8-5V4.500c0-1 .5-2 1.500-2z"/>',
+  });
   const navIcon = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${NAV_ICONS[k] || ''}</svg>`;
   function renderNav() {
     const v = state.settings.view;
@@ -3589,14 +3598,17 @@
     if (it.secs) { const kg = it.my && it.kind === 'lifts' ? Number(it.my) : p.kg; target = `${p.sets || it.sets || 1} × ${it.secs} seconds${it.kind === 'lifts' && kg ? ` @ ${fmtW(kg)}` : ''}`; }
     const own = it.kind === 'lifts' && it.build ? !!it.start : !!it.my;
     const done = logged ? (it.kind === 'lifts' ? fmtSets(logged.sets) + handTxt(x) : it.kind === 'skills' ? `${logged.movement}, ${fmtWork(logged)}${fmtExtra(logged)}` : fmtScore(x, logged, true)) : '';
+    // Gold only when what you logged here is a new best.
+    const ranked = logged && (it.kind === 'lifts' ? rankedSessions : it.kind === 'skills' ? rankedReps : rankedResults)(x).find((e) => e.id === logged.id);
+    const isPR = !!ranked && (ranked.status === 'pr' || !!(ranked.repPRs && ranked.repPRs.length));
     return `<li class="prog-item plan-item" data-prog="${it.id}"><button type="button" class="prog-del" data-act="plan-remove" data-id="${it.id}" tabindex="-1" aria-hidden="true"><span>Remove</span></button><div class="prog-row card plan-card" tabindex="0" role="group" aria-label="${esc(shortName(x))}" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Delete">
-      <div class="plan-head"><h2><button type="button" class="plan-toggle" data-act="plan-toggle" data-id="${it.id}" aria-expanded="${planOpen.has(it.id)}" aria-controls="plan-body-${it.id}"><img src="${figOf(x)}" alt="" width="48" height="48"><span><b>${esc(shortName(x))}</b><small class="${logged ? 'done' : ''}">${logged ? `${I.check} Logged: ${esc(done)}` : target}</small></span>${I.chev}</button></h2>${hasCoach(x) ? coachBtn(it.kind, x, 'coach-mini') : ''}${favBtn(favId(it.kind, x), shortName(x), 'fav')}</div>
+      <div class="plan-head"><h2><button type="button" class="plan-toggle" data-act="plan-toggle" data-id="${it.id}" aria-expanded="${planOpen.has(it.id)}" aria-controls="plan-body-${it.id}"><img src="${figOf(x)}" alt="" width="48" height="48"><span><b>${esc(shortName(x))}${isPR ? ' <span class="pr-badge">PR</span>' : ''}</b><small class="${logged ? 'done' : ''}">${logged ? `${I.check} Logged: ${esc(done)}` : target}</small></span>${I.chev}</button></h2>${hasCoach(x) ? coachBtn(it.kind, x, 'coach-mini') : ''}${favBtn(favId(it.kind, x), shortName(x), 'fav')}</div>
       <div class="plan-body" id="plan-body-${it.id}" ${planOpen.has(it.id) ? '' : 'hidden'}>
       <button type="button" class="btn sm block plan-how" data-act="ex-how" data-kind="${it.kind}" data-id="${x.id}">How to do it</button>
       ${hasCoach(x) ? '' : coachBtn(it.kind, x, 'block')}
       ${coachBox(x)}
       <p class="plan-last">${p.last ? `<b>Last trained (${esc(agoText(p.last.date))}):</b> ${esc(p.last.text)}${p.last.feel ? ` · felt ${feelText(p.last.feel)}` : ''}` : '<b>No history yet</b>'}</p>
-      ${p.best ? `<p class="plan-meta">${esc(p.best)}</p>` : ''}
+      ${p.best ? `<p class="plan-meta">${esc(p.best).replace('estimated 1RM', '<span class="ind-rm">estimated 1RM</span>')}</p>` : ''}
       <div class="plan-target"><span>${own ? 'Your target' : 'Aim for'}</span><strong>${target}</strong></div>
       <p class="plan-meta">${own ? 'You set this target.' : esc(p.why)}${!own && it.build && p.kg !== null ? ' That is your last set.' : ''}${it.kind === 'skills' && p.stage ? ` Current stage: ${esc(p.stage.name)}${p.stage.criterion ? ` (${esc(p.stage.criterion)})` : ''}.` : ''}</p>
       ${logged ? `<p class="plan-done">${I.check}<span>Logged: ${esc(done)}${logged.feel ? ` · felt ${feelText(logged.feel)}` : ''}</span></p>
@@ -3828,7 +3840,7 @@
     if (r) return renderRoutine(r);
     // Drop new routines that were left with nothing in them.
     if (state.routines.some((x) => !x.name && !x.note && !x.items.length)) { state.routines = state.routines.filter((x) => x.name || x.note || x.items.length); save(); }
-    const tabs = `<div class="seg page-gear rt-tabs" role="group" aria-label="Routines">${[['mine', 'My Routines'], ['rec', 'Recommended'], ['kb', 'Kettlebell'], ['stretch', 'Stretches'], ['pilates', 'Pilates Studio'], ['travel', 'Travel Buddy']].map(([k, l]) => `<button type="button" data-act="rtab" data-rtab="${k}" class="${ui.rtab === k ? 'on' : ''}" aria-pressed="${ui.rtab === k}">${l}</button>`).join('')}</div>`;
+    const tabs = `<div class="seg page-gear rt-tabs" role="group" aria-label="Routines">${[['mine', 'My Routines'], ['rec', 'Recommended'], ['kb', 'Kettlebell'], ['stretch', 'Stretches'], ['pilates', 'Pilates Studio'], ['travel', 'Travel Buddy']].map(([k, l]) => `<button type="button" data-act="rtab" data-rtab="${k}" class="${ui.rtab === k ? 'on' : ''}" aria-pressed="${ui.rtab === k}">${navIcon(`rt-${k}`)}<span>${l}</span></button>`).join('')}</div>`;
     if (ui.rtab === 'rec') return tabs + renderRecommended();
     if (ui.rtab === 'kb') return tabs + renderKettlebells();
     if (ui.rtab === 'stretch') return tabs + renderStretchRoutines();
