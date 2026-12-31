@@ -2,6 +2,10 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-31 — Coach, Log and Info symbols (approved, published)
+
+- A whistle on Coach, a clipboard on Log and an i in a circle on Info, beside the words (stacked on Plan Today cards). Cache v195.
+
 ## 2026-12-31 — Coach smart tip and Add Note (approved, published)
 
 - Coach leads with a short tip built from all notes by fixed rules (newer notes outrank older; improvements and lapsed weight remarks are noticed). Past notes are tucked behind a button.

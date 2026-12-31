@@ -1384,3 +1384,7 @@ ul.wk-tools { list-style: none; padding: 0; margin-bottom: 0; }
 .coach-tip p { margin: 2px 0; }
 .coach-past { margin: 8px 0; }
 .coach-past > .coach-n { margin: 0 0 8px; }
+.lift-tabs .tab, [data-act=coach] { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+[data-act=coach].block { display: flex; }
+.lift-tabs .tab svg, [data-act=coach] svg { width: 18px; height: 18px; flex: none; }
+[data-act=coach].coach-mini { flex-direction: column; gap: 2px; min-height: 48px; padding: 4px 6px; font-size: 12px; }

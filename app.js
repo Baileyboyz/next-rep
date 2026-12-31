@@ -820,6 +820,9 @@
 
   /* ---------- Icons ---------- */
   const I = {
+    whistle: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 8h12v4l-6.2 1.3A6 6 0 1 1 9 8zM9 16.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4zM9 2.5V5M4.5 4.5L6 6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    logbook: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-3M9 3h6v4H9zM8.5 12h7M8.5 16h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    info: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5.5M12 7.5h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     play: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 8.2v7.6L16 12z" fill="currentColor"/></svg>',
     dots: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/></svg>',
@@ -1036,7 +1039,7 @@
     const pr = recentPR(sk); const b = topRep(sk); const last = rankedReps(sk).pop();
     const lp = lastPracticed(sk);
     const tab = ui.tab[sk.id] === 'guide' ? 'guide' : 'log';
-    const tabs = `<div class="tabs lift-tabs" role="group" aria-label="Exercise page section">${[['log', 'Log'], ['guide', 'Info']].map(([k, t]) => `<button class="tab ${tab === k ? 'on' : ''}" aria-pressed="${tab === k}" data-act="tab" data-skill="${sk.id}" data-tab="${k}">${t}</button>`).join('')}</div>`;
+    const tabs = `<div class="tabs lift-tabs" role="group" aria-label="Exercise page section">${[['log', 'Log'], ['guide', 'Info']].map(([k, t]) => `<button class="tab ${tab === k ? 'on' : ''}" aria-pressed="${tab === k}" data-act="tab" data-skill="${sk.id}" data-tab="${k}">${k === 'log' ? I.logbook : I.info}${t}</button>`).join('')}</div>`;
     const m = GUIDE.muscles(sk.key);
     const body = tab === 'guide' ? `<div class="lift-guide">${guideHTML({ primary: m.primary, secondary: m.secondary, howTo: exerciseHowTo(sk) }, '')}</div>`
       : `<div class="card-toolbar lift-toolbar">
@@ -1283,7 +1286,7 @@
         <button class="btn sm ghost push" data-act="edit-lift" data-lift="${l.id}">${l.machine ? 'Machine' : 'Lift'} settings</button>
       </div>`;
     const tab = ui.tab[l.id] === 'guide' ? 'guide' : 'log';
-    const tabs = `<div class="tabs lift-tabs" role="group" aria-label="Lift page section">${[['log', 'Log'], ['guide', 'Info']].map(([k, t]) => `<button class="tab ${tab === k ? 'on' : ''}" aria-pressed="${tab === k}" data-act="lift-tab" data-lift="${l.id}" data-tab="${k}">${t}</button>`).join('')}</div>`;
+    const tabs = `<div class="tabs lift-tabs" role="group" aria-label="Lift page section">${[['log', 'Log'], ['guide', 'Info']].map(([k, t]) => `<button class="tab ${tab === k ? 'on' : ''}" aria-pressed="${tab === k}" data-act="lift-tab" data-lift="${l.id}" data-tab="${k}">${k === 'log' ? I.logbook : I.info}${t}</button>`).join('')}</div>`;
     if (tab === 'guide') {
       return `<div class="card-body">${tabs}<div class="lift-guide">${guideHTML(liftGuide(l), '')}</div></div>`;
     }
@@ -2878,7 +2881,7 @@
       const un = root.querySelector('[data-x=untip]'); if (un) un.onclick = () => { delete x.tip; save(); closeSheet(); render(); };
     });
   }
-  const coachBtn = (kind, x, cls) => `<button type="button" class="btn sm ${cls}" data-act="coach" data-kind="${kind}" data-id="${x.id}" aria-label="Coach for ${esc(shortName(x))}">Coach</button>`;
+  const coachBtn = (kind, x, cls) => `<button type="button" class="btn sm ${cls}" data-act="coach" data-kind="${kind}" data-id="${x.id}" aria-label="Coach for ${esc(shortName(x))}">${I.whistle}Coach</button>`;
   const coachBar = (kind, x) => `<div class="coach-bar">${coachBtn(kind, x, 'block coach-btn')}${coachBox(x)}</div>`;
 
   function openSheet(html, onMount) {
