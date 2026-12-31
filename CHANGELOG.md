@@ -2,6 +2,10 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-31 — Four more moving Pilates pictures, batch 7 (approved, published)
+
+- Double leg stretch, Boomerang and the ring side press now move (43 of 61). Roll-over was pulled back to a still: it showed only the overhead position, not the roll from lying flat. Built from the still pictures (video-work/moving-pictures/batch7.py), no credits for pictures. Cache v204.
+
 ## 2026-12-31 — Edit screens: close button and grey Save (approved, published)
 
 - Every screen that edits something already saved (sessions, results, entries, targets and settings) has a ✕ at the top right instead of Cancel. Save stays grey until something changes. New log forms are unchanged. Cache v202.
