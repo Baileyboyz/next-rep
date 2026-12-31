@@ -1170,7 +1170,7 @@
             <span class="rep-text">
               <span class="rep-m">${esc(e.movement)}${esc(fmtExtra(e))}
                 ${e.status === 'pr' ? '<span class="pr-badge">PR</span>' : e.status === 'first' ? '<span class="first-badge">First log</span>' : ''}</span>
-              <span class="rep-d">${e.sets ? `${esc(fmtWork(e))} · ` : ''}${esc(fmtDate(e.date))}${e.note ? ' · ' + esc(e.note) : ''}</span>
+              <span class="rep-d">${e.sets ? `${esc(fmtWork(e))} · ` : ''}${esc(fmtDate(e.date))}</span>${e.note ? `<span class="rep-note">${esc(e.note)}</span>` : ''}
             </span><span class="row-edit">${I.pencil}<span class="sr">Edit</span></span>
           </button></li>`).join('')}</ul><p class="hint-line prog-hint">Swipe left to delete.</p>
     </div>`;
@@ -1307,7 +1307,7 @@
             <span class="rep-text">
               <span class="rep-m">${esc(fmtSets(e.sets) + handTxt(l))}</span>
               <span class="rep-badges">${e.status === 'pr' ? '<span class="pr-badge">1RM PR</span>' : e.status === 'first' ? '<span class="first-badge">First log</span>' : ''}${e.repPRs.map((r) => `<span class="pr-badge alt">${r}RM PR</span>`).join('')}</span>
-              <span class="rep-d">${esc(fmtDate(e.date))}${e.note ? ' · ' + esc(e.note) : ''}</span>
+              <span class="rep-d">${esc(fmtDate(e.date))}</span>${e.note ? `<span class="rep-note">${esc(e.note)}</span>` : ''}
             </span><span class="row-edit">${I.pencil}<span class="sr">Edit</span></span>
           </button></li>`).join('')}</ul><p class="hint-line prog-hint">Swipe left to delete.</p>
       </div></div>`;
@@ -1463,7 +1463,7 @@
       </div>
       <div class="e1-preview" id="e1Prev"></div>
       ${feelField()}
-      <label class="field"><span>Add Note (optional)</span><input id="s-note" value="${esc(existing ? existing.note : '')}" placeholder="e.g. go deeper, heels flat, go heavier" autocomplete="off"></label>
+      <label class="field"><span>Add Note (optional)</span><textarea id="s-note" class="note" rows="1" placeholder="e.g. go deeper, heels flat, go heavier" autocomplete="off">${esc(existing ? existing.note : '')}</textarea></label>
       <div class="sheet-actions"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="save" ${isNew ? '' : 'data-edit'}>${isNew ? 'Save' : 'Save changes'}</button></div>
       ${isNew ? '' : `<div class="divider"></div><button class="btn danger block" data-x="delete">${I.trash} Delete session</button>`}
     `, (root) => {
@@ -1786,7 +1786,7 @@
         return `<li class="prog-item" data-prog="${e.id}"><button type="button" class="prog-del" data-act="swipe-del" data-id="${e.id}" tabindex="-1" aria-hidden="true"><span>Delete</span></button><button class="prog-row rep-row" data-act="bm-edit" data-entry="${e.id}">
           <span class="rep-n lift-n">${e.kg !== null ? `${fmtNum(e.kg)}<small>${unitLabel()}</small>` : '<span class="muted-inline">—</span>'}</span>
           <span class="rep-text"><span class="rep-m">${esc(fmtDate(e.date))}${d !== null && d !== 0 ? ` <span class="delta ${d < 0 ? 'down' : 'up'}">${signed(d, (n) => n.toLocaleString('en', { maximumFractionDigits: 1 }))}</span>` : ''}</span>
-          ${extras.length ? `<span class="rep-d">${esc(extras.join(' · '))}</span>` : ''}</span></button></li>`;
+          ${extras.length ? `<span class="rep-note">${esc(extras.join(' · '))}</span>` : ''}</span></button></li>`;
       }).join('')}</ul><p class="hint-line prog-hint in-card">Swipe left to delete.</p>
       ${list.length > shown.length ? `<div class="add-row"><button class="btn block sm" data-act="bm-all">Show all ${list.length} entries</button></div>` : ''}
     </section>`;
@@ -2043,7 +2043,7 @@
             <span class="rep-text">
               <span class="rep-m">${esc(fmtScore(w, e, true))} <span class="muted-inline">· ${rxTag(e.rx)}${w.type !== 'load' && e.kg ? ` · ${esc(fmtW(e.kg))}` : ''}</span></span>
               <span class="rep-badges">${e.status === 'pr' ? `<span class="pr-badge">${e.rx ? 'PR' : 'Scaled PR'}</span>` : e.status === 'first' ? `<span class="first-badge">First&nbsp;${rxTag(e.rx)}</span>` : ''}</span>
-              <span class="rep-d">${esc(fmtDate(e.date))}${e.note ? ' · ' + esc(e.note) : ''}</span>
+              <span class="rep-d">${esc(fmtDate(e.date))}</span>${e.note ? `<span class="rep-note">${esc(e.note)}</span>` : ''}
             </span><span class="row-edit">${I.pencil}<span class="sr">Edit</span></span></button></li>`).join('')}</ul><p class="hint-line prog-hint">Swipe left to delete.</p>
         </div>`}
       </div>
@@ -2145,7 +2145,7 @@
       <div class="field"><span>How you did it</span><div class="seg wod-rxseg" role="group" aria-label="Rx or scaled"><button type="button" data-rx="1">Rx (as written)</button><button type="button" data-rx="">Scaled</button></div></div>
       ${w.type === 'load' ? '' : kgInput('x-kg', `Weight used in ${unitLabel()} (optional)`, ex ? ex.kg : null)}
       ${feelField()}
-      <label class="field"><span>Add Note (optional)</span><input id="x-note" value="${esc(ex ? ex.note : '')}" placeholder="e.g. go deeper, heels flat, go heavier" autocomplete="off"></label>
+      <label class="field"><span>Add Note (optional)</span><textarea id="x-note" class="note" rows="1" placeholder="e.g. go deeper, heels flat, go heavier" autocomplete="off">${esc(ex ? ex.note : '')}</textarea></label>
       <div class="sheet-actions"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="save" ${isNew ? '' : 'data-edit'}>${isNew ? 'Save' : 'Save changes'}</button></div>
       ${isNew ? '' : `<div class="divider"></div><button class="btn danger block" data-x="delete">${I.trash} Delete result</button>`}
     `, (root) => {
@@ -2983,7 +2983,12 @@
     document.body.style.overflow = 'hidden';
     if (onMount) onMount($('#sheetBody'));
     editSheet($('#sheetBody'));
+    $('#sheetBody').querySelectorAll('textarea.note').forEach(growNote);
   }
+  // Add Note boxes grow with the text, so the whole note can be read at a glance. Return closes the keyboard.
+  const growNote = (t) => { t.style.height = 'auto'; t.style.height = `${t.scrollHeight + t.offsetHeight - t.clientHeight}px`; };
+  document.addEventListener('input', (e) => { if (e.target.matches('textarea.note')) growNote(e.target); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('textarea.note')) { e.preventDefault(); e.target.blur(); } });
   // Screens that edit something already saved: ✕ at the top right, and Save stays grey until something changes.
   let sheetWatch = null;
   function editSheet(root) {
@@ -3423,7 +3428,7 @@
           <input id="r-box" type="number" inputmode="decimal" min="1" max="80" step="0.5" value="${esc(r.boxIn || '')}" placeholder="Other" aria-label="Box height in inches"></div></div>` : ''}
       <label class="field"><span>Date</span><input id="r-date" type="date" value="${esc(r.date)}" max="${todayISO()}"></label>
       ${feelField()}
-      <label class="field"><span>Add Note (optional)</span><input id="r-note" value="${esc(r.note)}" placeholder="e.g. go deeper, heels flat, go heavier" autocomplete="off"></label>
+      <label class="field"><span>Add Note (optional)</span><textarea id="r-note" class="note" rows="1" placeholder="e.g. go deeper, heels flat, go heavier" autocomplete="off">${esc(r.note)}</textarea></label>
       <div class="sheet-actions"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="save" ${isNew ? '' : 'data-edit'}>${isNew ? 'Save' : 'Save changes'}</button></div>
       ${isNew ? '' : `<div class="divider"></div><button class="btn danger block" data-x="delete">${I.trash} Delete entry</button>`}
       ${isNew && !preset && (!marked || markOnly) ? `<button type="button" class="btn ghost block mark-only" data-x="mark">${markOnly ? 'Remove today’s “trained” mark' : 'Just mark as trained today, no numbers'}</button>` : ''}

@@ -219,6 +219,7 @@ button { cursor: pointer; }
   padding: 11px 12px; font-size: 16px; /* 16px stops iOS zoom */
 }
 .field textarea { min-height: 90px; resize: vertical; }
+.field textarea.note { min-height: 0; resize: none; overflow: hidden; line-height: 1.4; }
 .field input:focus, .field textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
 .row { display: flex; gap: 8px; }
 .row > * { flex: 1; }
@@ -356,6 +357,7 @@ button { cursor: pointer; }
 .rep-text { display: flex; flex-direction: column; min-width: 0; }
 .rep-m { font-size: 15px; font-weight: 600; }
 .rep-d { font-size: 13px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rep-note { display: block; font-size: 13px; line-height: 1.4; color: var(--text-2); overflow-wrap: anywhere; }
 .empty-reps { padding: 18px 16px 20px; border-top: 1px solid var(--border); color: var(--text-2); font-size: 14px; }
 .empty-reps p { margin: 0 0 4px; }
 .empty-reps b { color: var(--text); }

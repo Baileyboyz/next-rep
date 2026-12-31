@@ -2,6 +2,10 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-31 — Whole notes visible (approved, published)
+
+- Add Note boxes (lift, reps, workout) grow to show the whole note; Return closes the keyboard. History rows show the full note on its own lines instead of cutting it off. Cache v217.
+
 ## 2026-12-31 — Coaching library; no-haste progression (approved, published)
 
 - New `coachlib.js`: about 200 original lines in common North American coaching style (rating lines, 20 note themes, rotating focus cues by movement type). Coach now shows on every exercise, with or without notes.
