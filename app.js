@@ -1268,7 +1268,7 @@
             <span class="card-title" role="heading" aria-level="1" id="lt-${l.id}">${esc(l.name)}${pr ? ' <span class="pr-badge">PR</span>' : ''}</span>
             <span class="card-sub">${last ? `Last: ${esc(fmtSets(last.sets) + handTxt(l))}` : 'No sessions yet'}</span>
           </span>
-          ${best ? `<span class="pct lift-e1" aria-label="Estimated 1RM ${esc(fmtW(best.e1) + handTxt(l))}"><span class="e1-label">Est. 1RM${l.perHand ? ' / hand' : ''}</span>${fmtNum(best.e1)}<small>${unitLabel()}</small></span>` : ''}
+          ${best ? `<span class="pct lift-e1 ind-rm-n" aria-label="Estimated 1RM ${esc(fmtW(best.e1) + handTxt(l))}"><span class="e1-label ind-rm">Est. 1RM${l.perHand ? ' / hand' : ''}</span>${fmtNum(best.e1)}<small>${unitLabel()}</small></span>` : ''}
         </span>
         <span class="card-foot">
           <span>${last ? `Last logged ${esc(relDays(last.date))} · ${esc(fmtDate(last.date))}` : 'Log your first session below'}</span>
@@ -1298,12 +1298,12 @@
     return `<div class="card-body">${tabs}${tools}
       ${l.notes ? `<p class="lift-notes">${I.note}<span>${esc(l.notes)}</span></p>` : ''}
       <div class="reps-wrap">
-        <div class="best-chips">${rms.map((m) => `<div class="best-chip"><span class="n">${fmtNum(m.kg)}<small>${unitLabel()}</small></span><span class="m">${m.reps}RM · ${esc(fmtShort(m.date))}</span></div>`).join('')}</div>
+        <div class="best-chips">${rms.map((m) => `<div class="best-chip rm"><span class="n">${fmtNum(m.kg)}<small>${unitLabel()}</small></span><span class="m"><b class="ind-rm">${m.reps}RM</b> · ${esc(fmtShort(m.date))}</span></div>`).join('')}</div>
         ${renderLiftChart(ranked)}
         <h3 class="sub-h">History</h3>
         <ul class="rep-list prog-list" data-hold="sessions" data-owner="${l.id}">${hist.map((e) => `<li class="prog-item" data-prog="${e.id}"><button type="button" class="prog-del" data-act="swipe-del" data-id="${e.id}" tabindex="-1" aria-hidden="true"><span>Delete</span></button>
           <button class="prog-row rep-row" data-act="edit-session" data-lift="${l.id}" data-session="${e.id}">
-            <span class="rep-n lift-n">${fmtNum(e.e1)}<small>e1RM</small></span>
+            <span class="rep-n lift-n">${fmtNum(e.e1)}<small class="ind-rm">e1RM</small></span>
             <span class="rep-text">
               <span class="rep-m">${esc(fmtSets(e.sets) + handTxt(l))}</span>
               <span class="rep-badges">${e.status === 'pr' ? '<span class="pr-badge">1RM PR</span>' : e.status === 'first' ? '<span class="first-badge">First log</span>' : ''}${e.repPRs.map((r) => `<span class="pr-badge alt">${r}RM PR</span>`).join('')}</span>
@@ -1480,7 +1480,7 @@
       }).filter(Boolean);
       const preview = () => {
         const s = readSets();
-        root.querySelector('#e1Prev').innerHTML = s.length ? `Est. 1RM from these sets: <b>${esc(fmtW(Math.max(...s.map((x) => e1rm(x.kg, x.reps)))) + handTxt(l))}</b>` : '';
+        root.querySelector('#e1Prev').innerHTML = s.length ? `<span class="ind-rm">Est. 1RM</span> from these sets: <b class="ind-rm">${esc(fmtW(Math.max(...s.map((x) => e1rm(x.kg, x.reps)))) + handTxt(l))}</b>` : '';
       };
       box.addEventListener('input', preview);
       box.addEventListener('click', (ev) => {
@@ -1978,6 +1978,10 @@
 
   /* ---------- Benchmark WODs: render ---------- */
   const findWod = (id) => state.wods.find((w) => w.id === id);
+  // Conventional training terms keep their own fixed colours, whatever the highlight colour is.
+  const TERMS = /\b(AMRAP|EMOM|Tabata|For time|rounds for time|reps for time|As many rounds as possible|Every minute on the minute)\b/gi;
+  const terms = (html) => html.replace(TERMS, '<span class="ind-fmt">$1</span>');
+  const rxTag = (rx) => `<span class="${rx ? 'ind-rx' : 'ind-sc'}">${rx ? 'Rx' : 'Scaled'}</span>`;
   const rxText = (w) => (w.rxKg.length ? `${w.rxLabel ? esc(w.rxLabel) + ' ' : ''}${w.rxKg.map(fmtNum).join(' / ')}\u00a0${unitLabel()}` : '');
 
   function wodCapsule(w) {
@@ -1986,7 +1990,7 @@
     const score = fmtScore(w, b);
     const html = capsule(w, 'wods', pct, score, `best ${fmtScore(w, b, true)}${b.rx ? '' : ' scaled'}${pct === null ? '' : `, ${pct} percent of target`}`, pr);
     const out = html.replace('cap-val none', 'cap-val'); // a score without a target still reads as a result
-    return b.rx ? out : out.replace('</span></span>\n    </button>', '</span><span class="cap-tag">Scaled</span></span>\n    </button>');
+    return b.rx ? out : out.replace('</span></span>\n    </button>', '</span><span class="cap-tag ind-sc">Scaled</span></span>\n    </button>');
   }
 
   function renderWodsPage() {
@@ -2016,14 +2020,14 @@
             <span class="card-title" role="heading" aria-level="1" id="wt-${w.id}">${esc(w.name)}${recentWodPR(w) ? ' <span class="pr-badge">PR</span>' : ''}</span>
             <span class="card-sub">${last ? `Last done ${esc(relDays(last.date))}` : 'No results yet'}</span>
           </span>
-          ${b ? `<span class="pct lift-e1 wod-best"><span class="e1-label">Best${b.rx ? ' Rx' : ' scaled'}</span>${esc(fmtScore(w, b))}</span>` : ''}
+          ${b ? `<span class="pct lift-e1 wod-best"><span class="e1-label">Best ${rxTag(b.rx)}</span>${esc(fmtScore(w, b))}</span>` : ''}
         </span>
         ${w.target ? `<span class="progress" role="progressbar" aria-label="Progress to target" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct || 0}"><span style="width:${pct || 0}%"></span></span>
         <span class="progress-meta"><span>Target <b>${esc(fmtTarget(w))}</b></span><span class="next">${pct === null ? 'Log a result to see progress' : pct === 100 ? '<b>Target met</b>' : `<b>${pct}%</b>`}</span></span>` : ''}
       </div>
       ${coachBar('wods', w)}
       <div class="card-body">
-        <div class="wod-desc">${w.workout ? `<p>${esc(w.workout)}</p>` : '<p class="muted-inline">No description yet. Add one in Workout settings.</p>'}
+        <div class="wod-desc">${w.workout ? `<p>${terms(esc(w.workout))}</p>` : '<p class="muted-inline">No description yet. Add one in Workout settings.</p>'}
           ${w.rxKg.length ? `<p class="wod-rx"><span>Rx</span> ${rxText(w)}</p>` : ''}
           ${w.notes ? `<p class="lift-notes">${I.note}<span>${esc(w.notes)}</span></p>` : ''}</div>
         <div class="card-toolbar lift-toolbar">
@@ -2032,13 +2036,13 @@
           <button class="btn sm ghost push" data-act="edit-wod" data-wod="${w.id}">Workout settings</button>
         </div>
         ${!ranked.length ? '<div class="empty-reps"><p><b>No results yet.</b></p><p>Log your score after the workout. The first one sets your baseline, and later bests get a PR badge.</p></div>' : `<div class="reps-wrap">
-          <div class="best-chips">${chip(rx, 'Best Rx')}${chip(sc, 'Best scaled')}</div>
+          <div class="best-chips">${chip(rx, `Best ${rxTag(true)}`)}${chip(sc, `Best ${rxTag(false)}`)}</div>
           ${renderWodChart(w, ranked)}
           <h3 class="sub-h">History</h3>
           <ul class="rep-list prog-list" data-hold="results" data-owner="${w.id}">${ranked.slice().reverse().map((e) => `<li class="prog-item" data-prog="${e.id}"><button type="button" class="prog-del" data-act="swipe-del" data-id="${e.id}" tabindex="-1" aria-hidden="true"><span>Delete</span></button><button class="prog-row rep-row" data-act="edit-result" data-wod="${w.id}" data-result="${e.id}">
             <span class="rep-text">
-              <span class="rep-m">${esc(fmtScore(w, e, true))} <span class="muted-inline">· ${e.rx ? 'Rx' : 'Scaled'}${w.type !== 'load' && e.kg ? ` · ${esc(fmtW(e.kg))}` : ''}</span></span>
-              <span class="rep-badges">${e.status === 'pr' ? `<span class="pr-badge">${e.rx ? 'PR' : 'Scaled PR'}</span>` : e.status === 'first' ? `<span class="first-badge">First ${e.rx ? 'Rx' : 'scaled'}</span>` : ''}</span>
+              <span class="rep-m">${esc(fmtScore(w, e, true))} <span class="muted-inline">· ${rxTag(e.rx)}${w.type !== 'load' && e.kg ? ` · ${esc(fmtW(e.kg))}` : ''}</span></span>
+              <span class="rep-badges">${e.status === 'pr' ? `<span class="pr-badge">${e.rx ? 'PR' : 'Scaled PR'}</span>` : e.status === 'first' ? `<span class="first-badge">First&nbsp;${rxTag(e.rx)}</span>` : ''}</span>
               <span class="rep-d">${esc(fmtDate(e.date))}${e.note ? ' · ' + esc(e.note) : ''}</span>
             </span><span class="row-edit">${I.pencil}<span class="sr">Edit</span></span></button></li>`).join('')}</ul><p class="hint-line prog-hint">Swipe left to delete.</p>
         </div>`}
@@ -3612,7 +3616,7 @@
       <button type="button" class="btn primary block plan-add" data-act="plan-add">${I.plus} Add a movement</button>
       ${any || !state.routines.length ? '' : '<button type="button" class="btn block rt-save" data-act="nav" data-view="routines">Choose a routine</button>'}
       ${planToday().wod ? `<section class="card tb-card tb-planwod"><div class="tb-planhead"><h2 class="rec-title">Workout</h2><button type="button" class="icon-btn" data-act="plan-wod-x" aria-label="Remove workout">✕</button></div>
-        <p class="tb-wodhead">${wodHead(planToday().wod)}</p><p class="tb-wodlist">${esc(planToday().wod.text)}</p><p class="tb-note">${wodHow(planToday().wod)}</p>
+        <p class="tb-wodhead">${terms(wodHead(planToday().wod))}</p><p class="tb-wodlist">${esc(planToday().wod.text)}</p><p class="tb-note">${wodHow(planToday().wod)}</p>
         <button type="button" class="btn primary block" data-act="plan-wod">Start workout timer</button></section>` : ''}
       ${sessions.map(sessionCard).join('')}
       ${loose.length ? `<ul class="plan-list prog-list" data-hold="plan">${loose.map(planCard).join('')}</ul>` : ''}
@@ -4489,7 +4493,7 @@
     g.el.classList.toggle('go', !ready);
     g.el.innerHTML = `<div class="guide-bar" role="progressbar" aria-label="Session progress" aria-valuemin="0" aria-valuemax="${g.steps.length}" aria-valuenow="${g.i}"><i style="width:${(g.i / g.steps.length) * 100}%"></i></div>
       <p class="timer-name">Movement ${order.indexOf(step.m) + 1} of ${moves}</p>
-      ${step.wod ? `<p class="timer-set">Timed workout</p><p class="guide-what">${ready ? (g.resting ? 'Rest · ' : 'Get ready · ') : ''}${wodHead(step.wod)}</p><p class="tb-wodlist">${esc(step.wod.text)}</p>` : `<img class="guide-fig" src="${MOVING.includes(step.x.key) && !g.paused && !reducedMotion() ? `./figs/${step.x.key}_move.webp` : figOf(step.x)}" alt="">
+      ${step.wod ? `<p class="timer-set">Timed workout</p><p class="guide-what">${ready ? (g.resting ? 'Rest · ' : 'Get ready · ') : ''}${terms(wodHead(step.wod))}</p><p class="tb-wodlist">${esc(step.wod.text)}</p>` : `<img class="guide-fig" src="${MOVING.includes(step.x.key) && !g.paused && !reducedMotion() ? `./figs/${step.x.key}_move.webp` : figOf(step.x)}" alt="">
       <p class="timer-set" aria-live="polite">${esc(shortName(step.x))}</p>
       <p class="guide-what">${ready ? (g.resting ? 'Rest · ' : 'Get ready · ') : ''}${step.timed ? `${isStretch(step.x) || isPilates(step.x) ? 'Hold ' : ''}${step.amount} seconds` : step.open ? esc(step.x.workout || 'Do the workout, then tap Done') : `${step.amount} ${step.x.key.endsWith('hundred') ? 'beats' : step.set ? (step.amount === 1 ? (step.unit || 'reps').replace(/s$/, '') : step.unit || 'reps') : 'slow reps'}${step.every ? ` every ${step.every} seconds` : ''}`}${extra ? ` · ${extra}` : ''}</p>
 `}
@@ -4932,7 +4936,7 @@
       if (b === 'wod' && d.wod) {
         const w = d.wod; const box = (f, label, v) => `<label class="tb-num"><input type="number" inputmode="numeric" min="1" max="${f === 'rounds' ? 50 : 180}" step="1" value="${v}" data-tbw="${f}" aria-label="${label}"><span>${label.toLowerCase()}</span></label>`;
         top = `<div class="tb-chips tb-formats" role="group" aria-label="Workout format">${TB.FORMATS.map(([k, l]) => tbChip('format', k, l, w.format === k)).join('')}</div>
-          <p class="tb-wodhead">${wodHead(w)}</p><p class="tb-note">${wodHow(w)}</p>
+          <p class="tb-wodhead">${terms(wodHead(w))}</p><p class="tb-note">${wodHow(w)}</p>
           <div class="tb-row">${w.format === 'time' ? box('rounds', 'Rounds', w.rounds) : ''}${box('minutes', 'Minutes', w.minutes)}<button type="button" class="btn sm tb-timer" data-act="tb" data-op="timer">Start workout timer</button></div>`;
       }
       return `<section class="card tb-card"><h2 class="rec-title">${b === 'flow' && d.style === 'stretch' ? 'Stretches' : title}</h2>${top}${body}</section>`;
@@ -5087,7 +5091,7 @@
       <button type="button" class="prog-row cat-head sess-toggle" data-act="plan-sess" data-id="${g.id}" aria-expanded="${open}" aria-keyshortcuts="Delete"><span><b>${esc(g.name)}</b><small>${meta}</small></span><span class="chev">${I.chev}</span></button>
       <div class="sess-body" ${open ? '' : 'hidden'}>
         ${isGuided({ items }) ? `<button type="button" class="btn primary block" data-act="plan-follow" data-id="${g.id}">Start</button>` : ''}
-        ${g.wod ? `<div class="sess-wod"><p class="tb-wodhead">${wodHead(g.wod)}</p><p class="tb-wodlist">${esc(g.wod.text)}</p><p class="tb-note">${wodHow(g.wod)}</p><button type="button" class="btn block" data-act="plan-wod" data-id="${g.id}">Start workout timer</button></div>` : ''}
+        ${g.wod ? `<div class="sess-wod"><p class="tb-wodhead">${terms(wodHead(g.wod))}</p><p class="tb-wodlist">${esc(g.wod.text)}</p><p class="tb-note">${wodHow(g.wod)}</p><button type="button" class="btn block" data-act="plan-wod" data-id="${g.id}">Start workout timer</button></div>` : ''}
         ${items.length ? `<ul class="plan-list prog-list" data-hold="plan">${items.map(planCard).join('')}</ul>` : ''}
       </div></li></ul>`;
   }

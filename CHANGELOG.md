@@ -2,6 +2,10 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-31 — Colour-coded training indicators (approved, published)
+
+- Fixed colours, separate from the highlight colour: PR gold, rep max (1RM, e1RM, 3RM) purple, Rx teal, Scaled silver, For time / AMRAP / EMOM coral. Darker shades in Light. Cache v196.
+
 ## 2026-12-31 — Coach, Log and Info symbols (approved, published)
 
 - A whistle on Coach, a clipboard on Log and an i in a circle on Info, beside the words (stacked on Plan Today cards). Cache v195.

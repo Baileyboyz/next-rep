@@ -1388,3 +1388,18 @@ ul.wk-tools { list-style: none; padding: 0; margin-bottom: 0; }
 [data-act=coach].block { display: flex; }
 .lift-tabs .tab svg, [data-act=coach] svg { width: 18px; height: 18px; flex: none; }
 [data-act=coach].coach-mini { flex-direction: column; gap: 2px; min-height: 48px; padding: 4px 6px; font-size: 12px; }
+
+/* Training indicators: fixed colours, separate from the highlight colour */
+:root { --ind-pr: #ffc933; --ind-rm: #b9a2ff; --ind-rx: #3fdcc0; --ind-sc: #c5ccd6; --ind-fmt: #ff8a80; }
+:root[data-theme="light"] { --ind-rm: #6a3fc4; --ind-rx: #00695c; --ind-sc: #55606e; --ind-fmt: #b3362b; }
+.pr-badge { background: var(--ind-pr); color: #2a1d00; }
+.pr-badge.alt { background: transparent; color: var(--ind-pr); box-shadow: inset 0 0 0 1.5px var(--ind-pr); }
+:root[data-theme="light"] .pr-badge.alt { color: #7a5500; box-shadow: inset 0 0 0 1.5px #a87600; }
+.toast.pr { border-color: color-mix(in srgb, var(--ind-pr) 60%, transparent); }
+.ind-rm, .lift-e1 .e1-label.ind-rm { color: var(--ind-rm); }
+.ind-rm-n, .best-chip.rm .n { color: var(--ind-rm); }
+.ind-rx, .wod-rx span.ind-rx { color: var(--ind-rx); font-weight: 700; }
+.wod-rx > span:first-child { background: color-mix(in srgb, var(--ind-rx) 16%, transparent); color: var(--ind-rx); }
+.ind-sc, .cap-tag.ind-sc { color: var(--ind-sc); font-weight: 700; }
+.ind-fmt, .wod-rx span.ind-fmt { color: var(--ind-fmt); font-weight: 700; }
+.rep-n small.ind-rm { color: var(--ind-rm); }
