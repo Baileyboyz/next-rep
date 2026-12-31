@@ -2,6 +2,16 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2026-12-31 — Coach button (approved, published)
+
+- A Coach button on each skill, exercise, lift, machine and workout page, and on Plan Today cards: your own tip, themes that keep coming up in your notes, and your latest notes. Works offline.
+- The screen before Begin lists Coach notes for that session; your tip also shows during each movement.
+- The finish screen has an optional note for next time on each exercise. Cache v192.
+
+## 2026-12-31 — Fairer estimated one-rep max (approved, published)
+
+- Sets of more than 12 reps no longer inflate the estimated one-rep max; they count at the weight lifted. Sets are still logged in full. Settings now stays open while you pick an import file. Cache v191.
+
 ## 2026-12-31 — Symbols above section names (approved, published)
 
 - A small symbol now sits above each of the eight section names in the top bar, for comparison with the live app. Names are unchanged; names and symbols are now bright white, with the current section in the highlight colour. Cache v189.

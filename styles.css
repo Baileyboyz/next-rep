@@ -1366,3 +1366,18 @@ ul.wk-tools { list-style: none; padding: 0; margin-bottom: 0; }
 .topbar .topnav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 48px; line-height: 1.1; }
 .topnav button svg { width: 20px; height: 20px; flex: none; }
 .topbar .topnav button:not(.on) { color: var(--text); }
+
+/* Coach */
+.coach-bar { display: grid; gap: 6px; padding: 0 16px 4px; }
+.coach-tip { margin: 0; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--accent-dim); border-radius: 8px; font-size: 14px; text-align: left; }
+.coach-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; text-align: left; }
+.coach-list li { padding: 8px 12px; border: 1px solid var(--border); border-radius: 12px; }
+.coach-list p { margin: 4px 0; font-size: 14px; }
+.coach-list small, .coach-n { color: var(--text-2); font-size: 12.5px; }
+.coach-mini { flex: none; align-self: center; min-height: 36px; padding: 0 8px; }
+.coach-pre { width: 100%; border: 1px solid var(--border); border-radius: 12px; padding: 0 12px; text-align: left; }
+.coach-pre summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; cursor: pointer; list-style: none; }
+.coach-pre summary::-webkit-details-marker { display: none; }
+.coach-pre summary svg { width: 18px; height: 18px; flex: none; }
+.coach-pre .coach-tip { margin-bottom: 8px; }
+.guide-review input.guide-note { margin-top: 8px; }

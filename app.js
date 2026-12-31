@@ -389,7 +389,7 @@
   const EPS = 0.01;
 
   // Estimated 1RM (Epley). A single is its own 1RM.
-  const e1rm = (kg, reps) => (reps <= 1 ? kg : kg * (1 + reps / 30));
+  const e1rm = (kg, reps) => (reps <= 1 || reps > 12 ? kg : kg * (1 + reps / 30)); // long sets overstate a one-rep max
   const sessionE1 = (s) => Math.max(0, ...s.sets.map((x) => e1rm(x.kg, x.reps)));
   const sessionTop = (s) => Math.max(0, ...s.sets.map((x) => x.kg));
 
@@ -400,6 +400,7 @@
       key: String(l.key || ''),
       name: String(l.name || 'Untitled lift'),
       notes: String(l.notes || ''),
+      ...(l.tip ? { tip: String(l.tip) } : {}),
       perHand: !!l.perHand, // weights are for one dumbbell
       ...(l.machine ? { machine: true } : {}), // shown under Machines instead of Lifts; absent on ordinary lifts
       howTo: typeof l.howTo === 'string' ? l.howTo : null, // null = use the default from liftguide.js
@@ -517,6 +518,7 @@
         rxKg: (Array.isArray(w.rxKg) ? w.rxKg : []).map((k) => posNum(k, 1000)).filter((k) => k !== null).slice(0, 2),
         rxLabel: String(w.rxLabel || ''), target: posNum(w.target, 1e6),
       });
+      if (w.tip) o.tip = String(w.tip);
       o.results = (Array.isArray(w.results) ? w.results : []).map((x) => ({
         id: x.id || uid(), date: String(x.date || todayISO()).slice(0, 10), seconds: wholeNum(x.seconds), rounds: wholeNum(x.rounds),
         reps: wholeNum(x.reps), kg: posNum(x.kg, 1000), rx: x.rx !== false, note: String(x.note || ''), feel: feelOf(x.feel), ...(x.routine ? { routine: true } : {}), ...(Number(x.secs) > 0 ? { secs: Math.min(900, Math.round(Number(x.secs))) } : {}),
@@ -689,6 +691,7 @@
         ...(typeof sk.logBox === 'boolean' ? { logBox: sk.logBox } : {}),
         ...(typeof sk.lowerBox === 'boolean' ? { lowerBox: sk.lowerBox } : {}),
         description: String(sk.description || ''),
+        ...(sk.tip ? { tip: String(sk.tip) } : {}),
         movements: Array.isArray(sk.movements) ? sk.movements.map(String)
           : (SEEDS[key] ? SEEDS[key]().movements : []),
         stages: (Array.isArray(sk.stages) ? sk.stages : []).map((s) => ({
@@ -1054,6 +1057,7 @@
           <span>${lp ? `Last trained ${esc(relDays(lp))} · ${esc(fmtDate(lp))}` : 'Log your first set below'}</span>
         </span>
       </div>
+      ${coachBar('skills', sk)}
       <div class="card-body">${tabs}${body}</div>
     </section>`;
   }
@@ -1086,6 +1090,7 @@
           <span>${best.length ? 'Best: ' + best.map((b) => `<b>${b.reps}</b> ${esc(b.movement)}${esc(fmtExtra(b))}`).join(' · ') : 'No reps logged yet'}</span>
         </span>
       </div>
+      ${coachBar('skills', sk)}
       ${renderBody(sk, tab, lp)}
     </section>`;
   }
@@ -1266,6 +1271,7 @@
           <span>${last ? `Last logged ${esc(relDays(last.date))} · ${esc(fmtDate(last.date))}` : 'Log your first session below'}</span>
         </span>
       </div>
+      ${coachBar('lifts', l)}
       ${renderLiftBody(l)}
     </section>`;
   }
@@ -2012,6 +2018,7 @@
         ${w.target ? `<span class="progress" role="progressbar" aria-label="Progress to target" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct || 0}"><span style="width:${pct || 0}%"></span></span>
         <span class="progress-meta"><span>Target <b>${esc(fmtTarget(w))}</b></span><span class="next">${pct === null ? 'Log a result to see progress' : pct === 100 ? '<b>Target met</b>' : `<b>${pct}%</b>`}</span></span>` : ''}
       </div>
+      ${coachBar('wods', w)}
       <div class="card-body">
         <div class="wod-desc">${w.workout ? `<p>${esc(w.workout)}</p>` : '<p class="muted-inline">No description yet. Add one in Workout settings.</p>'}
           ${w.rxKg.length ? `<p class="wod-rx"><span>Rx</span> ${rxText(w)}</p>` : ''}
@@ -2776,6 +2783,48 @@
   }
 
   /* ---------- Sheet (in-page dialog) ---------- */
+  /* ---------- Coach: your own notes, pulled together for next time ---------- */
+  const COACH_THEMES = [
+    ['Depth', /\bdeep|\bdepth|parallel/i], ['Heels and feet', /\bheels?\b|\bfeet\b|\btoes? (&|and) heels?/i], ['Jump and drive', /\bjump(ing)?\b(?! rope)|hip drive|drive (up|with)/i],
+    ['Elbows', /\belbows?\b/i], ['Shoulders and mobility', /shoulders?\b(?! press| tap)|mobility/i], ['Back position', /back (flat|straight|round)|round(ed|ing) back|chest up/i],
+    ['Knees', /\bknees? (out|in|cav)/i], ['Grip', /\bgrip\b(?! push| press)/i], ['Breathing and bracing', /breath|brac(e|ing)/i], ['Control and tempo', /control|\bslow|\bpause/i],
+    ['Form and technique', /\bform\b|techni(que|cal)/i], ['Room to go heavier', /heavier|go(ne)? higher|too easy|do(ing)? more/i], ['Weight felt heavy', /too heavy|very heavy|couldn.?t|failed/i],
+  ];
+  const coachNotes = (x) => [
+    ...(x.sessions || []), ...(x.bestReps || []), ...(x.results || []),
+    ...(x.stages || []).map((st) => ({ date: st.completedAt || '', note: st.notes })),
+  ].map((e) => ({ date: e.date || '', note: String(e.note || '').trim() }))
+    .filter((e) => e.note && !/^(each side|\d+ seconds a set)$/i.test(e.note))
+    .sort((a, b) => b.date.localeCompare(a.date));
+  function coachThemes(notes) {
+    return COACH_THEMES.map(([name, re]) => {
+      const hits = notes.filter((e) => re.test(e.note)); if (!hits.length) return null;
+      // Advice to yourself ("work on…", "should…") says more than a remark that it went well.
+      const all = hits.flatMap((e) => e.note.split(/(?<=[.!?…])\s+|\s*\|\s*|\s+[-–—]\s+/).filter((t) => re.test(t)).map((t) => ({ t: t.trim(), date: e.date })));
+      const pick = all.find((c) => /work on|keep|need|should|remember|not |continue|watch|imperative|don.?t|try/i.test(c.t)) || all[0] || { t: hits[0].note, date: hits[0].date };
+      return { name, n: hits.length, date: pick.date, said: pick.t };
+    }).filter(Boolean).sort((a, b) => b.n - a.n || b.date.localeCompare(a.date)).slice(0, 4);
+  }
+  const hasCoach = (x) => !!(x.tip || coachNotes(x).length);
+  function coachHTML(x) {
+    const notes = coachNotes(x); const themes = coachThemes(notes);
+    const day = (d) => (d ? `<small>${esc(fmtDate(d))}</small>` : '');
+    return `${themes.length ? `<h3 class="sheet-sub">What keeps coming up</h3><ul class="coach-list">${themes.map((t) => `<li><b>${t.name}</b> <span class="coach-n">${t.n === 1 ? 'once' : `${t.n} times`}</span><p>${esc(t.said)}</p>${day(t.date)}</li>`).join('')}</ul>` : ''}
+      ${notes.length ? `<h3 class="sheet-sub">Latest notes</h3><ul class="coach-list">${notes.slice(0, 3).map((e) => `<li><p>${esc(e.note)}</p>${day(e.date)}</li>`).join('')}</ul>` : '<p class="muted">No notes yet. Add one when you log this, and it will show here next time.</p>'}`;
+  }
+  function coachSheet(kind, id) {
+    const x = state[kind].find((y) => y.id === id); if (!x) return;
+    openSheet(`<h2 id="sheetTitle">Coach: ${esc(shortName(x))}</h2>
+      <label class="field"><span>My tip (always shown first)</span><textarea id="coach-tip" rows="2" maxlength="300" placeholder="e.g. Keep heels flat">${esc(x.tip || '')}</textarea></label>
+      ${coachHTML(x)}
+      <div class="sheet-actions"><button type="button" class="btn" data-x="cancel">Close</button><button type="button" class="btn primary" data-x="ok">Save tip</button></div>`, (root) => {
+      root.querySelector('[data-x=cancel]').onclick = closeSheet;
+      root.querySelector('[data-x=ok]').onclick = () => { const v = root.querySelector('#coach-tip').value.trim(); if (v) x.tip = v; else delete x.tip; save(); closeSheet(); render(); };
+    });
+  }
+  const coachBtn = (kind, x, cls) => `<button type="button" class="btn sm ${cls}" data-act="coach" data-kind="${kind}" data-id="${x.id}" aria-label="Coach for ${esc(shortName(x))}">Coach</button>`;
+  const coachBar = (kind, x) => `<div class="coach-bar">${coachBtn(kind, x, 'block coach-btn')}${x.tip ? `<p class="coach-tip">${esc(x.tip)}</p>` : ''}</div>`;
+
   function openSheet(html, onMount) {
     $('#sheetBody').innerHTML = html;
     $('#sheet').hidden = false;
@@ -3478,9 +3527,11 @@
     const own = it.kind === 'lifts' && it.build ? !!it.start : !!it.my;
     const done = logged ? (it.kind === 'lifts' ? fmtSets(logged.sets) + handTxt(x) : it.kind === 'skills' ? `${logged.movement}, ${fmtWork(logged)}${fmtExtra(logged)}` : fmtScore(x, logged, true)) : '';
     return `<li class="prog-item plan-item" data-prog="${it.id}"><button type="button" class="prog-del" data-act="plan-remove" data-id="${it.id}" tabindex="-1" aria-hidden="true"><span>Remove</span></button><div class="prog-row card plan-card" tabindex="0" role="group" aria-label="${esc(shortName(x))}" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Delete">
-      <div class="plan-head"><h2><button type="button" class="plan-toggle" data-act="plan-toggle" data-id="${it.id}" aria-expanded="${planOpen.has(it.id)}" aria-controls="plan-body-${it.id}"><img src="${figOf(x)}" alt="" width="48" height="48"><span><b>${esc(shortName(x))}</b><small class="${logged ? 'done' : ''}">${logged ? `${I.check} Logged: ${esc(done)}` : target}</small></span>${I.chev}</button></h2>${favBtn(favId(it.kind, x), shortName(x), 'fav')}</div>
+      <div class="plan-head"><h2><button type="button" class="plan-toggle" data-act="plan-toggle" data-id="${it.id}" aria-expanded="${planOpen.has(it.id)}" aria-controls="plan-body-${it.id}"><img src="${figOf(x)}" alt="" width="48" height="48"><span><b>${esc(shortName(x))}</b><small class="${logged ? 'done' : ''}">${logged ? `${I.check} Logged: ${esc(done)}` : target}</small></span>${I.chev}</button></h2>${hasCoach(x) ? coachBtn(it.kind, x, 'coach-mini') : ''}${favBtn(favId(it.kind, x), shortName(x), 'fav')}</div>
       <div class="plan-body" id="plan-body-${it.id}" ${planOpen.has(it.id) ? '' : 'hidden'}>
       <button type="button" class="btn sm block plan-how" data-act="ex-how" data-kind="${it.kind}" data-id="${x.id}">How to do it</button>
+      ${hasCoach(x) ? '' : coachBtn(it.kind, x, 'block')}
+      ${x.tip ? `<p class="coach-tip">${esc(x.tip)}</p>` : ''}
       <p class="plan-last">${p.last ? `<b>Last trained (${esc(agoText(p.last.date))}):</b> ${esc(p.last.text)}${p.last.feel ? ` · felt ${feelText(p.last.feel)}` : ''}` : '<b>No history yet</b>'}</p>
       ${p.best ? `<p class="plan-meta">${esc(p.best)}</p>` : ''}
       <div class="plan-target"><span>${own ? 'Your target' : 'Aim for'}</span><strong>${target}</strong></div>
@@ -4346,7 +4397,7 @@
     return `<p class="hint-line">Change anything that was different.</p><ul class="guide-review">${list.map(({ s, sets }) => {
       const lift = state.lifts.some((y) => y.id === s.x.id);
       const box = (f, label, v, mode = 'numeric') => `<label><span>${label}</span><input type="number" min="0" step="any" inputmode="${mode}" data-r="${f}" value="${v}" data-was="${v}" aria-label="${label} for ${esc(shortName(s.x))}"></label>`;
-      return `<li data-m="${s.m}"><b>${esc(shortName(s.x))}</b><div>${box('sets', 'Sets', sets.size)}${box('amount', s.timed ? 'Seconds' : 'Reps', s.amount)}${lift ? box('kg', unitLabel(), s.kg ? round1(kgToDisplay(s.kg)) : '', 'decimal') : ''}</div></li>`;
+      return `<li data-m="${s.m}"><b>${esc(shortName(s.x))}</b><div>${box('sets', 'Sets', sets.size)}${box('amount', s.timed ? 'Seconds' : 'Reps', s.amount)}${lift ? box('kg', unitLabel(), s.kg ? round1(kgToDisplay(s.kg)) : '', 'decimal') : ''}</div><input type="text" class="guide-note" data-r="note" maxlength="300" placeholder="Note for next time (optional)" aria-label="Note for ${esc(shortName(s.x))}"></li>`;
     }).join('')}</ul>`;
   }
   function guideDraw() {
@@ -4355,7 +4406,9 @@
       const n = new Set(g.steps.map((s) => s.m)).size;
       g.el.innerHTML = `<p class="timer-set">${esc(g.title)}</p><p class="guide-sum">${n} ${n === 1 ? 'movement' : 'movements'}. It plays through by itself; pause whenever you like.</p>
         <p class="guide-what">Reset time between movements</p><div class="seg guide-gaps" role="group" aria-label="Reset time between movements">${GAPS.map((v) => `<button type="button" data-g="gap" data-v="${v}" class="${v === guideGap() ? 'on' : ''}" aria-pressed="${v === guideGap()}">${v} s</button>`).join('')}</div>
-        <button type="button" class="btn primary block" data-g="begin">Begin</button><button type="button" class="btn block" data-g="discard">Cancel</button>`;
+        <button type="button" class="btn primary block" data-g="begin">Begin</button><button type="button" class="btn block" data-g="discard">Cancel</button>
+        ${[...new Map(g.steps.filter((st) => !st.wod && hasCoach(st.x)).map((st) => [st.x.id, st.x])).values()].map((x) => `<details class="coach-pre"><summary><b>Coach: ${esc(shortName(x))}</b>${I.chev}</summary>${x.tip ? `<p class="coach-tip">${esc(x.tip)}</p>` : ''}${coachHTML(x)}</details>`).join('')}`;
+      g.el.classList.add('review');
       return;
     }
     if (g.phase === 'end') {
@@ -4368,6 +4421,7 @@
       g.el.classList.add('review'); g.feel = mountFeel(g.el, '');
       return;
     }
+    g.el.classList.remove('review');
     const step = g.steps[g.i]; const ready = g.phase === 'ready';
     const order = [...new Set(g.steps.map((s) => s.m))]; const moves = order.length;
     const cue = (/^- (.+)$/m.exec(step.x.stages ? exerciseHowTo(step.x) : liftGuide(step.x).howTo || '') || [])[1] || '';
@@ -4382,6 +4436,7 @@
 `}
       <p class="timer-clock"></p>
       <p class="timer-sub">${esc(step.wod ? wodHow(step.wod) : cue)}</p>
+      ${!step.wod && step.x.tip ? `<p class="coach-tip">${esc(step.x.tip)}</p>` : ''}
       <p class="timer-next">${next ? `Next: ${next.wod ? 'Timed workout' : esc(next.m === step.m ? [next.side || shortName(next.x), next.side ? '' : `set ${next.s + 1}`].filter(Boolean).join(', ') : shortName(next.x))}` : 'Last one'}</p>
       ${ready ? '<button type="button" class="btn primary block" data-g="now">Start now</button>' : step.timed && !step.wod ? '' : `<div class="timer-actions">${step.open ? '' : '<button type="button" class="btn" data-g="more">+15 seconds</button>'}<button type="button" class="btn primary" data-g="done">Done, next</button></div>`}
       <div class="timer-actions"><button type="button" class="btn" data-g="back" ${g.i ? '' : 'disabled'}>Back</button><button type="button" class="btn" data-g="pause">${g.paused ? 'Resume' : 'Pause'}</button><button type="button" class="btn" data-g="skip">Skip</button></div>
@@ -4459,17 +4514,18 @@
       const num = (f, was, max) => (box(f) && box(f).value !== box(f).dataset.was ? Math.min(max, Math.max(0, Number(box(f).value) || 0)) : was);
       const n = Math.round(num('sets', sets.size, 20)); const amount = Math.round(num('amount', s.amount, 999));
       if (!n || !amount) return;
+      const said = ((box('note') || {}).value || '').trim(); const noted = (auto) => [auto, said].filter(Boolean).join('. ');
       const done = [...sets.values()];
       const link = (ref, entry) => { const card = g.routine && g.routine.group && planToday().items.find((y) => y.grp === g.routine.group && y.ref === ref && !y.logged); if (card) card.logged = entry.id; };
       const lift = state.lifts.find((y) => y.id === s.x.id);
       if (lift) {
         const changed = box('kg') && box('kg').value !== box('kg').dataset.was; const typed = changed ? displayToKg(Math.max(0, Number(box('kg').value) || 0)) : 0;
-        const entry = { id: uid(), date: today, note: s.timed ? `${amount} seconds a set` : '', sets: Array.from({ length: n }, (_, i) => ({ reps: s.timed ? 1 : amount, kg: changed ? typed : (done[Math.min(i, done.length - 1)].kg || 0) })), feel, routine: true };
+        const entry = { id: uid(), date: today, note: said || (s.timed ? `${amount} seconds a set` : ''), sets: Array.from({ length: n }, (_, i) => ({ reps: s.timed ? 1 : amount, kg: changed ? typed : (done[Math.min(i, done.length - 1)].kg || 0) })), feel, routine: true };
         added.push({ lift, entry }); lift.sessions.push(entry); link(lift.id, entry);
         return;
       }
       const sk = state.skills.find((y) => y.id === s.x.id); if (!sk) return;
-      const entry = { id: uid(), movement: s.movement, reps: amount, sets: cleanSets(Array(n).fill(amount)), addedKg: 0, boxIn: null, date: today, note: s.side ? 'Each side' : '', feel, routine: true };
+      const entry = { id: uid(), movement: s.movement, reps: amount, sets: cleanSets(Array(n).fill(amount)), addedKg: 0, boxIn: null, date: today, note: noted(s.side ? 'Each side' : ''), feel, routine: true };
       added.push({ sk, entry, log: sk.practiceLog.slice() });
       sk.bestReps.push(entry); markPracticed(sk, today); link(sk.id, entry);
     });
@@ -5673,7 +5729,7 @@
       root.querySelector('[data-x=csvb]').onclick = () => { closeSheet(); exportBodyCSV(); };
       root.querySelector('[data-x=csvs]').onclick = () => { closeSheet(); exportRatiosCSV(); };
       root.querySelector('[data-x=csvw]').onclick = () => { closeSheet(); exportWodsCSV(); };
-      root.querySelector('[data-x=import]').onclick = () => { closeSheet(); $('#importFile').value = ''; $('#importFile').click(); };
+      root.querySelector('[data-x=import]').onclick = () => { $('#importFile').value = ''; $('#importFile').click(); }; // Settings stays open behind the file list
       root.querySelector('[data-x=close]').onclick = closeSheet;
       root.querySelector('[data-x=x]').onclick = closeSheet;
     });
@@ -6085,6 +6141,7 @@
       }
       case 'add-wod': librarySheet('wods'); break;
       case 'edit-wod': wodSheet(b.dataset.wod); break;
+      case 'coach': coachSheet(b.dataset.kind, b.dataset.id); break;
       case 'log-wod': resultSheet(b.dataset.wod, null); break;
       case 'edit-result': resultSheet(b.dataset.wod, b.dataset.result); break;
       case 'bm-log': bmSheet(null); break;
