@@ -2,6 +2,11 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2027-01-01 — Name background choices (approved, published)
+
+- Settings > Appearance > Name background: None, Cherry Blossom, Purrfect, Puppy Love, Steel Plate, Camouflage, Carbon Fibre, Mountain Range, Compass and Map.
+- Sits behind the name and photo, in the theme colour, in Light and Dark. New file banners.css. Cache v223.
+
 ## 2027-01-01 — Name banner backgrounds: options drawn (waiting for choice)
 
 - 10 feminine and 10 masculine designs in design/banner_backgrounds.py. Owner to pick 3 feminine and 5 masculine for Settings > Appearance. No app change yet.

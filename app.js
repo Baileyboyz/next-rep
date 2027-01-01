@@ -2251,12 +2251,15 @@
   }
 
   // Your name or a short message, and a photo, at the top of the dashboard. Both are optional.
+  // Optional background behind the name and photo, in the theme colour. The art is in banners.css.
+  const BANNERS = [['', 'None'], ['cherry', 'Cherry Blossom'], ['cats', 'Purrfect'], ['dogs', 'Puppy Love'], ['steel', 'Steel Plate'], ['camo', 'Camouflage'], ['carbon', 'Carbon Fibre'], ['mountain', 'Mountain Range'], ['compass', 'Compass and Map']];
+  const banner = () => (BANNERS.some(([k]) => k === state.settings.banner) ? state.settings.banner : '');
   const NAME_MAX = 12;
   const NAME_FONTS = [['stencil', 'Stencil'], ['tall', 'Tall block'], ['block', 'Heavy block'], ['script', 'Script'], ['elegant', 'Elegant'], ['hand', 'Handwriting']];
   const myName = () => String(state.settings.myName || '').trim();
   const nameFont = () => (NAME_FONTS.some(([k]) => k === state.settings.nameFont) ? state.settings.nameFont : 'stencil');
   const myPhoto = () => (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(state.settings.myPhoto || '') ? state.settings.myPhoto : '');
-  const renderMe = () => (myName() || myPhoto() ? `<div class="me">${myPhoto() ? `<img src="${myPhoto()}" alt="Your photo" width="64" height="64">` : ''}${myName() ? `<b class="nf-${nameFont()}">${esc(myName())}</b>` : ''}</div>` : '');
+  const renderMe = () => (myName() || myPhoto() || banner() ? `<div class="me${banner() ? ` has-bg bg-${banner()}` : ''}">${myPhoto() ? `<img src="${myPhoto()}" alt="Your photo" width="64" height="64">` : ''}${myName() ? `<b class="nf-${nameFont()}">${esc(myName())}</b>` : ''}</div>` : '');
 
   // The whole photo is kept (made smaller), so its position in the circle can be changed later.
   const PHOTO_MAX = 640; const ZOOM_MAX = 4;
@@ -5885,6 +5888,8 @@
       <p class="muted">Auto follows your device’s light or dark setting.</p>
       ${swatchRow('lightAccent', 'Light colour', ACCENTS.map(([k]) => [k, ...LIGHT_ACCENTS[k]]))}
       ${swatchRow('accent', 'Dark colour', ACCENTS)}
+      <h3 class="sheet-sub">Name background</h3>
+      <div class="banner-pick" role="group" aria-label="Name background">${BANNERS.map(([k, l]) => `<button type="button" class="btn ${k === banner() ? 'on' : ''}" data-banner-pick="${k}" aria-pressed="${k === banner()}"><i class="${k ? `has-bg bg-${k}` : ''}" aria-hidden="true"></i><span>${l}</span></button>`).join('')}</div>
       </div></details>
       <details class="set-sec" name="settings"><summary><h3 class="sheet-sub">Arrange Header Categories</h3>${I.chev}</summary><div class="set-body">
       <p class="muted">Hold to move. The top of this list is the left-most button. Home is the house button in the top-right corner.</p>
@@ -5920,6 +5925,12 @@
         b.onclick = () => {
           state.settings.theme = b.dataset.themePick; save(); render();
           root.querySelectorAll('[data-theme-pick]').forEach((o) => { const on = o === b; o.classList.toggle('on', on); o.setAttribute('aria-pressed', on); });
+        };
+      });
+      root.querySelectorAll('[data-banner-pick]').forEach((b) => {
+        b.onclick = () => {
+          state.settings.banner = b.dataset.bannerPick; save(); render();
+          root.querySelectorAll('[data-banner-pick]').forEach((o) => { const on = o === b; o.classList.toggle('on', on); o.setAttribute('aria-pressed', on); });
         };
       });
       root.querySelectorAll('[data-accent-pick]').forEach((b) => {
