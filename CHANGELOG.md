@@ -2,6 +2,10 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2027-01-01 — Name smaller and top left everywhere (approved, published)
+
+- The name at the top of the dashboard is now smaller and in the top left with every background and with None. Cache v227.
+
 ## 2027-01-01 — Gym sayings for the name background (approved, published)
 
 - Added No Easy Day (worn stencil), Earn It, One More Rep and Go For It! (slight italic) to Settings > Appearance > Name background.

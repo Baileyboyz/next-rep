@@ -1334,8 +1334,9 @@ ul.wk-tools { list-style: none; padding: 0; margin-bottom: 0; }
 .sheet .info-x { float: right; margin: -4px 0 4px 8px; }
 .card-head .info-x + .card-title-row { padding-right: 46px; }
 
-/* Your name takes the highlight colour and lines up with the middle of the photo. */
-.me b { color: var(--accent); align-self: center; margin-bottom: 0; }
+/* Your name takes the highlight colour and sits in the top left. */
+.me { align-items: flex-start; }
+.me b { color: var(--accent); align-self: flex-start; margin-bottom: 0; font-size: 28px; }
 .calc-unit { margin-left: auto; margin-right: 10px; flex: none; }
 
 /* Start and Add to Plan Today, small, at the top of a session */
