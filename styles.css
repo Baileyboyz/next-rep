@@ -1302,9 +1302,9 @@ ul.wk-tools { list-style: none; padding: 0; margin-bottom: 0; }
 .me b, .me-fonts .btn b { overflow: hidden; max-width: 100%; padding: 0 6px; }
 .me-input { border: 2px solid var(--accent); caret-color: var(--accent); }
 .me-input::placeholder { color: var(--text-3); }
-/* The name sits low, so tails (g, y, p) hang just over the card below instead of being cut off. */
+/* Tails (g, y, p) are never cut off. */
 .me { position: relative; z-index: 1; pointer-events: none; margin-bottom: 8px; }
-.me b { align-self: flex-end; overflow: visible; line-height: 1.1; margin-bottom: -13px; text-shadow: 0 2px 6px rgba(0, 0, 0, .55); }
+.me b { overflow: visible; line-height: 1.1; text-shadow: 0 2px 6px rgba(0, 0, 0, .55); }
 :root[data-theme="light"] .me b { text-shadow: 0 1px 4px rgba(255, 255, 255, .7); }
 /* What you've trained least: Body Regions, Zones or Exercises */
 .due-by { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
@@ -1334,11 +1334,9 @@ ul.wk-tools { list-style: none; padding: 0; margin-bottom: 0; }
 .sheet .info-x { float: right; margin: -4px 0 4px 8px; }
 .card-head .info-x + .card-title-row { padding-right: 46px; }
 
-/* Your name takes the highlight colour. On a computer it lines up with the middle of the photo. */
-.me b { color: var(--accent); }
-@media (min-width: 700px), (hover: hover) and (pointer: fine) {
-  .me b { align-self: center; margin-bottom: 0; }
-}
+/* Your name takes the highlight colour and lines up with the middle of the photo. */
+.me b { color: var(--accent); align-self: center; margin-bottom: 0; }
+.calc-unit { margin-left: auto; margin-right: 10px; flex: none; }
 
 /* Start and Add to Plan Today, small, at the top of a session */
 .top-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin: 0 0 12px; }

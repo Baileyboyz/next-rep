@@ -2500,8 +2500,9 @@
     const used = []; for (let n = best; n > 0; n -= last[n]) used.push(last[n] * STEP);
     return { side: best * STEP, used: used.sort((x, y) => y - x) };
   }
-  function calculatorSheet() {
-    const u = unit(); const num = (v) => String(Math.round(v * 100) / 100);
+  // keep: what was typed, in kg, so switching kg/lbs inside the calculator converts it without drifting.
+  function calculatorSheet(keep = {}) {
+    const u = unit(); let maxKg = keep.maxKg || 0; let totalKg = keep.totalKg || 0; const num = (v) => String(Math.round(v * 100) / 100);
     const shown = (kg) => Math.round(kgToDisplay(kg) * 10) / 10;
     const lifts = state.lifts.filter((l) => !l.perHand && (!l.machine || l.sessions.length))
       .map((l) => ({ l, max: Math.max(0, ...rankedSessions(l).map((s) => s.e1)) }))
@@ -2509,7 +2510,7 @@
     const start = lifts.find((x) => x.l.id === state.settings.calcLift) || (state.settings.calcLift === '' ? null : lifts.find((x) => x.max));
     const barKg = (state.settings.calcBar || {})[u] || displayToKg(BARS[u][0]);
     const off = new Set((state.settings.platesOff || {})[u] || []);
-    openSheet(`<div class="sheet-head"><h2 id="sheetTitle">Calculator</h2><button type="button" class="icon-btn" data-x="close" aria-label="Close">✕</button></div>
+    openSheet(`<div class="sheet-head"><h2 id="sheetTitle">Calculator</h2><div class="unit-toggle calc-unit" role="group" aria-label="Weight unit">${[['kg', 'kg'], ['lb', 'lbs']].map(([v, t]) => `<button type="button" data-cu="${v}" aria-pressed="${u === v}" class="${u === v ? 'on' : ''}">${t}</button>`).join('')}</div><button type="button" class="icon-btn" data-x="close" aria-label="Close">✕</button></div>
       <h3 class="sheet-sub">Percentages</h3>
       <label class="field"><span>Lift</span><select id="c-lift"><option value="">Other (type a max)</option>${lifts.map(({ l }) => `<option value="${l.id}" ${start && start.l.id === l.id ? 'selected' : ''}>${esc(shortName(l))}</option>`).join('')}</select></label>
       <label class="field"><span>One-rep max (${unitLabel()})</span><input id="c-max" type="number" inputmode="decimal" min="0" step="any"></label>
@@ -2553,18 +2554,25 @@
         drawPct();
       };
       q('[data-x=close]').onclick = closeSheet;
-      q('#c-lift').onchange = () => { state.settings.calcLift = q('#c-lift').value; save(); fill(); };
-      q('#c-max').oninput = () => { q('#c-from').textContent = ''; drawPct(); };
-      q('#c-total').oninput = drawLoad;
+      q('#c-lift').onchange = () => { maxKg = 0; state.settings.calcLift = q('#c-lift').value; save(); fill(); };
+      q('#c-max').oninput = () => { maxKg = displayToKg(read('#c-max')); q('#c-from').textContent = ''; drawPct(); };
+      q('#c-total').oninput = () => { totalKg = displayToKg(read('#c-total')); drawLoad(); };
+      q('.calc-unit').onclick = (e) => {
+        const b = e.target.closest('[data-cu]'); if (!b || b.dataset.cu === u) return;
+        state.settings.unit = b.dataset.cu; save(); render(); calculatorSheet({ maxKg, totalKg });
+      };
       q('#c-bar').oninput = () => { if (read('#c-bar')) { state.settings.calcBar = Object.assign({}, state.settings.calcBar, { [u]: displayToKg(read('#c-bar')) }); save(); } drawPct(); drawLoad(); };
-      q('#c-pct').onclick = (e) => { const b = e.target.closest('[data-w]'); if (!b) return; q('#c-total').value = num(Number(b.dataset.w)); drawLoad(); q('#c-load').scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+      q('#c-pct').onclick = (e) => { const b = e.target.closest('[data-w]'); if (!b) return; q('#c-total').value = num(Number(b.dataset.w)); totalKg = displayToKg(Number(b.dataset.w)); drawLoad(); q('#c-load').scrollIntoView({ block: 'center', behavior: 'smooth' }); };
       q('.calc-plates').onclick = (e) => {
         const b = e.target.closest('[data-plate]'); if (!b) return; const v = Number(b.dataset.plate);
         if (off.has(v)) off.delete(v); else off.add(v);
         b.className = `btn sm ${off.has(v) ? 'off' : 'on'}`; b.setAttribute('aria-pressed', !off.has(v));
         state.settings.platesOff = Object.assign({}, state.settings.platesOff, { [u]: [...off] }); save(); drawPct(); drawLoad();
       };
-      fill(); drawLoad();
+      fill();
+      if (maxKg) { q('#c-max').value = shown(maxKg); q('#c-from').textContent = ''; drawPct(); }
+      if (totalKg) q('#c-total').value = shown(totalKg);
+      drawLoad();
     });
   }
 

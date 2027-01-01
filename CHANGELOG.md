@@ -2,6 +2,11 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2027-01-01 — Calculator kg/lbs and name position (approved, published)
+
+- Calculator has its own kg/lbs buttons at the top; typed weights convert, and the choice applies everywhere.
+- Your name now lines up with the middle of the photo on phones too. Cache v220.
+
 ## 2026-12-31 — iPhone project brought up to date
 
 - ios/nextrep-ios.zip now holds the live web app (v219). The build step copies the whole web folder, so new files are not left out. No change to the web app.
