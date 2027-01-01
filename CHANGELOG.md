@@ -2,6 +2,11 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2027-01-01 — Gym sayings for the name background (approved, published)
+
+- Added No Easy Day (worn stencil), Earn It, One More Rep and Go For It! (slight italic) to Settings > Appearance > Name background.
+- Each sits in its own strip under the name, in the theme colour, so the words can be read. With a saying, the name is a little smaller in the top left. Cache v226.
+
 ## 2027-01-01 — Name background choices (approved, published)
 
 - Settings > Appearance > Name background: None, Cherry Blossom, Purrfect, Puppy Love, Steel Plate, Camouflage, Carbon Fibre, Mountain Range, Compass and Map.

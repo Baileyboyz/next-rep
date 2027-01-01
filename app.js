@@ -2252,7 +2252,7 @@
 
   // Your name or a short message, and a photo, at the top of the dashboard. Both are optional.
   // Optional background behind the name and photo, in the theme colour. The art is in banners.css.
-  const BANNERS = [['', 'None'], ['cherry', 'Cherry Blossom'], ['cats', 'Purrfect'], ['dogs', 'Puppy Love'], ['steel', 'Steel Plate'], ['camo', 'Camouflage'], ['carbon', 'Carbon Fibre'], ['mountain', 'Mountain Range'], ['compass', 'Compass and Map']];
+  const BANNERS = [['', 'None'], ['cherry', 'Cherry Blossom'], ['cats', 'Purrfect'], ['dogs', 'Puppy Love'], ['steel', 'Steel Plate'], ['camo', 'Camouflage'], ['carbon', 'Carbon Fibre'], ['mountain', 'Mountain Range'], ['compass', 'Compass and Map'], ['noeasy', 'No Easy Day'], ['earnit', 'Earn It'], ['onemore', 'One More Rep'], ['goforit', 'Go For It!']];
   const banner = () => (BANNERS.some(([k]) => k === state.settings.banner) ? state.settings.banner : '');
   const NAME_MAX = 12;
   const NAME_FONTS = [['stencil', 'Stencil'], ['tall', 'Tall block'], ['block', 'Heavy block'], ['script', 'Script'], ['elegant', 'Elegant'], ['hand', 'Handwriting']];
