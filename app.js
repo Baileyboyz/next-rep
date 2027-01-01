@@ -2072,17 +2072,34 @@
     return out;
   }
   const cardioLine = (t, e) => [e.metres ? `${typeDist(t, e.metres)} in ${clock(e.secs)}` : clock(e.secs), paceText(t, e.metres, e.secs)].filter(Boolean).join(' · ');
+  // A cardio PR is a faster time at a usual distance, or a new longest distance. The first effort is the baseline.
+  // Benchmark results count as efforts to beat, but their own PRs are already listed under the workout.
+  function cardioPRs(t) {
+    const best = {}; let far = 0; const out = [];
+    cardioLog(t).reverse().forEach((e, i) => {
+      const said = [];
+      t.std.filter((m) => Math.abs(e.metres - m) <= m * 0.01).forEach((m) => {
+        if (best[m] && e.secs < best[m]) said.push(`Fastest ${typeDist(t, m)} · ${clock(e.secs)}`);
+        if (!best[m] || e.secs < best[m]) best[m] = e.secs;
+      });
+      if (far && e.metres > far * 1.01) said.push(`Longest · ${typeDist(t, e.metres)}`);
+      far = Math.max(far, e.metres);
+      if (said.length && !e.wod) out.push({ i, id: e.id, date: e.date, val: said.join(' · ') });
+    });
+    return out;
+  }
   const wodSwitch = () => `<div class="seg wp-switch" role="group" aria-label="Workouts">${[['wods', 'WODs'], ['cardio', 'Cardio']].map(([k, l]) => `<button type="button" data-act="wod-tab" data-tab="${k}" class="${(ui.wtab || 'wods') === k ? 'on' : ''}" aria-pressed="${(ui.wtab || 'wods') === k}">${l}</button>`).join('')}</div>`;
   function renderCardio() {
     const rows = CARDIO_TYPES.map((t) => {
       const log = cardioLog(t); const last = log[0]; const open = ui.cardioOpen === t.key; const sk = cardioSkill(t.key);
+      const prs = new Set(cardioPRs(t).map((p) => p.id));
       return `<li class="card wp-day cd-row">
         <div class="cd-top"><button type="button" class="wp-head" data-act="cd-open" data-key="${t.key}" aria-expanded="${open}">
           <img src="${figOf(sk || libItems.skills.find((i) => i.key === t.key))}" alt="" width="44" height="44">
           <span class="wp-what"><b>${t.name}</b><small>${last ? `${esc(cardioLine(t, last))} · ${esc(relDays(last.date))}` : 'Nothing logged yet'}</small></span></button>
           <button type="button" class="btn sm primary" data-act="cd-log" data-key="${t.key}" aria-label="Log ${t.name}">Log</button></div>
         ${open && last ? `<div class="wp-body"><dl class="cd-bests">${cardioBests(t, log).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
-          <ul class="wp-parts">${log.slice(0, 10).map((e) => `<li><span>${esc(cardioLine(t, e))}<small>${esc(fmtDate(e.date))}${e.note ? ` · ${esc(e.note)}` : ''}</small></span><button type="button" class="btn sm ghost" data-act="${e.wod ? 'edit-result' : 'cd-edit'}" ${e.wod ? `data-wod="${e.wod}" data-result="${e.id}"` : `data-key="${t.key}" data-id="${e.id}"`} aria-label="Edit ${esc(fmtDate(e.date))}">${I.pencil}</button></li>`).join('')}</ul></div>` : ''}
+          <ul class="wp-parts">${log.slice(0, 10).map((e) => `<li><span>${esc(cardioLine(t, e))}${prs.has(e.id) ? ' <span class="pr-badge">PR</span>' : ''}<small>${esc(fmtDate(e.date))}${e.note ? ` · ${esc(e.note)}` : ''}</small></span><button type="button" class="btn sm ghost" data-act="${e.wod ? 'edit-result' : 'cd-edit'}" ${e.wod ? `data-wod="${e.wod}" data-result="${e.id}"` : `data-key="${t.key}" data-id="${e.id}"`} aria-label="Edit ${esc(fmtDate(e.date))}">${I.pencil}</button></li>`).join('')}</ul></div>` : ''}
       </li>`;
     }).join('');
     return `<div class="section-head"><div><h1 class="page-title">Cardio</h1><p class="page-sub">Time, distance and your best efforts</p></div></div>
@@ -2368,6 +2385,7 @@
       out.push({ i, kind: 'lifts', x: l, date: e.date, name: l.name, val: e.status === 'pr' ? `${fmtW(e.e1)}${handTxt(l)} est. 1RM` : reps + handTxt(l) });
     }));
     state.wods.forEach((w) => rankedResults(w).forEach((e, i) => { if (e.status === 'pr') out.push({ i, kind: 'wods', x: w, date: e.date, name: w.name, val: `${fmtScore(w, e, true)}${e.rx ? '' : ' scaled'}` }); }));
+    CARDIO_TYPES.forEach((t) => { const sk = cardioSkill(t.key); if (sk) cardioPRs(t).forEach((p) => out.push({ i: p.i, kind: 'cardio', x: sk, key: t.key, date: p.date, name: t.name, val: p.val })); });
     return out.sort((a, b) => b.date.localeCompare(a.date) || b.i - a.i);
   }
 
@@ -2795,7 +2813,7 @@
     const prs = allPRs().slice(0, 5);
     return `<section class="card dash-card" aria-labelledby="pr-t"><div class="dash-head ms-head"><h2 id="pr-t">Recent PRs</h2><button type="button" class="icon-btn ms-toggle" data-act="toggle-prs" aria-label="${state.settings.prsClosed ? 'Show' : 'Hide'} recent PRs" aria-expanded="${!state.settings.prsClosed}" aria-controls="pr-body">${I.chev}</button></div>
       <div id="pr-body" ${state.settings.prsClosed ? 'hidden' : ''}>
-      ${prs.length ? `<ul class="dash-list">${prs.map((e, n) => `<li><button type="button" class="dash-row" data-act="go" data-kind="${e.kind}" data-id="${e.x.id}" data-tab="reps" data-k="p-${n}">
+      ${prs.length ? `<ul class="dash-list">${prs.map((e, n) => `<li><button type="button" class="dash-row" ${e.kind === 'cardio' ? `data-act="cd-go" data-key="${e.key}"` : `data-act="go" data-kind="${e.kind}" data-id="${e.x.id}" data-tab="reps"`} data-k="p-${n}">
         <img src="${figOf(e.x)}" alt="" width="44" height="44"><span class="dash-main"><b>${esc(e.name)}</b><span class="dash-pr">${esc(e.val)}</span></span>
         <span class="dash-side">${esc(relDays(e.date))}</span></button></li>`).join('')}</ul>` : '<p class="dash-empty">No PRs yet. Your first log of anything sets the baseline, and the next best shows here.</p>'}
       </div>
@@ -6542,6 +6560,7 @@
       case 'plan-add': planAddSheet(); break;
       case 'wod-tab': ui.wtab = b.dataset.tab; ui.cardioOpen = ''; ui.listEdit = ''; render(); $(`.wp-switch [data-tab="${ui.wtab}"]`).focus({ preventScroll: true }); break;
       case 'cd-open': ui.cardioOpen = ui.cardioOpen === b.dataset.key ? '' : b.dataset.key; render(); $(`[data-act=cd-open][data-key="${b.dataset.key}"]`).focus({ preventScroll: true }); break;
+      case 'cd-go': ui.fromHome = false; ui.wtab = 'cardio'; ui.cardioOpen = b.dataset.key; ui.detail.wods = null; state.settings.view = 'wods'; save(); render(); window.scrollTo(0, 0); break;
       case 'cd-log': cardioSheet(b.dataset.key); break;
       case 'cd-edit': cardioSheet(b.dataset.key, b.dataset.id); break;
       case 'wp-tab': ui.planTab = b.dataset.tab; ui.planW = 0; ui.planDay = ''; render(); $(`.wp-switch [data-tab="${b.dataset.tab}"]`).focus({ preventScroll: true }); break;

@@ -2,6 +2,11 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2027-01-01 — Cardio PRs (approved, published)
+
+- Recent PRs on the dashboard includes cardio: a faster time at a usual distance, or a new longest distance. The first effort is the baseline; tapping a PR opens it on the Cardio screen.
+- PR badge on those entries in the Cardio history. Cache v232.
+
 ## 2027-01-01 — Cardio section (approved, published)
 
 - WODs screen has a WODs | Cardio switch: run or treadmill, row, bike, air bike, ski machine, elliptical and stair climber.
