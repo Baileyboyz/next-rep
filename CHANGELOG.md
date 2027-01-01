@@ -2,6 +2,17 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2027-01-01 — Collapsible Your history (approved, published)
+- On all seven cardio activity pages, Your history now sits under Start and Log and opens or closes. Closed it shows the latest session; the app remembers open or closed. Cache v238.
+
+## 2027-01-01 — Cardio Map (approved, published)
+- Added a Cardio Map above Muscles used on all seven cardio activity pages: a beating heart, breathing lungs and a radiating brain, each with one line on the benefit. Animation stops if the phone's Reduce Motion setting is on. Cache v237.
+
+## 2027-01-01 — Cardio activity pages (approved, published)
+
+- Tapping a cardio card opens its page: Start and Log, "Running benefits" (etc.) text, muscle map, bests and history. The front card has one Quick Start button.
+- Lats added to the rower (secondary) and ski machine (primary) muscle maps. Cache v236.
+
 ## 2027-01-01 — Cardio intervals (approved, published)
 
 - Stopwatch: Rest / Interval button marks splits, with Undo last tap. All cardio cards.

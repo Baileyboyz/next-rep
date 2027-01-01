@@ -1457,3 +1457,36 @@ textarea.note-big:focus { outline: 2px solid var(--accent); outline-offset: -1px
 .cd-row .wp-parts .cd-splits li { display: flex; justify-content: space-between; padding: 2px 0; max-width: 220px; border: 0; }
 .cardio-run > .btn { max-width: 420px; flex: none; }
 #cd-one[hidden], #cd-manual[hidden] { display: none; }
+.cd-page { padding: 16px; }
+.cd-hero { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+.cd-hero img { width: 120px; height: 120px; object-fit: contain; }
+.cd-actions { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; margin-bottom: 16px; }
+.cd-actions .btn { min-height: 48px; font-size: 16px; }
+
+/* Cardio Map: beating heart, breathing lungs, radiating brain */
+.cmap svg { display: block; width: 100%; max-width: 230px; margin: 4px auto 8px; overflow: visible; }
+.cm-body { fill: currentColor; fill-opacity: .06; stroke: currentColor; stroke-opacity: .35; stroke-width: 1.5; }
+.cm-brain .cm-fill { fill: #2fae62; } .cm-fold { fill: none; stroke: #0f5c30; stroke-width: 2; stroke-linecap: round; }
+.cm-lungs .cm-fill { fill: #3d8bea; } .cm-pipe { fill: none; stroke: #3d8bea; stroke-width: 5; stroke-linecap: round; }
+.cm-heart .cm-fill { fill: #e5383b; stroke: #8f1416; stroke-width: 2; }
+.cm-rays circle { fill: none; stroke: #2fae62; stroke-width: 2.5; opacity: 0; transform-box: fill-box; transform-origin: center; animation: cm-ray 2.8s ease-out infinite; }
+.cm-rays circle + circle { animation-delay: 1.4s; }
+.cm-heart, .cm-lungs { transform-box: fill-box; transform-origin: center; }
+.cm-heart { animation: cm-beat 1s ease-in-out infinite; }
+.cm-lungs { transform-origin: 50% 20%; animation: cm-breathe 5s ease-in-out infinite; }
+@keyframes cm-beat { 0%, 45%, 100% { transform: scale(1); } 10% { transform: scale(1.16); } 20% { transform: scale(1); } 30% { transform: scale(1.1); } }
+@keyframes cm-breathe { 0%, 100% { transform: scale(.93); } 50% { transform: scale(1.06); } }
+@keyframes cm-ray { 0% { transform: scale(.9); opacity: .9; } 100% { transform: scale(1.75); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cm-heart, .cm-lungs, .cm-rays circle { animation: none; } }
+.cm-key { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.cm-key li { display: flex; gap: 8px; align-items: flex-start; }
+.cm-key i { flex: none; width: 12px; height: 12px; border-radius: 3px; margin-top: 4px; }
+.cm-key b { display: block; } .cm-h { background: #e5383b; } .cm-l { background: #3d8bea; } .cm-b { background: #2fae62; }
+
+/* Collapsible cardio history */
+.cd-hist > summary { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 10px; cursor: pointer; list-style: none; min-height: 44px; }
+.cd-hist > summary::-webkit-details-marker { display: none; }
+.cd-hist > summary h3 { grid-column: 1; margin: 0; }
+.cd-hist > summary small { grid-column: 1; opacity: .7; font-size: 13px; text-transform: none; letter-spacing: 0; font-weight: 400; }
+.cd-hist > summary svg { grid-column: 2; grid-row: 1 / span 2; width: 20px; height: 20px; }
+.cd-hist[open] > summary svg { transform: rotate(180deg); }

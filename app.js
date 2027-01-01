@@ -2104,23 +2104,68 @@
     return out;
   }
   const wodSwitch = () => `<div class="seg wp-switch" role="group" aria-label="Workouts">${[['wods', 'WODs'], ['cardio', 'Cardio']].map(([k, l]) => `<button type="button" data-act="wod-tab" data-tab="${k}" class="${(ui.wtab || 'wods') === k ? 'on' : ''}" aria-pressed="${(ui.wtab || 'wods') === k}">${l}</button>`).join('')}</div>`;
+  // What each activity does, in plain terms. The muscle map beside it comes from the movement guide.
+  const CARDIO_ABOUT = {
+    ctread: ['Running benefits', 'Running is a weight-bearing aerobic exercise that trains the heart and lungs while working the legs, hips and trunk.', ['Builds aerobic endurance', 'Strengthens the quads, hamstrings, glutes and calves', 'The impact helps maintain bone strength'], 'Impact adds up, so increase distance gradually.'],
+    crower: ['Rowing benefits', 'Rowing is low-impact aerobic exercise that uses the legs, back, arms and trunk in every stroke.', ['Builds heart and lung fitness', 'Trains the whole body, with the legs driving the stroke', 'Develops muscular endurance with little joint impact'], 'Learn the order (legs, body, arms), and take care if you have back trouble.'],
+    cbike: ['Cycling benefits', 'Cycling is a low-impact aerobic exercise. Your weight rests on the seat, so it is easy on the joints.', ['Strengthens the heart and lungs', 'Builds leg strength and endurance, mainly quads and glutes', 'Suits easy recovery rides as well as hard intervals'], 'Set the seat so the knee stays slightly bent at the bottom.'],
+    cairbike: ['Air bike benefits', 'An air bike works the arms and legs together against a fan, so the resistance rises as you push harder.', ['Raises the heart rate quickly, ideal for intervals', 'Works the legs, shoulders, back and arms', 'Seated and low-impact'], 'Start slower than feels necessary; hard efforts catch up fast.'],
+    cski: ['Ski machine benefits', 'The ski machine follows the double-pole action of cross-country skiing, with a strong pull from the upper body and trunk.', ['Builds aerobic fitness and muscular endurance', 'Works the lats, triceps and abs, helped by the hips and legs', 'Easy on the knees and ankles'], 'Hinge at the hips and brace, rather than pulling with the arms alone.'],
+    celliptical: ['Elliptical benefits', 'The elliptical is a low-impact aerobic exercise: your feet stay on the pedals while the moving handles bring in the upper body.', ['Builds heart and lung fitness', 'Works the legs and glutes, plus the arms and back with the handles', 'Gentler on the joints than running'], 'Push and pull the handles to get the upper-body work.'],
+    cstairs: ['Stair climbing benefits', 'Stair climbing is a weight-bearing aerobic exercise done against gravity, so the heart rate rises quickly.', ['Builds aerobic fitness', 'Strengthens the glutes, quads and calves', 'Easier on the joints than running, and helps maintain bone strength'], 'Stand upright and rest your hands lightly on the rails.'],
+  };
+  const cardioImg = (t) => figOf(cardioSkill(t.key) || libItems.skills.find((i) => i.key === t.key));
   function renderCardio() {
     const going = (cardioRunGet() || {}).key;
+    const open = CARDIO_TYPES.find((t) => t.key === ui.cardioOpen);
+    if (open) return renderCardioPage(open, going);
     const rows = CARDIO_TYPES.map((t) => {
-      const log = cardioLog(t); const last = log[0]; const open = ui.cardioOpen === t.key; const sk = cardioSkill(t.key);
-      const prs = new Set(cardioPRs(t).map((p) => p.id));
+      const last = cardioLog(t)[0];
       return `<li class="card wp-day cd-row">
-        <div class="cd-top"><button type="button" class="wp-head" data-act="cd-open" data-key="${t.key}" aria-expanded="${open}">
-          <img src="${figOf(sk || libItems.skills.find((i) => i.key === t.key))}" alt="" width="44" height="44">
+        <div class="cd-top"><button type="button" class="wp-head" data-act="cd-open" data-key="${t.key}">
+          <img src="${cardioImg(t)}" alt="" width="44" height="44">
           <span class="wp-what"><b>${t.name}</b><small>${last ? `${esc(cardioLine(t, last))} · ${esc(relDays(last.date))}` : 'Nothing logged yet'}</small></span></button>
-          <button type="button" class="btn sm primary" data-act="cd-start" data-key="${t.key}" aria-label="${going === t.key ? 'Resume' : 'Start'} ${t.name}">${going === t.key ? 'Resume' : 'Start'}</button>
-          <button type="button" class="btn sm" data-act="cd-log" data-key="${t.key}" aria-label="Log ${t.name}">Log</button></div>
-        ${open && last ? `<div class="wp-body"><dl class="cd-bests">${cardioBests(t, log).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
-          <ul class="wp-parts">${log.slice(0, 10).map((e) => `<li><span>${esc(cardioLine(t, e))}${prs.has(e.id) ? ' <span class="pr-badge">PR</span>' : ''}<small>${esc(fmtDate(e.date))}${e.note ? ` · ${esc(e.note)}` : ''}</small>${e.ints ? `<details class="cd-splits"><summary>Splits</summary><ol>${e.ints.splits.map((n, i) => `<li><span>${splitName(i)}</span><span>${clock(n)}</span></li>`).join('')}</ol></details>` : ''}</span><button type="button" class="btn sm ghost" data-act="${e.wod ? 'edit-result' : 'cd-edit'}" ${e.wod ? `data-wod="${e.wod}" data-result="${e.id}"` : `data-key="${t.key}" data-id="${e.id}"`} aria-label="Edit ${esc(fmtDate(e.date))}">${I.pencil}</button></li>`).join('')}</ul></div>` : ''}
+          <button type="button" class="btn sm primary" data-act="cd-start" data-key="${t.key}" aria-label="${going === t.key ? 'Resume' : 'Quick start'} ${t.name}">${going === t.key ? 'Resume' : 'Quick Start'}</button></div>
       </li>`;
     }).join('');
     return `<div class="section-head"><div><h1 class="page-title">Cardio</h1><p class="page-sub">Time, distance and your best efforts</p></div></div>
       ${wodSwitch()}<ul class="wp-list">${rows}</ul>`;
+  }
+  // Heart, lungs and brain: the same drawing on every cardio page, animated in styles.css.
+  const cardioMapSVG = () => `<section class="howto cmap" aria-label="Cardio Map"><div class="howto-head"><h3>Cardio Map</h3></div>
+    <svg viewBox="0 0 200 210" role="img" aria-label="A figure showing the brain, lungs and heart">
+      <path class="cm-body" d="M100 8c-22 0-36 16-36 38 0 17 8 30 20 36v12c-30 5-54 16-58 44l-6 66h160l-6-66c-4-28-28-39-58-44V82c12-6 20-19 20-36 0-22-14-38-36-38z"/>
+      <g class="cm-rays"><circle cx="100" cy="39" r="22"/><circle cx="100" cy="39" r="22"/></g>
+      <g class="cm-brain"><path class="cm-fill" d="M99 22c-6-4-14-2-16 4-7 0-11 6-9 12-5 4-4 13 2 15 1 7 9 10 14 7 3 3 7 3 9 0zM101 22c6-4 14-2 16 4 7 0 11 6 9 12 5 4 4 13-2 15-1 7-9 10-14 7-3 3-7 3-9 0z"/>
+        <path class="cm-fold" d="M83 27c5 1 7 4 6 8M76 40c5-2 10 0 11 4M79 53c2-5 7-6 11-4M117 27c-5 1-7 4-6 8M124 40c-5-2-10 0-11 4M121 53c-2-5-7-6-11-4"/></g>
+      <path class="cm-pipe" d="M100 84v38l-12 12M100 122l12 12"/>
+      <g class="cm-lungs"><path class="cm-fill" d="M88 112c-14-2-30 20-36 46-4 18-5 33 3 35 10 2 20-8 33-10 7-1 8-6 8-14v-44c0-8-3-13-8-13z"/><path class="cm-fill" d="M112 112c14-2 30 20 36 46 4 18 5 33-3 35-10 2-20-8-33-10-7-1-8-6-8-14v-44c0-8 3-13 8-13z"/></g>
+      <g class="cm-heart"><path class="cm-fill" d="M106 190c-13-8-26-19-26-32 0-9 7-15 14-15 5 0 10 3 12 8 2-5 7-8 12-8 7 0 14 6 14 15 0 13-13 24-26 32z"/></g>
+    </svg>
+    <ul class="cm-key"><li><i class="cm-h"></i><span><b>Heart</b>Lower risk of heart disease and stroke.</span></li>
+      <li><i class="cm-l"></i><span><b>Lungs</b>Breathing and stamina: less puffed at the same effort.</span></li>
+      <li><i class="cm-b"></i><span><b>Brain</b>Lower risk of dementia and depression.</span></li></ul></section>`;
+  // Your history stays open or closed as last left, on every cardio page.
+  const HIST_KEY = 'nextrep.cardioHistOpen';
+  const histOpen = () => { try { return localStorage.getItem(HIST_KEY) === '1'; } catch (e) { return false; } };
+  document.addEventListener('toggle', (e) => { if (e.target.classList && e.target.classList.contains('cd-hist')) { try { localStorage.setItem(HIST_KEY, e.target.open ? '1' : '0'); } catch (x) { /* private mode */ } } }, true);
+  function renderCardioPage(t, going) {
+    const log = cardioLog(t); const bests = cardioBests(t, log); const prs = new Set(cardioPRs(t).map((p) => p.id));
+    const [title, intro, points, tip] = CARDIO_ABOUT[t.key]; const m = GUIDE.muscles(t.key);
+    return `<div class="back-row"><button type="button" class="back-btn" data-act="overview">${I.chev}<span>${ui.fromHome ? 'Back' : 'All cardio'}</span></button></div>
+      <section class="card cd-page">
+        <div class="cd-hero"><img src="${cardioImg(t)}" alt="" width="120" height="120"><h1 class="page-title">${t.name}</h1></div>
+        <div class="cd-actions"><button type="button" class="btn primary" data-act="cd-start" data-key="${t.key}">${going === t.key ? 'Resume' : 'Start'}</button>
+          <button type="button" class="btn" data-act="cd-log" data-key="${t.key}">Log</button></div>
+        <details class="howto cd-row cd-hist" aria-label="Your history"${histOpen() ? ' open' : ''}><summary class="howto-head"><h3>Your history</h3><small>${log.length ? `${esc(cardioLine(t, log[0]))} · ${esc(fmtDate(log[0].date))}` : 'Nothing logged yet'}</small>${I.chev}</summary>
+          ${log.length ? `${bests.length ? `<dl class="cd-bests">${bests.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>` : ''}
+          <ul class="wp-parts">${log.slice(0, 20).map((e) => `<li><span>${esc(cardioLine(t, e))}${prs.has(e.id) ? ' <span class="pr-badge">PR</span>' : ''}<small>${esc(fmtDate(e.date))}${e.note ? ` · ${esc(e.note)}` : ''}</small>${e.ints ? `<details class="cd-splits"><summary>Splits</summary><ol>${e.ints.splits.map((n, i) => `<li><span>${splitName(i)}</span><span>${clock(n)}</span></li>`).join('')}</ol></details>` : ''}</span><button type="button" class="btn sm ghost" data-act="${e.wod ? 'edit-result' : 'cd-edit'}" ${e.wod ? `data-wod="${e.wod}" data-result="${e.id}"` : `data-key="${t.key}" data-id="${e.id}"`} aria-label="Edit ${esc(fmtDate(e.date))}">${I.pencil}</button></li>`).join('')}</ul>` : '<p class="howto-empty">Nothing logged yet.</p>'}</details>
+        <section class="howto" aria-label="${title}"><div class="howto-head"><h3>${title}</h3></div>
+          <div class="howto-body"><p>${intro}</p><ul>${points.map((x) => `<li>${x}</li>`).join('')}</ul><p>${tip}</p></div></section>
+        ${cardioMapSVG()}
+        <section class="howto mm" aria-label="Muscles used"><div class="howto-head"><h3>Muscles used</h3></div>${muscleMapSVG(m)}
+          <dl class="mm-key"><div><dt><i class="k1"></i>Primary</dt><dd>${esc(muscleNames(m.primary))}</dd></div><div><dt><i class="k2"></i>Secondary</dt><dd>${esc(muscleNames(m.secondary))}</dd></div></dl></section>
+      </section>`;
   }
   function cardioSheet(key, entryId, preset) {
     const t = CARDIO_TYPES.find((x) => x.key === key); let sk = cardioSkill(key);
@@ -6659,7 +6704,7 @@
     switch (act) {
       case 'nav':
         ui.fromHome = false; ui.listEdit = ''; ui.liftEditing = false; if (b.dataset.view === 'plan') { ui.planTab = 'today'; ui.planW = 0; ui.planDay = ''; }
-        if (state.settings.view !== b.dataset.view || ui.detail[b.dataset.view]) { ui.detail[b.dataset.view] = null; state.settings.view = b.dataset.view; save(); render(); window.scrollTo(0, 0); }
+        if (state.settings.view !== b.dataset.view || ui.detail[b.dataset.view] || (b.dataset.view === 'wods' && ui.cardioOpen)) { ui.cardioOpen = ''; ui.detail[b.dataset.view] = null; state.settings.view = b.dataset.view; save(); render(); window.scrollTo(0, 0); }
         break;
       case 'detail': ui.fromHome = false; ui.detail[viewOf(b.dataset.kind, b.dataset.id)] = b.dataset.id; ui.gridY = window.scrollY; render(); window.scrollTo(0, 0); $('.back-btn').focus({ preventScroll: true }); break;
       // From the dashboard: open a skill, lift or workout; its back button returns here.
@@ -6717,8 +6762,8 @@
       }
       case 'plan-add': planAddSheet(); break;
       case 'wod-tab': ui.wtab = b.dataset.tab; ui.cardioOpen = ''; ui.listEdit = ''; render(); $(`.wp-switch [data-tab="${ui.wtab}"]`).focus({ preventScroll: true }); break;
-      case 'cd-open': ui.cardioOpen = ui.cardioOpen === b.dataset.key ? '' : b.dataset.key; render(); $(`[data-act=cd-open][data-key="${b.dataset.key}"]`).focus({ preventScroll: true }); break;
-      case 'cd-go': ui.fromHome = false; ui.wtab = 'cardio'; ui.cardioOpen = b.dataset.key; ui.detail.wods = null; state.settings.view = 'wods'; save(); render(); window.scrollTo(0, 0); break;
+      case 'cd-open': ui.gridY = window.scrollY; ui.fromHome = false; ui.cardioOpen = b.dataset.key; render(); window.scrollTo(0, 0); break;
+      case 'cd-go': ui.homeY = window.scrollY; ui.homeKey = b.dataset.k || ''; ui.fromHome = true; ui.wtab = 'cardio'; ui.cardioOpen = b.dataset.key; ui.detail.wods = null; state.settings.view = 'wods'; save(); render(); window.scrollTo(0, 0); break;
       case 'cd-start': startCardio(b.dataset.key, true); break;
       case 'cd-log': cardioSheet(b.dataset.key); break;
       case 'cd-edit': cardioSheet(b.dataset.key, b.dataset.id); break;
@@ -6826,6 +6871,10 @@
       case 'plan-remove': removePlanItem(b.dataset.id); break;
       case 'plan-clear': clearPlan(); break;
       case 'overview': {
+        if (state.settings.view === 'wods' && ui.cardioOpen && !ui.detail.wods) {
+          const key = ui.cardioOpen; ui.cardioOpen = '';
+          if (!ui.fromHome) { render(); window.scrollTo(0, ui.gridY || 0); $(`[data-act=cd-open][data-key="${key}"]`).focus({ preventScroll: true }); break; }
+        }
         if (ui.fromHome) {
           ui.fromHome = false; ui.detail[state.settings.view] = null; state.settings.view = 'home'; save(); render(); window.scrollTo(0, ui.homeY);
           const h = document.querySelector(`[data-k="${CSS.escape(ui.homeKey || '')}"]`); if (h) h.focus({ preventScroll: true });
