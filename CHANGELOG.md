@@ -2,6 +2,12 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2027-01-01 — Cardio intervals (approved, published)
+
+- Stopwatch: Rest / Interval button marks splits, with Undo last tap. All cardio cards.
+- Log and edit: splits are listed, editable and removable (a removed split joins the one above). Single | Intervals choice for logging by hand (number, distance each, average, rest).
+- History shows e.g. "8 × 400 m, average 1:32" with Splits to open. Interval sessions do not count toward PRs or bests. Backup and CSV include splits (new columns interval_metres, splits). Cache v235.
+
 ## 2027-01-01 — Cardio stopwatch (approved, published)
 
 - Each Cardio card has Start beside Log. Start runs a full-screen stopwatch (3-second count-in, Pause, Finish, Discard with a second tap, Close keeps it running and the card shows Resume).

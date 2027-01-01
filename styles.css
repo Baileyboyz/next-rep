@@ -1448,3 +1448,12 @@ textarea.note-big:focus { outline: 2px solid var(--accent); outline-offset: -1px
 .cd-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .cd-time { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .cd-pace { color: var(--text-2); min-height: 20px; margin: 0 0 8px; }
+.cd-mode { margin-bottom: 12px; }
+.cd-edit { list-style: none; margin: 0 0 8px; padding: 0; }
+.cd-edit li { display: grid; grid-template-columns: 1fr 100px 44px; gap: 8px; align-items: center; padding: 4px 0; }
+.cd-edit input { width: 100%; min-width: 0; min-height: 44px; text-align: center; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 10px; }
+.cd-splits summary { color: var(--accent); cursor: pointer; padding: 6px 0; }
+.cd-splits ol { list-style: none; margin: 0; padding: 0; }
+.cd-row .wp-parts .cd-splits li { display: flex; justify-content: space-between; padding: 2px 0; max-width: 220px; border: 0; }
+.cardio-run > .btn { max-width: 420px; flex: none; }
+#cd-one[hidden], #cd-manual[hidden] { display: none; }

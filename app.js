@@ -602,8 +602,20 @@
   const setsOf = (r) => r.sets || [r.reps];
   // Movements named "Plank hold (seconds)" count seconds, not reps.
   const unitOf = (movement) => (/\(([a-z]+)\)\s*$/i.exec(movement || '') || [])[1] || '';
+  // Cardio intervals: splits alternate interval, rest, interval… (seconds); dist is metres per interval.
+  const cleanInts = (v) => {
+    const splits = v && Array.isArray(v.splits) ? v.splits.map((n) => Math.max(0, Math.round(Number(n)) || 0)).slice(0, 199) : [];
+    return splits.length > 1 ? { dist: Math.max(0, Math.round(Number(v.dist)) || 0), splits } : null;
+  };
+  const intCount = (x) => Math.ceil(x.splits.length / 2);
+  const intAvg = (x) => Math.round(x.splits.filter((n, i) => i % 2 === 0).reduce((a, n) => a + n, 0) / intCount(x));
+  const intLine = (x, dist) => `${x.dist ? `${intCount(x)} × ${dist(x.dist)}` : `${intCount(x)} interval${intCount(x) === 1 ? '' : 's'}`}, average ${clock(intAvg(x))}`;
+  const splitName = (i) => `${i % 2 ? 'Rest' : 'Interval'} ${Math.floor(i / 2) + 1}`;
+  // "1:32", "1.32" (number pad) or "45" seconds; NaN if it isn't a time.
+  const parseSplit = (v) => { const m = /^\s*(?:(\d{0,3})[:.,](\d{1,2})|(\d{1,4}))\s*$/.exec(v); return !m ? NaN : m[3] !== undefined ? Number(m[3]) : Number(m[1] || 0) * 60 + Number(m[2]); };
   // "3 × 10 reps", "10, 8, 6 reps" or "12 reps", without the added weight.
   function fmtWork(r) {
+    if (r.ints) return intLine(r.ints, fmtDist);
     if (r.secs) return r.metres ? `${fmtDist(r.metres)} in ${clock(r.secs)}` : clock(r.secs);
     const a = setsOf(r); const same = a.every((n) => n === a[0]); const unit = unitOf(r.movement) || (a.length === 1 && a[0] === 1 ? 'rep' : 'reps');
     return `${a.length === 1 ? a[0] : same ? `${a.length} × ${a[0]}` : a.join(', ')} ${unit}`;
@@ -739,6 +751,7 @@
           feel: feelOf(r.feel),
           ...(r.routine ? { routine: true } : {}), 
           ...(Number(r.metres) > 0 ? { metres: Math.round(Number(r.metres)) } : {}), ...(Number(r.secs) > 0 ? { secs: Math.round(Number(r.secs)) } : {}), // cardio
+          ...(cleanInts(r.ints) ? { ints: cleanInts(r.ints) } : {}),
         })),
         practiceLog: [...new Set((Array.isArray(sk.practiceLog) ? sk.practiceLog : []).map((d) => String(d).slice(0, 10)))].sort(),
         focus: Object.assign({ stageId: null, drills: [], weeklyVolume: '' }, sk.focus || {}),
@@ -2058,25 +2071,27 @@
   // Newest first: sessions logged here or from a plan, plus results of the running and rowing benchmarks.
   function cardioLog(t) {
     const sk = cardioSkill(t.key);
-    const own = (sk ? sk.bestReps.slice().reverse() : []).map((r) => ({ id: r.id, date: r.date, metres: r.metres || 0, secs: r.secs || r.reps * 60, note: r.note }));
+    const own = (sk ? sk.bestReps.slice().reverse() : []).map((r) => ({ id: r.id, date: r.date, metres: r.metres || 0, secs: r.secs || r.reps * 60, note: r.note, ints: r.ints }));
     Object.entries(t.wods || {}).forEach(([key, metres]) => state.wods.filter((w) => w.key === key).forEach((w) => w.results.forEach((r) => {
       if (r.seconds > 0) own.push({ id: r.id, wod: w.id, date: r.date, metres, secs: r.seconds, note: r.note });
     })));
     return own.sort((a, b) => b.date.localeCompare(a.date));
   }
-  function cardioBests(t, log) {
+  function cardioBests(t, all) {
+    const log = all.filter((e) => !e.ints); // interval sessions are kept apart from bests
     const out = t.std.map((m) => { const hit = log.filter((e) => Math.abs(e.metres - m) <= m * 0.01).sort((a, b) => a.secs - b.secs)[0]; return hit ? [typeDist(t, m), clock(hit.secs)] : null; }).filter(Boolean);
     const far = Math.max(0, ...log.map((e) => e.metres)); const long = Math.max(0, ...log.map((e) => e.secs));
     if (far) out.push(['Longest distance', typeDist(t, far)]);
     if (long) out.push(['Longest time', clock(long)]);
     return out;
   }
-  const cardioLine = (t, e) => [e.metres ? `${typeDist(t, e.metres)} in ${clock(e.secs)}` : clock(e.secs), paceText(t, e.metres, e.secs)].filter(Boolean).join(' · ');
+  const cardioLine = (t, e) => (e.ints ? intLine(e.ints, (m) => typeDist(t, m)) : [e.metres ? `${typeDist(t, e.metres)} in ${clock(e.secs)}` : clock(e.secs), paceText(t, e.metres, e.secs)].filter(Boolean).join(' · '));
   // A cardio PR is a faster time at a usual distance, or a new longest distance. The first effort is the baseline.
   // Benchmark results count as efforts to beat, but their own PRs are already listed under the workout.
   function cardioPRs(t) {
     const best = {}; let far = 0; const out = [];
     cardioLog(t).reverse().forEach((e, i) => {
+      if (e.ints) return;
       const said = [];
       t.std.filter((m) => Math.abs(e.metres - m) <= m * 0.01).forEach((m) => {
         if (best[m] && e.secs < best[m]) said.push(`Fastest ${typeDist(t, m)} · ${clock(e.secs)}`);
@@ -2101,7 +2116,7 @@
           <button type="button" class="btn sm primary" data-act="cd-start" data-key="${t.key}" aria-label="${going === t.key ? 'Resume' : 'Start'} ${t.name}">${going === t.key ? 'Resume' : 'Start'}</button>
           <button type="button" class="btn sm" data-act="cd-log" data-key="${t.key}" aria-label="Log ${t.name}">Log</button></div>
         ${open && last ? `<div class="wp-body"><dl class="cd-bests">${cardioBests(t, log).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
-          <ul class="wp-parts">${log.slice(0, 10).map((e) => `<li><span>${esc(cardioLine(t, e))}${prs.has(e.id) ? ' <span class="pr-badge">PR</span>' : ''}<small>${esc(fmtDate(e.date))}${e.note ? ` · ${esc(e.note)}` : ''}</small></span><button type="button" class="btn sm ghost" data-act="${e.wod ? 'edit-result' : 'cd-edit'}" ${e.wod ? `data-wod="${e.wod}" data-result="${e.id}"` : `data-key="${t.key}" data-id="${e.id}"`} aria-label="Edit ${esc(fmtDate(e.date))}">${I.pencil}</button></li>`).join('')}</ul></div>` : ''}
+          <ul class="wp-parts">${log.slice(0, 10).map((e) => `<li><span>${esc(cardioLine(t, e))}${prs.has(e.id) ? ' <span class="pr-badge">PR</span>' : ''}<small>${esc(fmtDate(e.date))}${e.note ? ` · ${esc(e.note)}` : ''}</small>${e.ints ? `<details class="cd-splits"><summary>Splits</summary><ol>${e.ints.splits.map((n, i) => `<li><span>${splitName(i)}</span><span>${clock(n)}</span></li>`).join('')}</ol></details>` : ''}</span><button type="button" class="btn sm ghost" data-act="${e.wod ? 'edit-result' : 'cd-edit'}" ${e.wod ? `data-wod="${e.wod}" data-result="${e.id}"` : `data-key="${t.key}" data-id="${e.id}"`} aria-label="Edit ${esc(fmtDate(e.date))}">${I.pencil}</button></li>`).join('')}</ul></div>` : ''}
       </li>`;
     }).join('');
     return `<div class="section-head"><div><h1 class="page-title">Cardio</h1><p class="page-sub">Time, distance and your best efforts</p></div></div>
@@ -2112,11 +2127,20 @@
     const old = entryId && sk ? sk.bestReps.find((r) => r.id === entryId) : null; if (entryId && !old) return;
     const secs = old ? old.secs || old.reps * 60 : preset && preset.secs ? preset.secs : preset && preset.reps ? preset.reps * 60 : 0;
     const per = t.unit === 'km' ? 1000 : 1;
+    const ints = cleanInts(old ? old.ints : preset && preset.splits ? { splits: preset.splits } : null);
+    let rows = ints ? ints.splits.slice() : null; let many = !!rows;
+    const dist = ints ? ints.dist : old ? old.metres : 0;
+    const splitField = (id, label) => `<label class="field"><span>${label}</span><input id="${id}" type="text" inputmode="decimal" autocomplete="off" placeholder="0:00"></label>`;
     openSheet(`<h2 id="sheetTitle">${old ? 'Edit' : 'Log'} ${t.name.toLowerCase()}</h2>
-      ${t.unit ? `<label class="field"><span>Distance (${t.unit === 'km' ? 'km' : 'metres'}, optional)</span><input id="cd-dist" type="number" inputmode="decimal" min="0" step="any" value="${old && old.metres ? old.metres / per : ''}"></label>
+      ${!old && !rows ? '<div class="seg cd-mode" role="group" aria-label="Session type"><button type="button" data-many="0">Single</button><button type="button" data-many="1">Intervals</button></div>' : ''}
+      ${t.unit ? `<label class="field"><span id="cd-dlabel"></span><input id="cd-dist" type="number" inputmode="decimal" min="0" step="any" value="${dist ? dist / per : ''}"></label>
         ${t.std.length ? `<div class="cd-chips">${t.std.map((m) => `<button type="button" class="btn sm" data-m="${m}">${typeDist(t, m)}</button>`).join('')}</div>` : ''}` : ''}
-      <div class="cd-time"><label class="field"><span>Minutes</span><input id="cd-min" type="number" inputmode="numeric" min="0" max="999" value="${secs ? Math.floor(secs / 60) : ''}"></label>
+      <div class="cd-time" id="cd-one"><label class="field"><span>Minutes</span><input id="cd-min" type="number" inputmode="numeric" min="0" max="999" value="${secs ? Math.floor(secs / 60) : ''}"></label>
         <label class="field"><span>Seconds</span><input id="cd-sec" type="number" inputmode="numeric" min="0" max="59" value="${secs % 60 || ''}" placeholder="0"></label></div>
+      <div id="cd-manual"><label class="field"><span>Number of intervals</span><input id="cd-n" type="number" inputmode="numeric" min="1" max="100"></label>
+        <div class="cd-time">${splitField('cd-avg', 'Average time')}${splitField('cd-rest', 'Rest between')}</div></div>
+      <div id="cd-rows"></div>
+      <p class="hint-line" id="cd-typing">Type 1.32 for 1 minute 32 seconds.</p>
       <p class="cd-pace" aria-live="polite"></p>
       <label class="field"><span>Date</span><input id="cd-date" type="date" value="${esc(old ? old.date : (preset && preset.date) || todayISO())}" max="${todayISO()}"></label>
       ${feelField()}
@@ -2126,25 +2150,57 @@
       const feel = mountFeel(root, old && old.feel); const $f = (id) => root.querySelector(id);
       const metres = () => (t.unit ? Math.round((Number($f('#cd-dist').value) || 0) * per) : 0);
       const time = () => Math.max(0, Math.round(Number($f('#cd-min').value) || 0)) * 60 + Math.max(0, Math.min(59, Math.round(Number($f('#cd-sec').value) || 0)));
-      const paint = () => { $f('.cd-pace').textContent = paceText(t, metres(), time()); };
-      root.addEventListener('input', paint); paint();
-      root.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => { $f('#cd-dist').value = Number(b.dataset.m) / per; paint(); }; });
+      // The splits to be saved: the listed ones, or built from the three manual boxes.
+      const splits = () => {
+        if (rows) return rows;
+        const n = Math.min(100, Math.round(Number($f('#cd-n').value) || 0)); const avg = parseSplit($f('#cd-avg').value); const rest = parseSplit($f('#cd-rest').value) || 0;
+        return n > 0 && avg > 0 ? Array.from({ length: n * 2 - 1 }, (x, i) => (i % 2 ? rest : avg)) : [];
+      };
+      const paint = () => {
+        if (!many) { $f('.cd-pace').textContent = paceText(t, metres(), time()); return; }
+        const sp = splits(); if (!sp.length) { $f('.cd-pace').textContent = ''; return; }
+        const x = { splits: sp }; const pace = paceText(t, metres(), intAvg(x));
+        $f('.cd-pace').textContent = `Average ${clock(intAvg(x))}${pace ? ` · ${pace}` : ''} · total ${clock(sp.reduce((a, n) => a + n, 0))}`;
+      };
+      const show = () => {
+        root.querySelectorAll('[data-many]').forEach((b) => { const on = (b.dataset.many === '1') === many; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+        if (t.unit) $f('#cd-dlabel').textContent = `${many ? 'Distance of each interval' : 'Distance'} (${t.unit === 'km' ? 'km' : 'metres'}, optional)`;
+        $f('#cd-one').hidden = many; $f('#cd-manual').hidden = !many || !!rows; $f('#cd-typing').hidden = !many;
+        $f('#cd-rows').innerHTML = rows ? `<ol class="cd-edit">${rows.map((n, i) => `<li><span>${splitName(i)}</span><input type="text" inputmode="decimal" autocomplete="off" data-split="${i}" value="${clock(n)}" aria-label="${splitName(i)} time">${i ? `<button type="button" class="btn sm ghost" data-drop="${i}" aria-label="Remove ${splitName(i)} and join its time to the one before">✕</button>` : '<span></span>'}</li>`).join('')}</ol>
+          <p class="hint-line">✕ removes an accidental tap and joins that time to the split above.</p>` : '';
+        paint();
+      };
+      root.addEventListener('input', (e) => { const i = e.target.dataset.split; if (i !== undefined) { const v = parseSplit(e.target.value); if (!Number.isNaN(v)) rows[i] = v; } paint(); });
+      root.addEventListener('change', (e) => { const i = e.target.dataset.split; if (i !== undefined) e.target.value = clock(rows[i]); });
+      root.addEventListener('click', (e) => {
+        const mode = e.target.closest('[data-many]'); if (mode) { many = mode.dataset.many === '1'; show(); return; }
+        const drop = e.target.closest('[data-drop]'); if (!drop) return;
+        const i = Number(drop.dataset.drop); rows[i - 1] += rows[i]; rows.splice(i, 1);
+        // Down to one stretch: it was never an interval session.
+        if (rows.length === 1) { $f('#cd-min').value = Math.floor(rows[0] / 60); $f('#cd-sec').value = rows[0] % 60; rows = null; many = false; }
+        show();
+      });
+      show();
+      root.querySelectorAll('button[data-m]').forEach((b) => { b.onclick = () => { $f('#cd-dist').value = Number(b.dataset.m) / per; paint(); }; });
       $f('[data-x=cancel]').onclick = closeSheet;
       $f('[data-x=save]').onclick = () => {
-        const s = time(); if (!s) { $f('#cd-min').focus(); toast('Enter a time'); return; }
+        const x = many ? cleanInts({ dist: metres(), splits: splits() }) || (splits().length === 1 ? { dist: metres(), splits: splits() } : null) : null;
+        const s = many ? (x ? x.splits.reduce((a, n) => a + n, 0) : 0) : time();
+        if (!s) { if (!many) $f('#cd-min').focus(); else if (!rows) $f(Number($f('#cd-n').value) > 0 ? '#cd-avg' : '#cd-n').focus(); toast(many ? 'Enter the intervals and a time' : 'Enter a time'); return; }
         if (!sk) sk = ownItem('skills', null, key);
         const entry = old || { id: uid() }; const oldDate = old ? old.date : ''; const prevLog = sk.practiceLog.slice();
-        const m = metres(); const before = cardioBests(t, cardioLog(t));
+        const m = metres() * (x ? intCount(x) : 1); const before = cardioBests(t, cardioLog(t));
         Object.assign(entry, { movement: (old && old.movement) || (preset && preset.movement) || sk.movements[0] || `${sk.name} (minutes)`, reps: Math.max(1, Math.round(s / 60)), sets: null, addedKg: 0, boxIn: null,
           secs: s, date: $f('#cd-date').value || todayISO(), note: $f('#cd-note').value.trim(), feel: feel() });
         if (m > 0) entry.metres = m; else delete entry.metres;
+        if (x) entry.ints = x; else delete entry.ints;
         if (!old) sk.bestReps.push(entry);
         markPracticed(sk, entry.date); if (oldDate && oldDate !== entry.date) unmarkIfEmpty(sk, oldDate);
         if (preset) preset.onSaved(entry);
         save(); closeSheet(); render();
         // A new best at one of the usual distances.
-        const std = m && t.std.find((d) => Math.abs(m - d) <= d * 0.01);
-        const beat = std && before.some(([k]) => k === typeDist(t, std)) && cardioLog(t).filter((e) => e.id !== entry.id && Math.abs(e.metres - std) <= std * 0.01).every((e) => e.secs > s);
+        const std = !x && m && t.std.find((d) => Math.abs(m - d) <= d * 0.01);
+        const beat = std && before.some(([k]) => k === typeDist(t, std)) && cardioLog(t).filter((e) => !e.ints && e.id !== entry.id && Math.abs(e.metres - std) <= std * 0.01).every((e) => e.secs > s);
         if (old) toast('Entry updated');
         else toast(beat ? `<span class="pr-badge big">PR</span> Fastest ${typeDist(t, std)} · ${clock(s)}` : `Logged ${esc(cardioLine(t, entry))}`,
           () => { sk.bestReps = sk.bestReps.filter((x) => x !== entry); sk.practiceLog = prevLog; save(); render(); }, beat ? 'pr' : undefined);
@@ -2158,7 +2214,7 @@
   const RUN_KEY = 'nextrep.cardioRun';
   let cardio = null;
   function cardioRunGet() {
-    try { const r = JSON.parse(localStorage.getItem(RUN_KEY)); return r && r.start && CARDIO_TYPES.some((t) => t.key === r.key) ? r : null; } catch (e) { return null; }
+    try { const r = JSON.parse(localStorage.getItem(RUN_KEY)); return r && r.start && CARDIO_TYPES.some((t) => t.key === r.key) ? Object.assign(r, { marks: Array.isArray(r.marks) ? r.marks : [] }) : null; } catch (e) { return null; }
   }
   const cardioRunSet = (r) => { try { if (r) localStorage.setItem(RUN_KEY, JSON.stringify(r)); else localStorage.removeItem(RUN_KEY); } catch (e) { /* storage full or blocked */ } };
   const cardioElapsed = (r) => (r.pausedAt || Date.now()) - r.start;
@@ -2173,13 +2229,15 @@
   function startCardio(key, tapped) {
     if (cardio || wod || timer) return;
     let run = cardioRunGet();
-    if (!run) { run = { key, start: Date.now() + 3000, pausedAt: 0 }; cardioRunSet(run); }
+    if (!run) { run = { key, start: Date.now() + 3000, pausedAt: 0, marks: [] }; cardioRunSet(run); }
     else if (key && run.key !== key) toast('Finish or discard this one first');
     const t = CARDIO_TYPES.find((x) => x.key === run.key);
     const el = document.createElement('div');
     el.className = 'timer wod cardio-run'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', `${t.name} timer`);
     el.innerHTML = `<p class="timer-name">${t.name}</p><p class="timer-set" aria-live="polite"></p><p class="timer-clock"></p><p class="timer-sub"></p>
-      <button type="button" class="btn primary block wod-round" data-c="finish">Finish</button>
+      <button type="button" class="btn primary block wod-round" data-c="split">Rest</button>
+      <button type="button" class="btn block wod-round" data-c="finish">Finish</button>
+      <button type="button" class="btn sm ghost" data-c="undo" hidden>Undo last tap</button>
       <div class="timer-actions"><button type="button" class="btn" data-c="pause">Pause</button><button type="button" class="btn" data-c="discard">Discard</button><button type="button" class="btn" data-c="close">Close</button></div>`;
     document.body.appendChild(el); document.body.style.overflow = 'hidden';
     cardio = { el, run, audio: null, lock: null, seen: '', sureT: 0 };
@@ -2196,6 +2254,12 @@
       }
       if (act === 'discard') { cardioRunSet(null); stopCardio(); return; }
       if (act === 'close') { stopCardio(); return; } // keeps running; the card shows Resume
+      // Each tap ends the current interval or rest. Undo joins the time back on.
+      if (act === 'split') {
+        const at = cardioElapsed(r); if (at - (r.marks[r.marks.length - 1] || 0) < 1000) return;
+        r.marks.push(at); cardioRunSet(r); beep(1175, 0.25, cardio.audio); cardioTick(); return;
+      }
+      if (act === 'undo') { r.marks.pop(); cardioRunSet(r); cardioTick(); return; }
       if (act === 'pause') {
         if (r.pausedAt) { r.start += Date.now() - r.pausedAt; r.pausedAt = 0; } else r.pausedAt = Date.now();
         cardioRunSet(r); cardioTick(); return;
@@ -2205,7 +2269,9 @@
       if (!r.pausedAt) r.pausedAt = Date.now();
       cardioRunSet(r); const secs = Math.round(cardioElapsed(r) / 1000); const date = isoOf(new Date(r.start));
       stopCardio();
-      cardioSheet(r.key, null, { secs, date, onSaved: () => { cardioRunSet(null); render(); } });
+      const ends = [0, ...r.marks.map((m) => Math.round(m / 1000)), secs];
+      const splits = r.marks.length ? ends.slice(1).map((v, i) => v - ends[i]) : null;
+      cardioSheet(r.key, null, { secs, splits, date, onSaved: () => { cardioRunSet(null); render(); } });
     });
     cardioAwake(); cardioTick(); el.querySelector('[data-c=pause]').focus({ preventScroll: true });
   }
@@ -2222,9 +2288,14 @@
       }
     }
     el.classList.toggle('go', !lead && !run.pausedAt);
-    set('.timer-set', lead ? 'Get ready' : run.pausedAt ? 'Paused' : 'Go');
-    set('.timer-clock', lead ? String(left) : clock(Math.floor(ms / 1000)));
-    set('.timer-sub', lead ? '' : 'Finish to add your distance and save');
+    const n = run.marks.length; const resting = n % 2 === 1;
+    if (resting) el.classList.remove('go');
+    set('.timer-set', lead ? 'Get ready' : `${n ? splitName(n) : 'Go'}${run.pausedAt ? ' · paused' : ''}`);
+    set('.timer-clock', lead ? String(left) : clock(Math.floor((ms - (n ? run.marks[n - 1] : 0)) / 1000)));
+    set('.timer-sub', lead ? '' : n ? `Total ${clock(Math.floor(ms / 1000))}` : 'Doing intervals? Tap Rest after each one.');
+    el.querySelector('[data-c=split]').hidden = lead || !!run.pausedAt;
+    set('[data-c=split]', resting ? 'Interval' : 'Rest');
+    el.querySelector('[data-c=undo]').hidden = lead || !n;
     el.querySelector('[data-c=finish]').hidden = lead;
     el.querySelector('[data-c=pause]').hidden = lead;
     set('[data-c=pause]', run.pausedAt ? 'Resume' : 'Pause');
@@ -5984,7 +6055,7 @@
   }
 
   const STAGE_HEADERS = ['skill', 'stage_order', 'group', 'stage', 'criterion', 'done', 'completed_date', 'notes', 'how_to', 'demo_clip'];
-  const REPS_HEADERS = ['skill', 'date', 'movement', 'reps', 'added_kg', 'note', 'box_in', 'sets', 'metres', 'seconds'];
+  const REPS_HEADERS = ['skill', 'date', 'movement', 'reps', 'added_kg', 'note', 'box_in', 'sets', 'metres', 'seconds', 'interval_metres', 'splits'];
   const csvCell = (v) => {
     const s = String(v ?? '');
     return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -5999,7 +6070,7 @@
   async function exportRepsCSV() {
     const rows = [REPS_HEADERS.join(',')];
     state.skills.forEach((sk) => rankedReps(sk).forEach((r) => {
-      rows.push([sk.name, r.date, r.movement, r.reps, Math.round(r.addedKg * 100) / 100, r.note, r.boxIn || '', r.sets ? r.sets.join('/') : '', r.metres || '', r.secs || ''].map(csvCell).join(','));
+      rows.push([sk.name, r.date, r.movement, r.reps, Math.round(r.addedKg * 100) / 100, r.note, r.boxIn || '', r.sets ? r.sets.join('/') : '', r.metres || '', r.secs || '', r.ints ? r.ints.dist : '', r.ints ? r.ints.splits.join('/') : ''].map(csvCell).join(','));
     }));
     await deliverFile(`next-rep-best-reps-${todayISO()}.csv`, 'text/csv', rows.join('\r\n'));
   }
@@ -6111,7 +6182,7 @@
         if (!get('skill') || !(reps > 0)) return null;
         const date = get('date');
         return { skill: get('skill'), entry: { id: uid(), date: /^\d{4}-\d{2}-\d{2}/.test(date) ? date.slice(0, 10) : todayISO(),
-          movement: get('movement') || get('skill'), reps, addedKg: Math.max(0, Number(get('added_kg')) || 0), boxIn: boxNum(get('box_in')), sets: cleanSets(get('sets').split('/')), note: get('note'), ...(Number(get('metres')) > 0 ? { metres: Math.round(Number(get('metres'))) } : {}), ...(Number(get('seconds')) > 0 ? { secs: Math.round(Number(get('seconds'))) } : {}) } };
+          movement: get('movement') || get('skill'), reps, addedKg: Math.max(0, Number(get('added_kg')) || 0), boxIn: boxNum(get('box_in')), sets: cleanSets(get('sets').split('/')), note: get('note'), ...(Number(get('metres')) > 0 ? { metres: Math.round(Number(get('metres'))) } : {}), ...(Number(get('seconds')) > 0 ? { secs: Math.round(Number(get('seconds'))) } : {}), ...(get('splits') ? { ints: cleanInts({ dist: get('interval_metres'), splits: get('splits').split('/') }) } : {}) } };
       }).filter(Boolean);
       return { kind: 'reps', items };
     }
