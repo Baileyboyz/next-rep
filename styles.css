@@ -96,7 +96,7 @@ button { cursor: pointer; }
   background: var(--surface-3); overflow: hidden;
 }
 .progress > span {
-  display: block; height: 100%; border-radius: 99px; background: var(--accent);
+  display: block; height: 100%; border-radius: 99px; background: var(--accent-fill);
   transition: width 0.35s cubic-bezier(.2,.8,.2,1);
 }
 .progress-meta {
@@ -118,7 +118,7 @@ button { cursor: pointer; }
 }
 .btn:active { background: var(--surface-3); }
 .btn svg { width: 16px; height: 16px; }
-.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.primary { background: var(--accent-fill); color: var(--accent-ink); border-color: var(--accent-fill); }
 .btn.primary:active { filter: brightness(0.92); }
 .sheet-actions .btn.primary[data-edit]:disabled { background: var(--surface-2); color: var(--text-2); border-color: var(--border); opacity: .5; }
 .btn.danger { color: var(--danger); border-color: rgba(255,107,94,0.35); background: var(--danger-dim); }
@@ -142,8 +142,8 @@ button { cursor: pointer; }
 }
 .stage.first::before { top: 50%; }
 .stage.last::before { bottom: 50%; }
-.stage.done::before { background: color-mix(in srgb, var(--accent) 45%, transparent); }
-.stage.done.next-not-done::before { background: linear-gradient(var(--accent) 0 50%, var(--surface-3) 50% 100%); opacity: 0.6; }
+.stage.done::before { background: color-mix(in srgb, var(--accent-fill) 45%, transparent); }
+.stage.done.next-not-done::before { background: linear-gradient(var(--accent-fill) 0 50%, var(--surface-3) 50% 100%); opacity: 0.6; }
 
 .stage-tap {
   flex: 1; display: flex; align-items: center; gap: 14px;
@@ -159,7 +159,7 @@ button { cursor: pointer; }
   transition: background .2s, border-color .2s, transform .2s;
 }
 .node svg { width: 15px; height: 15px; opacity: 0; transition: opacity .15s; color: var(--accent-ink); }
-.stage.done .node { background: var(--accent); border-color: var(--accent); }
+.stage.done .node { background: var(--accent-fill); border-color: var(--accent-fill); }
 .stage.done .node svg { opacity: 1; }
 .stage.current .node { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-dim); }
 .stage.pop .node { transform: scale(1.18); }
@@ -264,7 +264,7 @@ button { cursor: pointer; }
   min-width: 44px; height: 32px; padding: 0 10px; border: 0; border-radius: 8px;
   background: transparent; color: var(--text-2); font-size: 14px; font-weight: 700;
 }
-.unit-toggle button.on { background: var(--accent); color: var(--accent-ink); }
+.unit-toggle button.on { background: var(--accent-fill); color: var(--accent-ink); }
 
 .section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 4px 0 14px; }
 .page-title { margin: 0; font-size: 20px; font-weight: 750; letter-spacing: -0.02em; }
@@ -315,7 +315,7 @@ button { cursor: pointer; }
 /* PR badge */
 .pr-badge {
   display: inline-flex; align-items: center; height: 19px; padding: 0 7px; margin-left: 6px;
-  border-radius: 99px; background: var(--accent); color: var(--accent-ink);
+  border-radius: 99px; background: var(--accent-fill); color: var(--accent-ink);
   font-size: 11px; font-weight: 800; letter-spacing: .06em; vertical-align: 2px;
 }
 .pr-badge.big { height: 22px; font-size: 12px; margin: 0 4px 0 0; vertical-align: 0; }
@@ -507,8 +507,8 @@ section.card:not(.chart-card) > .chart-head { padding: 14px 16px 4px; }
 .ratio-t { font-size: 13.5px; color: var(--text-3); }
 .ratio-t.set { font-family: var(--font); font-weight: 650; color: var(--accent); margin-left: 8px; }
 .ratio-prog { display: block; margin-top: 9px; height: 8px; }
-.ratio-prog.met > span { background: var(--accent); }
-.ratio-prog:not(.met) > span { background: color-mix(in srgb, var(--accent) 70%, transparent); }
+.ratio-prog.met > span { background: var(--accent-fill); }
+.ratio-prog:not(.met) > span { background: color-mix(in srgb, var(--accent-fill) 70%, transparent); }
 .ratio-d { display: block; margin-top: 7px; font-size: 13px; color: var(--text-2); }
 .hint-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13.5px; color: var(--text-2); margin: -4px 0 12px; }
 
@@ -732,7 +732,7 @@ i.k1 { background: var(--mm1); } i.k2 { background: var(--mm2); }
 .plan-done svg { width: 20px; height: 20px; flex: none; color: var(--accent); }
 .feel-seg { display: flex; }
 .feel-seg button { flex: 1; min-height: 40px; }
-.feel-seg button.on { background: var(--accent); color: var(--accent-ink); }
+.feel-seg button.on { background: var(--accent-fill); color: var(--accent-ink); }
 
 /* Set-by-set build-up and interval timer */
 .ladder { list-style: none; margin: 0 0 10px; padding: 0; }
@@ -830,7 +830,7 @@ button.wk-day:disabled { opacity: .3; cursor: default; }
 .calc-side { margin: 0 0 8px; font-size: 16px; }
 .calc-bar { display: flex; align-items: center; gap: 3px; min-height: 84px; margin-bottom: 12px; overflow-x: auto; }
 .calc-sleeve { flex: none; width: 36px; height: 10px; border-radius: 3px; background: var(--surface-3); }
-.calc-bar span { flex: none; min-width: 26px; padding: 0 3px; display: flex; align-items: center; justify-content: center; border-radius: 6px; background: var(--accent); color: #101210; font-size: 11px; font-weight: 700; }
+.calc-bar span { flex: none; min-width: 26px; padding: 0 3px; display: flex; align-items: center; justify-content: center; border-radius: 6px; background: var(--accent-fill); color: var(--accent-ink); font-size: 11px; font-weight: 700; }
 .calc-label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: var(--text-2); }
 .calc-plates { display: flex; flex-wrap: wrap; gap: 6px; }
 .calc-plates .btn { min-width: 48px; min-height: 40px; }
@@ -917,7 +917,7 @@ button.wk-day:disabled { opacity: .3; cursor: default; }
 .box-row { display: flex; gap: 8px; }
 .box-row > * { flex: 1; min-width: 0; min-height: 44px; }
 .box-row .btn { padding: 0; }
-.box-row .btn.on { background: var(--accent); color: var(--accent-ink); }
+.box-row .btn.on { background: var(--accent-fill); color: var(--accent-ink); }
 
 /* Star on exercise pages and library description pages */
 .back-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: -8px 0 8px; }
@@ -1184,7 +1184,7 @@ p.td-line { min-height: 32px; }
 .timer.guide { gap: 6px; }
 .timer.guide.go { background: color-mix(in srgb, var(--accent) 10%, var(--bg)); }
 .guide-bar { width: 100%; max-width: 420px; height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; flex: none; }
-.guide-bar i { display: block; height: 100%; background: var(--accent); }
+.guide-bar i { display: block; height: 100%; background: var(--accent-fill); }
 .guide-fig { width: auto; height: min(24vh, 200px); flex: none; object-fit: contain; }
 .guide .timer-set { line-height: 1.2; }
 .guide-what { font-weight: 700; }
@@ -1203,7 +1203,7 @@ p.td-line { min-height: 32px; }
 button.brand { appearance: none; background: none; border: 0; padding: 0; min-height: 40px; color: inherit; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 
 /* Close (X) sits at the top right of how-to pages */
-.sheet-head .how-done { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.sheet-head .how-done { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--accent-ink); font-weight: 700; }
 
 /* Dashboard sections under Plan Today: hold to move */
 .dash-sections { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
@@ -1255,7 +1255,7 @@ ul.wk-tools { list-style: none; padding: 0; margin-bottom: 0; }
 .own-create + .rt-list { margin-bottom: 10px; }
 .own-item .cat-body > .btn.block { margin-bottom: 10px; }
 .own-search { width: 100%; min-height: 48px; margin: 0 0 10px; padding: 10px 14px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; color: var(--text); font: inherit; font-size: 16px; }
-.own-list .kb-row.on .own-tick { background: var(--accent); border-color: var(--accent); }
+.own-list .kb-row.on .own-tick { background: var(--accent-fill); border-color: var(--accent-fill); }
 .own-list .own-tick { flex: none; width: 22px; height: 22px; margin-left: auto; border: 2px solid var(--border); border-radius: 50%; }
 .own-list .kb-row:not([aria-pressed]) .own-tick { display: none; }
 .kb-items.own-list li[hidden] { display: none; }
@@ -1490,3 +1490,17 @@ textarea.note-big:focus { outline: 2px solid var(--accent); outline-offset: -1px
 .cd-hist > summary small { grid-column: 1; opacity: .7; font-size: 13px; text-transform: none; letter-spacing: 0; font-weight: 400; }
 .cd-hist > summary svg { grid-column: 2; grid-row: 1 / span 2; width: 20px; height: 20px; }
 .cd-hist[open] > summary svg { transform: rotate(180deg); }
+
+/* All eight colours in both themes. --accent is the readable shade for text and lines; --accent-fill is the picked colour. */
+:root { --accent-fill: var(--accent); }
+:root[data-accent="lime"][data-fill="deep"]:not([data-theme="light"]) { --accent-fill: #47700b; --accent-ink: #ffffff; }
+:root[data-accent="lime"][data-fill="neon"][data-theme="light"] { --accent-fill: #c8f04b; --accent-ink: #141a05; }
+:root[data-accent="pink"][data-fill="deep"]:not([data-theme="light"]) { --accent-fill: #b81770; --accent-ink: #ffffff; }
+:root[data-accent="pink"][data-fill="neon"][data-theme="light"] { --accent-fill: #ff4fb8; --accent-ink: #26051a; }
+:root[data-accent="blue"][data-fill="deep"]:not([data-theme="light"]) { --accent-fill: #06699c; --accent-ink: #ffffff; }
+:root[data-accent="blue"][data-fill="neon"][data-theme="light"] { --accent-fill: #4cc9ff; --accent-ink: #03202c; }
+:root[data-accent="orange"][data-fill="deep"]:not([data-theme="light"]) { --accent-fill: #a84b08; --accent-ink: #ffffff; }
+:root[data-accent="orange"][data-fill="neon"][data-theme="light"] { --accent-fill: #ff9a3c; --accent-ink: #2a1402; }
+/* Bright fills on white get a thin edge so buttons and bars stay visible. */
+:root[data-theme="light"][data-fill="neon"] :is(.btn.primary, .unit-toggle button.on, .feel-seg button.on, .box-row .btn.on, .guide-bar i, .ratio-prog > span, .stage.done .node, .sheet-head .how-done) { box-shadow: inset 0 0 0 1px var(--accent); }
+:root[data-theme="light"][data-fill="neon"] :is(div, span) > span[style*="width"] { box-shadow: inset 0 0 0 1px var(--accent); }

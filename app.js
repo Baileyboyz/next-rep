@@ -64,29 +64,32 @@
   const norm = (s) => String(s || '').trim().toLowerCase();
 
   /* ---------- Units: stored in kg, shown in kg or lb ---------- */
-  const ACCENTS = [['lime', 'Lime', '#c8f04b'], ['pink', 'Neon pink', '#ff4fb8'], ['blue', 'Electric blue', '#4cc9ff'], ['orange', 'Orange', '#ff9a3c']];
+  // Eight highlight colours: four bright and four deep, in four colour families. Each is offered in Light and in Dark.
+  const ACCENTS = [['lime', 'Lime', '#c8f04b', 'lime', 'neon'], ['pink', 'Neon pink', '#ff4fb8', 'pink', 'neon'], ['blue', 'Electric blue', '#4cc9ff', 'blue', 'neon'], ['orange', 'Orange', '#ff9a3c', 'orange', 'neon'],
+    ['matcha', 'Matcha', '#47700b', 'lime', 'deep'], ['berry', 'Berry Kiss', '#b81770', 'pink', 'deep'], ['sea', 'Deep Sea', '#06699c', 'blue', 'deep'], ['campfire', 'Campfire', '#a84b08', 'orange', 'deep']];
+  // Before all eight were offered, Light stored the family name for its deep shade.
+  const DEEP_OF = { lime: 'matcha', pink: 'berry', blue: 'sea', orange: 'campfire' };
+  const knownAccent = (key) => ACCENTS.some(([k]) => k === key);
   const REC_KEYS = ['due', 'strength', 'skills', 'none', 'wod']; // the Recommended workouts, in their original order
   const DASH_SECTIONS = { today: 'Today', prs: 'Recent PRs', milestones: 'Progressions' };
   // The buttons in the “This week” card. New features get added to this list.
   const TOOLS = { calculator: ['Calculator', 'Weight calculator', 'calc'], timer: ['Timer', 'WOD timer', 'timer'] };
   // Light and Dark each keep their own colour: lightAccent for Light, accent for Dark.
   const accentKey = () => (document.documentElement.dataset.theme === 'light' ? 'lightAccent' : 'accent');
-  const accent = () => ACCENTS.find(([k]) => k === state.settings[accentKey()]) || ACCENTS[0];
+  const accent = () => ACCENTS.find(([k]) => k === state.settings[accentKey()]) || ACCENTS[accentKey() === 'lightAccent' ? 4 : 0];
   // Light, Dark, or Auto (follows the device). Dark unless chosen otherwise.
   const THEMES = [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Auto']];
   const themeChoice = () => (THEMES.some(([k]) => k === state.settings.theme) ? state.settings.theme : 'dark');
   const deviceLight = window.matchMedia('(prefers-color-scheme: light)');
-  // Each colour has its own name and shade in Light. Shades match the Light rules in styles.css.
-  const LIGHT_ACCENTS = { lime: ['Matcha', '#47700b'], pink: ['Berry Kiss', '#b81770'], blue: ['Deep Sea', '#06699c'], orange: ['Campfire', '#a84b08'] };
-  const swatchRow = (key, title, looks) => {
-    const chosen = ACCENTS.some(([k]) => k === state.settings[key]) ? state.settings[key] : 'lime';
+  const swatchRow = (key, title) => {
+    const chosen = knownAccent(state.settings[key]) ? state.settings[key] : key === 'lightAccent' ? 'matcha' : 'lime';
     return `<h3 class="sheet-sub">${title}</h3>
-      <div class="swatches" role="group" aria-label="${title}">${looks.map(([k, name, colour]) => `<button type="button" class="swatch ${k === chosen ? 'on' : ''}" data-accent-pick="${k}" data-accent-for="${key}" aria-pressed="${k === chosen}"><i style="background:${colour}"></i><span>${name}</span></button>`).join('')}</div>`;
+      <div class="swatches" role="group" aria-label="${title}">${ACCENTS.map(([k, name, colour]) => `<button type="button" class="swatch ${k === chosen ? 'on' : ''}" data-accent-pick="${k}" data-accent-for="${key}" aria-pressed="${k === chosen}"><i style="background:${colour}"></i><span>${name}</span></button>`).join('')}</div>`;
   };
   function applyTheme() {
     const t = themeChoice() === 'auto' ? (deviceLight.matches ? 'light' : 'dark') : themeChoice();
     document.documentElement.dataset.theme = t;
-    if (!locked) document.documentElement.dataset.accent = accent()[0];
+    if (!locked) { const a = accent(); document.documentElement.dataset.accent = a[3]; document.documentElement.dataset.fill = a[4]; }
     document.querySelector('meta[name="theme-color"]').content = t === 'light' ? '#f4f5f0' : '#0e100f';
     document.querySelector('meta[name="color-scheme"]').content = t;
   }
@@ -656,7 +659,7 @@
       seededKeys: SEED_ORDER.slice(),
       seededLiftKeys: LIFT_ORDER.slice(),
       seededWodKeys: WOD_ORDER.slice(),
-      settings: { lastExportAt: null, backupSnoozeUntil: null, unit: 'kg', view: 'home' },
+      settings: { lastExportAt: null, backupSnoozeUntil: null, unit: 'kg', view: 'home', accent: 'lime', lightAccent: 'matcha', colours: 2 },
       skills: SEED_ORDER.map(seedSkill),
       seededMachineKeys: machineList().map((m) => m[0]),
       lifts: LIFT_ORDER.map(seedLift).concat(machineList().map(seedMachine)),
@@ -699,9 +702,14 @@
       if (said) out.settings.banner = '';
     }
     delete out.settings.myName; delete out.settings.nameFont;
-    if (!ACCENTS.some(([k]) => k === out.settings.accent)) out.settings.accent = 'lime';
-    // Before Light had its own colour, one choice covered both, so start from that.
-    if (!ACCENTS.some(([k]) => k === out.settings.lightAccent)) out.settings.lightAccent = out.settings.accent;
+    if (!knownAccent(out.settings.accent)) out.settings.accent = 'lime';
+    if (out.settings.colours !== 2) {
+      // Keep the Light colour looking the same as before (and before Light had its own, follow Dark's family).
+      const l = out.settings.lightAccent || out.settings.accent;
+      out.settings.lightAccent = DEEP_OF[l] || l;
+      out.settings.colours = 2;
+    }
+    if (!knownAccent(out.settings.lightAccent)) out.settings.lightAccent = 'matcha';
     if (out.settings.ratioBasis !== 'single') out.settings.ratioBasis = 'e1';
     if (!['home', 'routines', 'skills', 'bodyweight', 'stretches', 'pilates', 'lifts', 'machines', 'body', 'ratios', 'wods', 'plan'].includes(out.settings.view)) out.settings.view = 'home';
     out.settings.tabOrder = tabOrder(out.settings.tabOrder);
@@ -6389,8 +6397,8 @@
       <details class="set-sec" name="settings"><summary><h3 class="sheet-sub">Appearance</h3>${I.chev}</summary><div class="set-body">
       <div class="theme-pick" role="group" aria-label="Appearance">${THEMES.map(([k, l]) => `<button type="button" class="btn ${k === themeChoice() ? 'on' : ''}" data-theme-pick="${k}" aria-pressed="${k === themeChoice()}">${l}</button>`).join('')}</div>
       <p class="muted">Auto follows your device’s light or dark setting.</p>
-      ${swatchRow('lightAccent', 'Light colour', ACCENTS.map(([k]) => [k, ...LIGHT_ACCENTS[k]]))}
-      ${swatchRow('accent', 'Dark colour', ACCENTS)}
+      ${swatchRow('lightAccent', 'Light colour')}
+      ${swatchRow('accent', 'Dark colour')}
       <h3 class="sheet-sub">Background</h3>
       <div class="banner-pick" role="group" aria-label="Background">${BANNERS.map(([k, l]) => `<button type="button" class="btn ${k === banner() ? 'on' : ''}" data-banner-pick="${k}" aria-pressed="${k === banner()}"><i class="${k ? `has-bg bg-${k}` : ''}" aria-hidden="true"></i><span>${l}</span></button>`).join('')}</div>
       </div></details>

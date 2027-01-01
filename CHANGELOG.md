@@ -2,6 +2,9 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2027-01-01 — All eight colours in Light and Dark (approved, published)
+- Settings, Appearance: Light colour and Dark colour each offer all eight. Buttons, bars and selected tabs use the exact colour; headings and thin lines use the readable shade of the same family. Saved choices look the same as before. Cache v239.
+
 ## 2027-01-01 — Collapsible Your history (approved, published)
 - On all seven cardio activity pages, Your history now sits under Start and Log and opens or closes. Closed it shows the latest session; the app remembers open or closed. Cache v238.
 
