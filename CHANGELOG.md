@@ -2,6 +2,15 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2027-01-01 — Cardio stopwatch (approved, published)
+
+- Each Cardio card has Start beside Log. Start runs a full-screen stopwatch (3-second count-in, Pause, Finish, Discard with a second tap, Close keeps it running and the card shows Resume).
+- Finish opens the log with the time and start date filled in; the run is kept until saved, even through a cancel or reload. Screen stays awake where supported. Cache v234.
+
+## 2027-01-01 — Single-person cardio pictures (approved, published)
+
+- The seven cardio machine pictures show one person each, alternating man and woman: treadmill (man), rower (woman), bike (man), air bike (woman), ski machine (man), elliptical (woman), stair climber (man). Cropped from the existing art. Cache v233.
+
 ## 2027-01-01 — Cardio PRs (approved, published)
 
 - Recent PRs on the dashboard includes cardio: a faster time at a usual distance, or a new longest distance. The first effort is the baseline; tapping a PR opens it on the Cardio screen.

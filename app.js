@@ -2090,6 +2090,7 @@
   }
   const wodSwitch = () => `<div class="seg wp-switch" role="group" aria-label="Workouts">${[['wods', 'WODs'], ['cardio', 'Cardio']].map(([k, l]) => `<button type="button" data-act="wod-tab" data-tab="${k}" class="${(ui.wtab || 'wods') === k ? 'on' : ''}" aria-pressed="${(ui.wtab || 'wods') === k}">${l}</button>`).join('')}</div>`;
   function renderCardio() {
+    const going = (cardioRunGet() || {}).key;
     const rows = CARDIO_TYPES.map((t) => {
       const log = cardioLog(t); const last = log[0]; const open = ui.cardioOpen === t.key; const sk = cardioSkill(t.key);
       const prs = new Set(cardioPRs(t).map((p) => p.id));
@@ -2097,7 +2098,8 @@
         <div class="cd-top"><button type="button" class="wp-head" data-act="cd-open" data-key="${t.key}" aria-expanded="${open}">
           <img src="${figOf(sk || libItems.skills.find((i) => i.key === t.key))}" alt="" width="44" height="44">
           <span class="wp-what"><b>${t.name}</b><small>${last ? `${esc(cardioLine(t, last))} · ${esc(relDays(last.date))}` : 'Nothing logged yet'}</small></span></button>
-          <button type="button" class="btn sm primary" data-act="cd-log" data-key="${t.key}" aria-label="Log ${t.name}">Log</button></div>
+          <button type="button" class="btn sm primary" data-act="cd-start" data-key="${t.key}" aria-label="${going === t.key ? 'Resume' : 'Start'} ${t.name}">${going === t.key ? 'Resume' : 'Start'}</button>
+          <button type="button" class="btn sm" data-act="cd-log" data-key="${t.key}" aria-label="Log ${t.name}">Log</button></div>
         ${open && last ? `<div class="wp-body"><dl class="cd-bests">${cardioBests(t, log).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
           <ul class="wp-parts">${log.slice(0, 10).map((e) => `<li><span>${esc(cardioLine(t, e))}${prs.has(e.id) ? ' <span class="pr-badge">PR</span>' : ''}<small>${esc(fmtDate(e.date))}${e.note ? ` · ${esc(e.note)}` : ''}</small></span><button type="button" class="btn sm ghost" data-act="${e.wod ? 'edit-result' : 'cd-edit'}" ${e.wod ? `data-wod="${e.wod}" data-result="${e.id}"` : `data-key="${t.key}" data-id="${e.id}"`} aria-label="Edit ${esc(fmtDate(e.date))}">${I.pencil}</button></li>`).join('')}</ul></div>` : ''}
       </li>`;
@@ -2108,7 +2110,7 @@
   function cardioSheet(key, entryId, preset) {
     const t = CARDIO_TYPES.find((x) => x.key === key); let sk = cardioSkill(key);
     const old = entryId && sk ? sk.bestReps.find((r) => r.id === entryId) : null; if (entryId && !old) return;
-    const secs = old ? old.secs || old.reps * 60 : preset && preset.reps ? preset.reps * 60 : 0;
+    const secs = old ? old.secs || old.reps * 60 : preset && preset.secs ? preset.secs : preset && preset.reps ? preset.reps * 60 : 0;
     const per = t.unit === 'km' ? 1000 : 1;
     openSheet(`<h2 id="sheetTitle">${old ? 'Edit' : 'Log'} ${t.name.toLowerCase()}</h2>
       ${t.unit ? `<label class="field"><span>Distance (${t.unit === 'km' ? 'km' : 'metres'}, optional)</span><input id="cd-dist" type="number" inputmode="decimal" min="0" step="any" value="${old && old.metres ? old.metres / per : ''}"></label>
@@ -2116,7 +2118,7 @@
       <div class="cd-time"><label class="field"><span>Minutes</span><input id="cd-min" type="number" inputmode="numeric" min="0" max="999" value="${secs ? Math.floor(secs / 60) : ''}"></label>
         <label class="field"><span>Seconds</span><input id="cd-sec" type="number" inputmode="numeric" min="0" max="59" value="${secs % 60 || ''}" placeholder="0"></label></div>
       <p class="cd-pace" aria-live="polite"></p>
-      <label class="field"><span>Date</span><input id="cd-date" type="date" value="${esc(old ? old.date : todayISO())}" max="${todayISO()}"></label>
+      <label class="field"><span>Date</span><input id="cd-date" type="date" value="${esc(old ? old.date : (preset && preset.date) || todayISO())}" max="${todayISO()}"></label>
       ${feelField()}
       <label class="field"><span>Add Note (optional)</span><textarea id="cd-note" class="note" rows="1" autocomplete="off">${esc(old ? old.note : '')}</textarea></label>
       <div class="sheet-actions"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="save">${old ? 'Save changes' : 'Save'}</button></div>
@@ -2150,6 +2152,91 @@
       if (old) $f('[data-x=delete]').onclick = () => deleteRep(sk, old);
     });
   }
+
+  /* ---------- Cardio stopwatch ---------- */
+  // Kept outside the training data, and timed from the clock, so a locked phone or a reload loses nothing.
+  const RUN_KEY = 'nextrep.cardioRun';
+  let cardio = null;
+  function cardioRunGet() {
+    try { const r = JSON.parse(localStorage.getItem(RUN_KEY)); return r && r.start && CARDIO_TYPES.some((t) => t.key === r.key) ? r : null; } catch (e) { return null; }
+  }
+  const cardioRunSet = (r) => { try { if (r) localStorage.setItem(RUN_KEY, JSON.stringify(r)); else localStorage.removeItem(RUN_KEY); } catch (e) { /* storage full or blocked */ } };
+  const cardioElapsed = (r) => (r.pausedAt || Date.now()) - r.start;
+  async function cardioAwake() {
+    try { if (cardio && navigator.wakeLock) cardio.lock = await navigator.wakeLock.request('screen'); } catch (e) { /* not supported */ }
+  }
+  function cardioSound() {
+    if (!cardio) return;
+    try { if (!cardio.audio) { const AC = window.AudioContext || window.webkitAudioContext; cardio.audio = new AC(); } cardio.audio.resume(); } catch (e) { /* silent */ }
+  }
+  // A new run starts after a 3-second count-in; a run already going is reopened.
+  function startCardio(key, tapped) {
+    if (cardio || wod || timer) return;
+    let run = cardioRunGet();
+    if (!run) { run = { key, start: Date.now() + 3000, pausedAt: 0 }; cardioRunSet(run); }
+    else if (key && run.key !== key) toast('Finish or discard this one first');
+    const t = CARDIO_TYPES.find((x) => x.key === run.key);
+    const el = document.createElement('div');
+    el.className = 'timer wod cardio-run'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', `${t.name} timer`);
+    el.innerHTML = `<p class="timer-name">${t.name}</p><p class="timer-set" aria-live="polite"></p><p class="timer-clock"></p><p class="timer-sub"></p>
+      <button type="button" class="btn primary block wod-round" data-c="finish">Finish</button>
+      <div class="timer-actions"><button type="button" class="btn" data-c="pause">Pause</button><button type="button" class="btn" data-c="discard">Discard</button><button type="button" class="btn" data-c="close">Close</button></div>`;
+    document.body.appendChild(el); document.body.style.overflow = 'hidden';
+    cardio = { el, run, audio: null, lock: null, seen: '', sureT: 0 };
+    if (tapped) cardioSound();
+    cardio.tick = setInterval(cardioTick, 100);
+    el.addEventListener('click', (ev) => {
+      const b = ev.target.closest('[data-c]'); if (!b || !cardio) return;
+      const act = b.dataset.c; const r = cardio.run;
+      cardioSound(); cardioAwake();
+      // Throwing a time away takes a second tap.
+      if (act === 'discard' && !cardio.sureT) {
+        b.textContent = 'Tap again';
+        cardio.sureT = setTimeout(() => { if (cardio) { cardio.sureT = 0; b.textContent = 'Discard'; } }, 3000); return;
+      }
+      if (act === 'discard') { cardioRunSet(null); stopCardio(); return; }
+      if (act === 'close') { stopCardio(); return; } // keeps running; the card shows Resume
+      if (act === 'pause') {
+        if (r.pausedAt) { r.start += Date.now() - r.pausedAt; r.pausedAt = 0; } else r.pausedAt = Date.now();
+        cardioRunSet(r); cardioTick(); return;
+      }
+      // Finish: stop the clock and open the log with the time filled in. It is only cleared once saved.
+      if (cardioElapsed(r) < 1000) return;
+      if (!r.pausedAt) r.pausedAt = Date.now();
+      cardioRunSet(r); const secs = Math.round(cardioElapsed(r) / 1000); const date = isoOf(new Date(r.start));
+      stopCardio();
+      cardioSheet(r.key, null, { secs, date, onSaved: () => { cardioRunSet(null); render(); } });
+    });
+    cardioAwake(); cardioTick(); el.querySelector('[data-c=pause]').focus({ preventScroll: true });
+  }
+  function cardioTick() {
+    if (!cardio) return;
+    const { el, run } = cardio; const ms = cardioElapsed(run); const lead = ms < 0;
+    const set = (x, v) => { const n = el.querySelector(x); if (n.textContent !== v) n.textContent = v; };
+    const left = Math.ceil(-ms / 1000);
+    if (!run.pausedAt) {
+      const mark = lead ? String(left) : 'go';
+      if (mark !== cardio.seen) {
+        if (lead) beep(880, 0.12, cardio.audio); else if (cardio.seen) beep(1175, 0.5, cardio.audio);
+        cardio.seen = mark;
+      }
+    }
+    el.classList.toggle('go', !lead && !run.pausedAt);
+    set('.timer-set', lead ? 'Get ready' : run.pausedAt ? 'Paused' : 'Go');
+    set('.timer-clock', lead ? String(left) : clock(Math.floor(ms / 1000)));
+    set('.timer-sub', lead ? '' : 'Finish to add your distance and save');
+    el.querySelector('[data-c=finish]').hidden = lead;
+    el.querySelector('[data-c=pause]').hidden = lead;
+    set('[data-c=pause]', run.pausedAt ? 'Resume' : 'Pause');
+  }
+  function stopCardio() {
+    if (!cardio) return;
+    clearInterval(cardio.tick); clearTimeout(cardio.sureT);
+    if (cardio.lock) cardio.lock.release().catch(() => {});
+    if (cardio.audio) cardio.audio.close().catch(() => {});
+    cardio.el.remove(); cardio = null; document.body.style.overflow = ''; render();
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && cardio) { if (cardio.audio) cardio.audio.resume(); cardioAwake(); cardioTick(); } });
 
   function renderWodsPage() {
     const shown = findWod(ui.detail.wods);
@@ -6561,6 +6648,7 @@
       case 'wod-tab': ui.wtab = b.dataset.tab; ui.cardioOpen = ''; ui.listEdit = ''; render(); $(`.wp-switch [data-tab="${ui.wtab}"]`).focus({ preventScroll: true }); break;
       case 'cd-open': ui.cardioOpen = ui.cardioOpen === b.dataset.key ? '' : b.dataset.key; render(); $(`[data-act=cd-open][data-key="${b.dataset.key}"]`).focus({ preventScroll: true }); break;
       case 'cd-go': ui.fromHome = false; ui.wtab = 'cardio'; ui.cardioOpen = b.dataset.key; ui.detail.wods = null; state.settings.view = 'wods'; save(); render(); window.scrollTo(0, 0); break;
+      case 'cd-start': startCardio(b.dataset.key, true); break;
       case 'cd-log': cardioSheet(b.dataset.key); break;
       case 'cd-edit': cardioSheet(b.dataset.key, b.dataset.id); break;
       case 'wp-tab': ui.planTab = b.dataset.tab; ui.planW = 0; ui.planDay = ''; render(); $(`.wp-switch [data-tab="${b.dataset.tab}"]`).focus({ preventScroll: true }); break;
@@ -6717,6 +6805,8 @@
   });
 
   render();
+  // An unsaved run from before the app closed comes straight back up, over the Cardio screen.
+  if (cardioRunGet()) { ui.wtab = 'cardio'; state.settings.view = 'wods'; render(); startCardio(); }
   deviceLight.addEventListener('change', applyTheme); // Auto switches while the app is open
   // Left open overnight: refresh the dates when the app is opened again.
   document.addEventListener('input', (e) => { const d = e.target.dataset && e.target.dataset.weekNote; if (d) { weekEntry(d).note = e.target.value.slice(0, 1000); save(); } });
