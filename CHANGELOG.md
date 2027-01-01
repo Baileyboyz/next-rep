@@ -2,6 +2,10 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2027-01-01 — Name banner backgrounds: options drawn (waiting for choice)
+
+- 10 feminine and 10 masculine designs in design/banner_backgrounds.py. Owner to pick 3 feminine and 5 masculine for Settings > Appearance. No app change yet.
+
 ## 2027-01-01 — Calculator kg/lbs and name position (approved, published)
 
 - Calculator has its own kg/lbs buttons at the top; typed weights convert, and the choice applies everywhere.
