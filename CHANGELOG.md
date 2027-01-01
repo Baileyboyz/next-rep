@@ -2,6 +2,12 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2027-01-01 — App renamed Rep Life (approved, published)
+- "Rep Life" replaces "Next Rep" on the header (same stencil lettering), home-screen name, messages and export file names. Description: "Strength, Skills, and Progress". Saved data, old backups and the web address are unchanged. iPhone project not yet updated. Published at the user's request after a screening search: a pending US application for REP LIFE (serial 50124265; phone cases, mugs, hats only) was noted; avoid Rep Life merchandise and get a trademark agent's view before marketing or registering. Cache v240.
+
+## 2027-01-01 — iPhone project updated to v239
+- ios/nextrep-ios.zip now carries the live web app: cardio stopwatch, intervals, activity pages, Cardio Map and all eight colours. Build copy and page tested off-device; not yet run in Xcode.
+
 ## 2027-01-01 — All eight colours in Light and Dark (approved, published)
 - Settings, Appearance: Light colour and Dark colour each offer all eight. Buttons, bars and selected tabs use the exact colour; headings and thin lines use the readable shade of the same family. Saved choices look the same as before. Cache v239.
 

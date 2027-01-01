@@ -1,4 +1,4 @@
-/* Next Rep — CrossFit training tracker
+/* Rep Life — CrossFit training tracker
  * Step 1: movement progressions (editable stages, tick with date, notes, how-to,
  *         best-reps log with PR badges and chart), kg/lbs toggle (stored in kg).
  * Step 2: lift log (sets × reps × weight, estimated 1RM, PR badges, chart per lift).
@@ -897,7 +897,7 @@
   function renderLocked() {
     ['#nav', '#unitToggle', '#dataBtn', '#banner'].forEach((s) => { $(s).hidden = true; });
     $('#app').innerHTML = `<section class="card dash-card locked" aria-labelledby="lk-t"><h1 id="lk-t" class="page-title">Your saved data couldn’t be read</h1>
-      <p>Nothing has been changed or deleted. Next Rep won’t save anything over it.</p>
+      <p>Nothing has been changed or deleted. Rep Life won’t save anything over it.</p>
       <div class="stack">
         <button type="button" class="btn primary block" data-lock="retry">Try again</button>
         ${locked.raw === null ? '' : '<button type="button" class="btn block" data-lock="copy">Save a copy of my data</button>'}
@@ -906,7 +906,7 @@
     $('#app').querySelector('[data-lock=retry]').onclick = () => location.reload();
     $('#app').querySelector('[data-lock=restore]').onclick = () => { $('#importFile').value = ''; $('#importFile').click(); };
     const copy = $('#app').querySelector('[data-lock=copy]');
-    if (copy) copy.onclick = () => deliverFile(`next-rep-recovered-${todayISO()}.json`, 'application/json', locked.raw);
+    if (copy) copy.onclick = () => deliverFile(`rep-life-recovered-${todayISO()}.json`, 'application/json', locked.raw);
   }
   // Only for a restore the user has confirmed. The unreadable data is set aside first.
   function unlockForRestore() {
@@ -1916,7 +1916,7 @@
     const r2 = (n) => (n === null ? '' : Math.round(n * 100) / 100);
     const rows = [BODY_HEADERS.join(',')];
     bmSorted().forEach((e) => rows.push([e.date, r2(e.kg), r2(e.waistCm), r2(e.bodyFat), e.note].map(csvCell).join(',')));
-    await deliverFile(`next-rep-body-metrics-${todayISO()}.csv`, 'text/csv', rows.join('\r\n'));
+    await deliverFile(`rep-life-body-metrics-${todayISO()}.csv`, 'text/csv', rows.join('\r\n'));
   }
 
   /* ---------- Strength ratios ---------- */
@@ -2041,7 +2041,7 @@
       const s = liftStrength(l);
       rows.push([l.name, l.ratioTarget ?? '', ratioBasis() === 'e1' ? 'est_1rm' : 'best_single', s ? r2(s.kg) : '', bw ? r2(bw.avg) : '', s && bw ? r2(s.kg / bw.avg) : ''].map(csvCell).join(','));
     });
-    await deliverFile(`next-rep-strength-ratios-${todayISO()}.csv`, 'text/csv', rows.join('\r\n'));
+    await deliverFile(`rep-life-strength-ratios-${todayISO()}.csv`, 'text/csv', rows.join('\r\n'));
   }
 
   /* ---------- Benchmark WODs: render ---------- */
@@ -2561,7 +2561,7 @@
     state.wods.forEach((w) => rankedResults(w).forEach((x) => {
       rows.push([w.name, x.date, w.type, w.type === 'time' ? x.seconds : '', w.type === 'rounds' ? x.rounds : '', w.type === 'rounds' || w.type === 'reps' ? x.reps : '', x.kg ? Math.round(x.kg * 100) / 100 : '', x.rx ? 'yes' : 'no', x.note].map(csvCell).join(','));
     }));
-    await deliverFile(`next-rep-wods-${todayISO()}.csv`, 'text/csv', rows.join('\r\n'));
+    await deliverFile(`rep-life-wods-${todayISO()}.csv`, 'text/csv', rows.join('\r\n'));
   }
 
   /* ---------- Dashboard (home screen): everything here is derived, nothing extra is stored ---------- */
@@ -6098,7 +6098,7 @@
   }
 
   async function exportJSON() {
-    const ok = await deliverFile(`next-rep-backup-${todayISO()}.json`, 'application/json', JSON.stringify(state, null, 2));
+    const ok = await deliverFile(`rep-life-backup-${todayISO()}.json`, 'application/json', JSON.stringify(state, null, 2));
     if (ok) {
       state.settings.lastExportAt = todayISO();
       state.settings.backupSnoozeUntil = null;
@@ -6118,14 +6118,14 @@
     state.skills.forEach((sk) => sk.stages.forEach((s, i) => {
       rows.push([sk.name, i + 1, s.group, s.name, s.criterion, s.done ? 'yes' : 'no', s.completedAt || '', s.notes, s.howTo, s.demo === null ? 'auto' : (s.demo || 'none')].map(csvCell).join(','));
     }));
-    await deliverFile(`next-rep-stages-${todayISO()}.csv`, 'text/csv', rows.join('\r\n'));
+    await deliverFile(`rep-life-stages-${todayISO()}.csv`, 'text/csv', rows.join('\r\n'));
   }
   async function exportRepsCSV() {
     const rows = [REPS_HEADERS.join(',')];
     state.skills.forEach((sk) => rankedReps(sk).forEach((r) => {
       rows.push([sk.name, r.date, r.movement, r.reps, Math.round(r.addedKg * 100) / 100, r.note, r.boxIn || '', r.sets ? r.sets.join('/') : '', r.metres || '', r.secs || '', r.ints ? r.ints.dist : '', r.ints ? r.ints.splits.join('/') : ''].map(csvCell).join(','));
     }));
-    await deliverFile(`next-rep-best-reps-${todayISO()}.csv`, 'text/csv', rows.join('\r\n'));
+    await deliverFile(`rep-life-best-reps-${todayISO()}.csv`, 'text/csv', rows.join('\r\n'));
   }
 
   const LIFT_HEADERS = ['lift', 'date', 'set', 'reps', 'weight_kg', 'est_1rm_kg', 'note', 'per_hand'];
@@ -6135,7 +6135,7 @@
     state.lifts.forEach((l) => rankedSessions(l).forEach((s) => s.sets.forEach((x, i) => {
       rows.push([l.name, s.date, i + 1, x.reps, r2(x.kg), r2(e1rm(x.kg, x.reps)), i === 0 ? s.note : '', l.perHand ? 'yes' : 'no'].map(csvCell).join(','));
     })));
-    await deliverFile(`next-rep-lift-log-${todayISO()}.csv`, 'text/csv', rows.join('\r\n'));
+    await deliverFile(`rep-life-lift-log-${todayISO()}.csv`, 'text/csv', rows.join('\r\n'));
   }
 
   function parseCSV(text) {
@@ -6239,7 +6239,7 @@
       }).filter(Boolean);
       return { kind: 'reps', items };
     }
-    if (col('stage') < 0) throw new Error('CSV not recognised. Use a file exported from Next Rep: stages, best reps, lift log, body metrics, strength ratios or workout results.');
+    if (col('stage') < 0) throw new Error('CSV not recognised. Use a file exported from Rep Life: stages, best reps, lift log, body metrics, strength ratios or workout results.');
     const bySkill = new Map();
     rows.slice(1).forEach((r) => {
       const get = getter(r);
@@ -6267,7 +6267,7 @@
         if (locked && !isJSON) throw new Error('Choose a JSON backup file.');
         if (isJSON) {
           const data = JSON.parse(text);
-          if (!data || !Array.isArray(data.skills)) throw new Error('This doesn’t look like a Next Rep backup.');
+          if (!data || !Array.isArray(data.skills)) throw new Error('This doesn’t look like a Rep Life backup.');
           const incoming = normalize(data);
           incoming.settings.view = 'home';
           const stageCount = incoming.skills.reduce((n, s) => n + s.stages.length, 0);

@@ -1,7 +1,7 @@
 {
-  "name": "Next Rep",
-  "short_name": "Next Rep",
-  "description": "CrossFit skills, lifts and workouts, one rep at a time.",
+  "name": "Rep Life",
+  "short_name": "Rep Life",
+  "description": "Strength, Skills, and Progress",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
