@@ -604,6 +604,7 @@
   const unitOf = (movement) => (/\(([a-z]+)\)\s*$/i.exec(movement || '') || [])[1] || '';
   // "3 × 10 reps", "10, 8, 6 reps" or "12 reps", without the added weight.
   function fmtWork(r) {
+    if (r.secs) return r.metres ? `${fmtDist(r.metres)} in ${clock(r.secs)}` : clock(r.secs);
     const a = setsOf(r); const same = a.every((n) => n === a[0]); const unit = unitOf(r.movement) || (a.length === 1 && a[0] === 1 ? 'rep' : 'reps');
     return `${a.length === 1 ? a[0] : same ? `${a.length} × ${a[0]}` : a.join(', ')} ${unit}`;
   }
@@ -737,6 +738,7 @@
           note: String(r.note || ''),
           feel: feelOf(r.feel),
           ...(r.routine ? { routine: true } : {}), 
+          ...(Number(r.metres) > 0 ? { metres: Math.round(Number(r.metres)) } : {}), ...(Number(r.secs) > 0 ? { secs: Math.round(Number(r.secs)) } : {}), // cardio
         })),
         practiceLog: [...new Set((Array.isArray(sk.practiceLog) ? sk.practiceLog : []).map((d) => String(d).slice(0, 10)))].sort(),
         focus: Object.assign({ stageId: null, drills: [], weeklyVolume: '' }, sk.focus || {}),
@@ -817,7 +819,8 @@
       const k = norm(r.movement);
       const prior = seen[k] || [];
       let status = 'none';
-      if (!prior.length) status = 'first';
+      if (cardioKeys().includes(sk.key)) { /* cardio bests are by time and distance, on the Cardio screen */ }
+      else if (!prior.length) status = 'first';
       else if (!prior.some((p) => p.addedKg >= r.addedKg && p.reps >= r.reps && (!p.boxIn || !r.boxIn || (low ? p.boxIn <= r.boxIn : p.boxIn >= r.boxIn)))) status = 'pr';
       seen[k] = prior.concat([r]);
       return { ...r, status };
@@ -2037,9 +2040,104 @@
     return b.rx ? out : out.replace('</span></span>\n    </button>', '</span><span class="cap-tag ind-sc">Scaled</span></span>\n    </button>');
   }
 
+  /* ---------- Cardio: time and distance, kept with each machine's history ---------- */
+  // key, name, distance unit, pace style, usual distances (metres), matching WOD benchmarks
+  const CARDIO_TYPES = [
+    { key: 'ctread', name: 'Run or treadmill', unit: 'km', pace: 'km', std: [400, 1609, 5000, 10000], wods: { run400: 400, run1mi: 1609, run5k: 5000 } },
+    { key: 'crower', name: 'Row', unit: 'm', pace: '500', std: [500, 2000, 5000], wods: { row500: 500, row2k: 2000 } },
+    { key: 'cbike', name: 'Bike', unit: 'km', pace: 'speed', std: [5000, 10000, 20000] },
+    { key: 'cairbike', name: 'Air bike', unit: 'km', pace: 'speed', std: [2000, 5000] },
+    { key: 'cski', name: 'Ski machine', unit: 'm', pace: '500', std: [500, 2000, 5000] },
+    { key: 'celliptical', name: 'Elliptical', unit: 'km', pace: 'speed', std: [] },
+    { key: 'cstairs', name: 'Stair climber', unit: '', pace: '', std: [] },
+  ];
+  const fmtDist = (m) => (m === 1609 ? '1 mile' : m < 1000 || (m % 500 === 0 && m % 1000 !== 0 && m < 3000) ? `${m.toLocaleString('en')} m` : `${Number((m / 1000).toFixed(2))} km`);
+  const typeDist = (t, m) => (t.unit === 'm' ? `${m.toLocaleString('en')} m` : fmtDist(m));
+  const paceText = (t, m, s) => (!m || !s || !t.pace ? '' : t.pace === 'speed' ? `${(m / s * 3.6).toFixed(1)} km/h` : `${clock(Math.round(s / (m / (t.pace === 'km' ? 1000 : 500))))} /${t.pace === 'km' ? 'km' : '500 m'}`);
+  const cardioSkill = (key) => state.skills.find((x) => x.key === key);
+  // Newest first: sessions logged here or from a plan, plus results of the running and rowing benchmarks.
+  function cardioLog(t) {
+    const sk = cardioSkill(t.key);
+    const own = (sk ? sk.bestReps.slice().reverse() : []).map((r) => ({ id: r.id, date: r.date, metres: r.metres || 0, secs: r.secs || r.reps * 60, note: r.note }));
+    Object.entries(t.wods || {}).forEach(([key, metres]) => state.wods.filter((w) => w.key === key).forEach((w) => w.results.forEach((r) => {
+      if (r.seconds > 0) own.push({ id: r.id, wod: w.id, date: r.date, metres, secs: r.seconds, note: r.note });
+    })));
+    return own.sort((a, b) => b.date.localeCompare(a.date));
+  }
+  function cardioBests(t, log) {
+    const out = t.std.map((m) => { const hit = log.filter((e) => Math.abs(e.metres - m) <= m * 0.01).sort((a, b) => a.secs - b.secs)[0]; return hit ? [typeDist(t, m), clock(hit.secs)] : null; }).filter(Boolean);
+    const far = Math.max(0, ...log.map((e) => e.metres)); const long = Math.max(0, ...log.map((e) => e.secs));
+    if (far) out.push(['Longest distance', typeDist(t, far)]);
+    if (long) out.push(['Longest time', clock(long)]);
+    return out;
+  }
+  const cardioLine = (t, e) => [e.metres ? `${typeDist(t, e.metres)} in ${clock(e.secs)}` : clock(e.secs), paceText(t, e.metres, e.secs)].filter(Boolean).join(' · ');
+  const wodSwitch = () => `<div class="seg wp-switch" role="group" aria-label="Workouts">${[['wods', 'WODs'], ['cardio', 'Cardio']].map(([k, l]) => `<button type="button" data-act="wod-tab" data-tab="${k}" class="${(ui.wtab || 'wods') === k ? 'on' : ''}" aria-pressed="${(ui.wtab || 'wods') === k}">${l}</button>`).join('')}</div>`;
+  function renderCardio() {
+    const rows = CARDIO_TYPES.map((t) => {
+      const log = cardioLog(t); const last = log[0]; const open = ui.cardioOpen === t.key; const sk = cardioSkill(t.key);
+      return `<li class="card wp-day cd-row">
+        <div class="cd-top"><button type="button" class="wp-head" data-act="cd-open" data-key="${t.key}" aria-expanded="${open}">
+          <img src="${figOf(sk || libItems.skills.find((i) => i.key === t.key))}" alt="" width="44" height="44">
+          <span class="wp-what"><b>${t.name}</b><small>${last ? `${esc(cardioLine(t, last))} · ${esc(relDays(last.date))}` : 'Nothing logged yet'}</small></span></button>
+          <button type="button" class="btn sm primary" data-act="cd-log" data-key="${t.key}" aria-label="Log ${t.name}">Log</button></div>
+        ${open && last ? `<div class="wp-body"><dl class="cd-bests">${cardioBests(t, log).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+          <ul class="wp-parts">${log.slice(0, 10).map((e) => `<li><span>${esc(cardioLine(t, e))}<small>${esc(fmtDate(e.date))}${e.note ? ` · ${esc(e.note)}` : ''}</small></span><button type="button" class="btn sm ghost" data-act="${e.wod ? 'edit-result' : 'cd-edit'}" ${e.wod ? `data-wod="${e.wod}" data-result="${e.id}"` : `data-key="${t.key}" data-id="${e.id}"`} aria-label="Edit ${esc(fmtDate(e.date))}">${I.pencil}</button></li>`).join('')}</ul></div>` : ''}
+      </li>`;
+    }).join('');
+    return `<div class="section-head"><div><h1 class="page-title">Cardio</h1><p class="page-sub">Time, distance and your best efforts</p></div></div>
+      ${wodSwitch()}<ul class="wp-list">${rows}</ul>`;
+  }
+  function cardioSheet(key, entryId, preset) {
+    const t = CARDIO_TYPES.find((x) => x.key === key); let sk = cardioSkill(key);
+    const old = entryId && sk ? sk.bestReps.find((r) => r.id === entryId) : null; if (entryId && !old) return;
+    const secs = old ? old.secs || old.reps * 60 : preset && preset.reps ? preset.reps * 60 : 0;
+    const per = t.unit === 'km' ? 1000 : 1;
+    openSheet(`<h2 id="sheetTitle">${old ? 'Edit' : 'Log'} ${t.name.toLowerCase()}</h2>
+      ${t.unit ? `<label class="field"><span>Distance (${t.unit === 'km' ? 'km' : 'metres'}, optional)</span><input id="cd-dist" type="number" inputmode="decimal" min="0" step="any" value="${old && old.metres ? old.metres / per : ''}"></label>
+        ${t.std.length ? `<div class="cd-chips">${t.std.map((m) => `<button type="button" class="btn sm" data-m="${m}">${typeDist(t, m)}</button>`).join('')}</div>` : ''}` : ''}
+      <div class="cd-time"><label class="field"><span>Minutes</span><input id="cd-min" type="number" inputmode="numeric" min="0" max="999" value="${secs ? Math.floor(secs / 60) : ''}"></label>
+        <label class="field"><span>Seconds</span><input id="cd-sec" type="number" inputmode="numeric" min="0" max="59" value="${secs % 60 || ''}" placeholder="0"></label></div>
+      <p class="cd-pace" aria-live="polite"></p>
+      <label class="field"><span>Date</span><input id="cd-date" type="date" value="${esc(old ? old.date : todayISO())}" max="${todayISO()}"></label>
+      ${feelField()}
+      <label class="field"><span>Add Note (optional)</span><textarea id="cd-note" class="note" rows="1" autocomplete="off">${esc(old ? old.note : '')}</textarea></label>
+      <div class="sheet-actions"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="save">${old ? 'Save changes' : 'Save'}</button></div>
+      ${old ? `<div class="divider"></div><button class="btn danger block" data-x="delete">${I.trash} Delete entry</button>` : ''}`, (root) => {
+      const feel = mountFeel(root, old && old.feel); const $f = (id) => root.querySelector(id);
+      const metres = () => (t.unit ? Math.round((Number($f('#cd-dist').value) || 0) * per) : 0);
+      const time = () => Math.max(0, Math.round(Number($f('#cd-min').value) || 0)) * 60 + Math.max(0, Math.min(59, Math.round(Number($f('#cd-sec').value) || 0)));
+      const paint = () => { $f('.cd-pace').textContent = paceText(t, metres(), time()); };
+      root.addEventListener('input', paint); paint();
+      root.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => { $f('#cd-dist').value = Number(b.dataset.m) / per; paint(); }; });
+      $f('[data-x=cancel]').onclick = closeSheet;
+      $f('[data-x=save]').onclick = () => {
+        const s = time(); if (!s) { $f('#cd-min').focus(); toast('Enter a time'); return; }
+        if (!sk) sk = ownItem('skills', null, key);
+        const entry = old || { id: uid() }; const oldDate = old ? old.date : ''; const prevLog = sk.practiceLog.slice();
+        const m = metres(); const before = cardioBests(t, cardioLog(t));
+        Object.assign(entry, { movement: (old && old.movement) || (preset && preset.movement) || sk.movements[0] || `${sk.name} (minutes)`, reps: Math.max(1, Math.round(s / 60)), sets: null, addedKg: 0, boxIn: null,
+          secs: s, date: $f('#cd-date').value || todayISO(), note: $f('#cd-note').value.trim(), feel: feel() });
+        if (m > 0) entry.metres = m; else delete entry.metres;
+        if (!old) sk.bestReps.push(entry);
+        markPracticed(sk, entry.date); if (oldDate && oldDate !== entry.date) unmarkIfEmpty(sk, oldDate);
+        if (preset) preset.onSaved(entry);
+        save(); closeSheet(); render();
+        // A new best at one of the usual distances.
+        const std = m && t.std.find((d) => Math.abs(m - d) <= d * 0.01);
+        const beat = std && before.some(([k]) => k === typeDist(t, std)) && cardioLog(t).filter((e) => e.id !== entry.id && Math.abs(e.metres - std) <= std * 0.01).every((e) => e.secs > s);
+        if (old) toast('Entry updated');
+        else toast(beat ? `<span class="pr-badge big">PR</span> Fastest ${typeDist(t, std)} · ${clock(s)}` : `Logged ${esc(cardioLine(t, entry))}`,
+          () => { sk.bestReps = sk.bestReps.filter((x) => x !== entry); sk.practiceLog = prevLog; save(); render(); }, beat ? 'pr' : undefined);
+      };
+      if (old) $f('[data-x=delete]').onclick = () => deleteRep(sk, old);
+    });
+  }
+
   function renderWodsPage() {
     const shown = findWod(ui.detail.wods);
     if (shown) return backRow('All WODs', 'wods', shown) + renderWod(shown) + removedRow('wods', shown);
+    if (ui.wtab === 'cardio') return renderCardio();
     const n = state.wods.reduce((a, w) => a + w.results.length, 0); const quick = listEditing(state.wods.length);
     return `<div class="section-head">
         <div><h1 class="page-title">Benchmark WODs</h1>
@@ -2047,6 +2145,7 @@
         <div class="head-actions"><button class="btn sm" data-act="add-wod">${I.plus} Workout</button>
           ${editBtn(state.wods.length, quick)}</div>
       </div>
+      ${wodSwitch()}
       ${quick ? editHint : ''}
       ${capsuleGrid(state.wods, quick ? minusCapsule('wods', wodCapsule) : wodCapsule) || '<div class="card empty">No workouts yet. Add one to start.</div>'}
       <p class="footnote">Capsules show your best score and fill toward your target once you set one · weights shown in ${unitLabel()}, stored in kg</p>`;
@@ -3493,6 +3592,7 @@
   /* ---------- Best-reps actions ---------- */
   function repsSheet(skillId, repId, preset) {
     const sk = findSkill(skillId); if (!sk) return;
+    if (cardioKeys().includes(sk.key)) { cardioSheet(sk.key, repId, preset); return; }
     const isNew = !repId;
     const existing = isNew ? null : sk.bestReps.find((r) => r.id === repId);
     if (!isNew && !existing) return;
@@ -5779,7 +5879,7 @@
   }
 
   const STAGE_HEADERS = ['skill', 'stage_order', 'group', 'stage', 'criterion', 'done', 'completed_date', 'notes', 'how_to', 'demo_clip'];
-  const REPS_HEADERS = ['skill', 'date', 'movement', 'reps', 'added_kg', 'note', 'box_in', 'sets'];
+  const REPS_HEADERS = ['skill', 'date', 'movement', 'reps', 'added_kg', 'note', 'box_in', 'sets', 'metres', 'seconds'];
   const csvCell = (v) => {
     const s = String(v ?? '');
     return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -5794,7 +5894,7 @@
   async function exportRepsCSV() {
     const rows = [REPS_HEADERS.join(',')];
     state.skills.forEach((sk) => rankedReps(sk).forEach((r) => {
-      rows.push([sk.name, r.date, r.movement, r.reps, Math.round(r.addedKg * 100) / 100, r.note, r.boxIn || '', r.sets ? r.sets.join('/') : ''].map(csvCell).join(','));
+      rows.push([sk.name, r.date, r.movement, r.reps, Math.round(r.addedKg * 100) / 100, r.note, r.boxIn || '', r.sets ? r.sets.join('/') : '', r.metres || '', r.secs || ''].map(csvCell).join(','));
     }));
     await deliverFile(`next-rep-best-reps-${todayISO()}.csv`, 'text/csv', rows.join('\r\n'));
   }
@@ -5906,7 +6006,7 @@
         if (!get('skill') || !(reps > 0)) return null;
         const date = get('date');
         return { skill: get('skill'), entry: { id: uid(), date: /^\d{4}-\d{2}-\d{2}/.test(date) ? date.slice(0, 10) : todayISO(),
-          movement: get('movement') || get('skill'), reps, addedKg: Math.max(0, Number(get('added_kg')) || 0), boxIn: boxNum(get('box_in')), sets: cleanSets(get('sets').split('/')), note: get('note') } };
+          movement: get('movement') || get('skill'), reps, addedKg: Math.max(0, Number(get('added_kg')) || 0), boxIn: boxNum(get('box_in')), sets: cleanSets(get('sets').split('/')), note: get('note'), ...(Number(get('metres')) > 0 ? { metres: Math.round(Number(get('metres'))) } : {}), ...(Number(get('seconds')) > 0 ? { secs: Math.round(Number(get('seconds'))) } : {}) } };
       }).filter(Boolean);
       return { kind: 'reps', items };
     }
@@ -6440,6 +6540,10 @@
         break;
       }
       case 'plan-add': planAddSheet(); break;
+      case 'wod-tab': ui.wtab = b.dataset.tab; ui.cardioOpen = ''; ui.listEdit = ''; render(); $(`.wp-switch [data-tab="${ui.wtab}"]`).focus({ preventScroll: true }); break;
+      case 'cd-open': ui.cardioOpen = ui.cardioOpen === b.dataset.key ? '' : b.dataset.key; render(); $(`[data-act=cd-open][data-key="${b.dataset.key}"]`).focus({ preventScroll: true }); break;
+      case 'cd-log': cardioSheet(b.dataset.key); break;
+      case 'cd-edit': cardioSheet(b.dataset.key, b.dataset.id); break;
       case 'wp-tab': ui.planTab = b.dataset.tab; ui.planW = 0; ui.planDay = ''; render(); $(`.wp-switch [data-tab="${b.dataset.tab}"]`).focus({ preventScroll: true }); break;
       case 'wp-week': ui.planW = Math.max(0, Math.min(3, (ui.planW || 0) + Number(b.dataset.step))); ui.planDay = ''; render(); break;
       case 'wp-day': ui.planDay = ui.planDay === b.dataset.d ? '' : b.dataset.d; render(); $(`.wp-head[data-d="${b.dataset.d}"]`).focus({ preventScroll: true }); break;

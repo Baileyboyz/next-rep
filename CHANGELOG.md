@@ -2,6 +2,12 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2027-01-01 — Cardio section (approved, published)
+
+- WODs screen has a WODs | Cardio switch: run or treadmill, row, bike, air bike, ski machine, elliptical and stair climber.
+- Log time and optional distance; shows pace, fastest usual distances and longest efforts. Run and row benchmark results count too.
+- Entries are kept with each cardio machine's history, so Plan Today, Week Plan and the dashboard use them. CSV best reps adds metres and seconds. Cache v231.
+
 ## 2027-01-01 — Week Plan (approved, published)
 
 - Plan Today has a Today | Week switch. Week shows Monday to Sunday, up to three weeks ahead. Each day takes movements, saved routines and an optional note.

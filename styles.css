@@ -1433,3 +1433,18 @@ textarea.note-big:focus { outline: 2px solid var(--accent); outline-offset: -1px
 .wp-note { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .wp-todaynote { margin-bottom: 12px; padding: 12px 14px; border-left: 3px solid var(--accent); }
 .wp-routines { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+
+/* Cardio */
+.cd-top { display: flex; align-items: center; padding-right: 12px; }
+.cd-top .wp-head { flex: 1; min-width: 0; min-height: 66px; }
+.cd-top img { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; }
+.cd-row .wp-what b { font-size: 15px; }
+.cd-row .wp-what small, .cd-row .wp-parts small { color: var(--text-2); display: block; }
+.cd-row .wp-parts li { padding: 6px 0; font-size: 14px; }
+.cd-bests { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.cd-bests div { border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
+.cd-bests dt { color: var(--text-2); font-size: 12px; }
+.cd-bests dd { margin: 0; font-weight: 700; color: var(--accent); }
+.cd-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.cd-time { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cd-pace { color: var(--text-2); min-height: 20px; margin: 0 0 8px; }
