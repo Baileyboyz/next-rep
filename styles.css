@@ -1405,3 +1405,31 @@ textarea.note-big:focus { outline: 2px solid var(--accent); outline-offset: -1px
 .hist-date { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.2; white-space: nowrap; }
 .hist-date b { font-size: 16px; color: var(--text); }
 .hist-date small { font-size: 12px; color: var(--text-2); }
+
+/* Week Plan */
+.wp-switch { display: flex; margin-bottom: 12px; }
+.wp-switch button { flex: 1; }
+.wp-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.wp-nav .wp-prev svg { transform: rotate(90deg); }
+.wp-nav .wp-next svg { transform: rotate(-90deg); }
+.wp-nav button:disabled { opacity: .3; }
+.wp-list { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 8px; }
+.wp-day { padding: 0; margin: 0; }
+.wp-day.now { border-color: var(--accent); }
+.wp-day.past { opacity: .7; }
+.wp-head { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 8px 14px; border: 0; background: none; color: inherit; text-align: left; font: inherit; }
+.wp-date { flex: 0 0 92px; display: grid; }
+.wp-date small { color: var(--text-2); }
+.wp-what { flex: 1; min-width: 0; color: var(--text); font-size: 14px; overflow-wrap: anywhere; display: grid; gap: 2px; }
+.wp-what i { font-style: normal; color: var(--text-2); }
+.wp-what em { font-style: normal; color: var(--accent); font-size: 12px; display: flex; align-items: center; gap: 4px; }
+.wp-what em svg { width: 13px; height: 13px; }
+.wp-body { display: grid; gap: 10px; padding: 0 14px 14px; }
+.wp-parts { list-style: none; padding: 0; margin: 0; }
+.wp-parts li { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--border); min-height: 44px; }
+.wp-body .field { margin: 0; }
+.wp-acts { display: flex; gap: 8px; }
+.wp-acts .btn { flex: 1; justify-content: center; }
+.wp-note { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.wp-todaynote { margin-bottom: 12px; padding: 12px 14px; border-left: 3px solid var(--accent); }
+.wp-routines { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }

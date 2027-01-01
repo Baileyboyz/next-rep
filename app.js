@@ -118,6 +118,16 @@
       })),
     };
   }
+  // Week Plan: other days, kept by date in the same shape as today's plan, plus an optional note.
+  function normalizeWeek(src, out) {
+    out.week = {};
+    Object.entries(src.week || {}).forEach(([d, v]) => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !v) return;
+      const t = {}; normalizePlan({ plan: Object.assign({}, v, { date: d }) }, t);
+      const { items, groups, wod } = t.plan; const note = String(v.note || '').slice(0, 1000);
+      if (items.length || groups.length || wod || note) out.week[d] = { note, items, groups, ...(wod ? { wod } : {}) };
+    });
+  }
   // A CrossFit-style workout attached to a routine or to today's plan: what to do and how to time it.
   const cleanWod = (w) => {
     if (!w || !['amrap', 'emom', 'time'].includes(w.format)) return null;
@@ -640,6 +650,7 @@
       wods: WOD_ORDER.map((k) => WOD_SEEDS[k]()),
       body: { entries: [], strengthLift: 'total' },
       plan: { date: '', items: [] },
+      week: {},
       routines: [],
       removed: { skills: [], lifts: [], wods: [] },
     };
@@ -746,6 +757,7 @@
     normalizeBody(src, out); // v3 → v4: body metrics added
     normalizeWods(src, out); // v5 → v6: benchmark WODs added
     normalizePlan(src, out);
+    normalizeWeek(src, out);
     normalizeRoutines(src, out);
     out.removed = {};
     ['skills', 'lifts', 'wods'].forEach((k) => {
@@ -909,6 +921,7 @@
   function render() {
     applyTheme();
     if (locked) { renderLocked(); return; }
+    syncDay();
     renderUnitToggle();
     renderNav();
     const app = $('#app');
@@ -3595,10 +3608,7 @@
     return () => feel;
   }
 
-  const planToday = () => {
-    if (!state.plan || state.plan.date !== todayISO()) state.plan = { date: todayISO(), items: [] };
-    return state.plan;
-  };
+  const planToday = () => { syncDay(); return state.plan; };
   // What is on today's list: whole sessions by type, then anything added on its own, e.g. "1 Pilates session + 2 lifts".
   function planLine() {
     const plan = state.plan; if (!plan || plan.date !== todayISO()) return '';
@@ -3805,12 +3815,132 @@
     </div></li>`;
   }
 
+  /* ---------- Week Plan ---------- */
+  const filled = (p) => !!p && !!((p.items || []).length || (p.groups || []).length || p.wod);
+  // A copy to put on another day: its own ids, and nothing marked as logged.
+  function clonePlan(p) {
+    const ids = new Map((p.groups || []).map((g) => [g.id, uid()]));
+    return {
+      items: (p.items || []).map((x) => Object.assign({}, x, { id: uid(), logged: '' }, x.grp ? { grp: ids.get(x.grp) || x.grp } : {}, x.loads ? { loads: x.loads.slice() } : {})),
+      groups: (p.groups || []).map((g) => Object.assign({}, g, { id: ids.get(g.id) })),
+      ...(p.wod ? { wod: Object.assign({}, p.wod) } : {}),
+    };
+  }
+  // When the date changes, the old list is filed under its day and the new day's plan becomes today's.
+  function syncDay() {
+    const t = todayISO(); const p = state.plan;
+    if (!state.week) state.week = {};
+    if (p && p.date === t) return;
+    if (p && p.date) {
+      const note = (state.week[p.date] || {}).note || '';
+      if (filled(p) || note) state.week[p.date] = { note, items: p.items, groups: p.groups || [], ...(p.wod ? { wod: p.wod } : {}) };
+      else delete state.week[p.date];
+    }
+    const d = state.week[t];
+    state.plan = Object.assign({ date: t, items: [] }, d ? clonePlan(d) : {});
+    const old = addDays(t, -35); Object.keys(state.week).forEach((k) => { if (k < old) delete state.week[k]; });
+    save();
+  }
+  const weekEntry = (d) => { if (!state.week[d]) state.week[d] = { note: '', items: [], groups: [] }; return state.week[d]; };
+  // The list for one day: today's is the Plan Today list itself.
+  const dayPlan = (d) => (d === todayISO() ? planToday() : weekEntry(d));
+  const peekPlan = (d) => (d === todayISO() ? planToday() : state.week[d]) || { items: [], groups: [] };
+  const noteFor = (d) => (state.week[d] || {}).note || '';
+  const dayName = (d) => DAY_NAMES[weekdayOf(d)];
+  // Routines and sessions by name, then single movements, then a loose workout.
+  function dayParts(p) {
+    const items = (p.items || []).filter(planFind); const used = new Set(); const out = [];
+    (p.groups || []).forEach((g) => { if (g.wod || items.some((x) => x.grp === g.id)) { used.add(g.id); out.push({ type: 'group', id: g.id, name: g.name }); } });
+    items.forEach((it) => { if (!used.has(it.grp)) out.push({ type: 'item', id: it.id, name: shortName(planFind(it)) }); });
+    if (p.wod) out.push({ type: 'wod', id: 'wod', name: wodHead(p.wod) });
+    return out;
+  }
+  const weekDays = () => { const today = todayISO(); const start = addDays(today, (ui.planW || 0) * 7 - weekdayOf(today)); return WEEKDAYS.map((_, i) => addDays(start, i)); };
+  // Days in the week on screen that are still empty and have something to copy from seven days earlier.
+  const copyable = () => weekDays().filter((d) => { const from = addDays(d, -7); return d >= todayISO() && !filled(peekPlan(d)) && !noteFor(d) && (filled(peekPlan(from)) || noteFor(from)); });
+  function copyLastWeek() {
+    const days = copyable(); if (!days.length) return;
+    const before = days.map((d) => [d, state.week[d], d === todayISO() ? planToday() : null]);
+    days.forEach((d) => {
+      const from = addDays(d, -7); const copy = clonePlan(peekPlan(from)); const note = noteFor(from);
+      if (d === todayISO()) { state.plan = Object.assign({ date: d }, copy); if (note) weekEntry(d).note = note; }
+      else state.week[d] = Object.assign({ note }, copy);
+    });
+    save(); render();
+    toast(`Copied ${days.length} day${days.length === 1 ? '' : 's'}`, () => {
+      before.forEach(([d, entry, plan]) => { if (entry) state.week[d] = entry; else delete state.week[d]; if (plan) state.plan = plan; }); save(); render();
+    });
+  }
+  // A missed day moves to today, on top of anything already there.
+  function doToday(d) {
+    const src = state.week[d]; if (!filled(src)) return;
+    const today = todayISO(); const plan = planToday(); const entry = state.week[today];
+    const oldPlan = Object.assign({}, plan, { items: plan.items.slice(), groups: (plan.groups || []).slice() }); const oldEntry = entry && Object.assign({}, entry);
+    const copy = clonePlan(src);
+    plan.items = plan.items.concat(copy.items); plan.groups = (plan.groups || []).concat(copy.groups);
+    if (copy.wod) { if (!plan.wod) plan.wod = copy.wod; else plan.groups.push({ id: uid(), name: 'Workout', wod: copy.wod }); }
+    if (src.note) { const e = weekEntry(today); e.note = [e.note, src.note].filter(Boolean).join('\n'); }
+    delete state.week[d]; ui.planTab = 'today'; save(); render(); window.scrollTo(0, 0);
+    toast(`Moved ${dayName(d)} to today`, () => { state.week[d] = src; state.plan = oldPlan; if (oldEntry) state.week[today] = oldEntry; else delete state.week[today]; save(); render(); });
+  }
+  function removeFromDay(d, type, id) {
+    const p = dayPlan(d); const items = p.items.slice(); const groups = (p.groups || []).slice(); const w = p.wod;
+    if (type === 'group') { p.items = items.filter((x) => x.grp !== id); p.groups = groups.filter((g) => g.id !== id); }
+    else if (type === 'item') p.items = items.filter((x) => x.id !== id);
+    else delete p.wod;
+    save(); render();
+    toast(`Removed from ${dayName(d)}`, () => { p.items = items; p.groups = groups; if (w) p.wod = w; save(); render(); });
+  }
+  function dayRoutineSheet(d) {
+    openSheet(`<div class="sheet-head"><h2 id="sheetTitle">Add to ${dayName(d)}</h2><button type="button" class="btn sm ghost" data-x="close">Close</button></div>
+      <ul class="wp-routines">${state.routines.filter((r) => r.items.length || r.wod).map((r) => `<li><button type="button" class="btn block" data-r="${r.id}">${esc(rtName(r))}</button></li>`).join('')}</ul>`, (root) => {
+      root.onclick = (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.x === 'close') { closeSheet(); return; }
+        const r = findRoutine(b.dataset.r); if (!r) return;
+        const { add, group } = routineParts(r);
+        if (!add.length && !r.wod) { toast('Nothing to add'); return; }
+        const p = dayPlan(d); p.items.push(...add); p.groups = (p.groups || []).concat(group);
+        closeSheet(); save(); render(); toast(`Added ${esc(group.name)} to ${dayName(d)}`);
+      };
+    });
+  }
+  function weekRow(d, today, trained) {
+    const past = d < today; const p = peekPlan(d); const parts = dayParts(p); const note = noteFor(d);
+    const names = parts.map((x) => x.name).join(', ') || note.split('\n')[0];
+    const canOpen = !past || !!(parts.length || note); const open = canOpen && ui.planDay === d;
+    const body = () => `<div class="wp-body">
+        ${parts.length ? `<ul class="wp-parts">${parts.map((x) => `<li><span>${esc(x.name)}</span>${past ? '' : `<button type="button" class="icon-btn" data-act="wp-x" data-d="${d}" data-type="${x.type}" data-id="${x.id}" aria-label="Remove ${esc(x.name)} from ${dayName(d)}">✕</button>`}</li>`).join('')}</ul>` : ''}
+        ${past ? `${note ? `<p class="wp-note">${esc(note)}</p>` : ''}${parts.length ? `<button type="button" class="btn block" data-act="wp-today" data-d="${d}">Do today</button>` : ''}`
+          : `<label class="field"><span>Note (optional)</span><textarea rows="2" maxlength="1000" data-week-note="${d}" placeholder="e.g. 5×5 back squat, then 12-minute AMRAP">${esc(note)}</textarea></label>
+        <div class="wp-acts"><button type="button" class="btn sm primary" data-act="wp-add" data-d="${d}">${I.plus} Movement</button>${state.routines.some((r) => r.items.length || r.wod) ? `<button type="button" class="btn sm" data-act="wp-routine" data-d="${d}">${I.plus} Routine</button>` : ''}</div>`}
+      </div>`;
+    return `<li class="card wp-day ${d === today ? 'now' : ''} ${past ? 'past' : ''}">
+      <button type="button" class="wp-head" data-act="wp-day" data-d="${d}" ${canOpen ? `aria-expanded="${open}"` : 'disabled'}>
+        <span class="wp-date"><b>${dayName(d)}</b><small>${d === today ? 'Today' : fmtShort(d)}</small></span>
+        <span class="wp-what">${names ? esc(names) : past ? (trained.has(d) ? '' : '–') : '<i>+ Add</i>'}${trained.has(d) ? `<em>${I.check} Trained</em>` : ''}</span></button>
+      ${open ? body() : ''}</li>`;
+  }
+  function renderWeekPlan() {
+    const today = todayISO(); const days = weekDays(); const w = ui.planW || 0; const trained = trainingByDay();
+    const title = w === 0 ? 'This week' : w === 1 ? 'Next week' : `${fmtShort(days[0])} – ${fmtShort(days[6])}`;
+    return `<div class="wp-nav"><button type="button" class="icon-btn wp-prev" data-act="wp-week" data-step="-1" aria-label="Earlier week" ${w === 0 ? 'disabled' : ''}>${I.chev}</button><b>${title}</b><button type="button" class="icon-btn wp-next" data-act="wp-week" data-step="1" aria-label="Later week" ${w === 3 ? 'disabled' : ''}>${I.chev}</button></div>
+      <ul class="wp-list">${days.map((d) => weekRow(d, today, trained)).join('')}</ul>
+      ${copyable().length ? '<button type="button" class="btn block" data-act="wp-copy">Copy last week</button>' : ''}`;
+  }
+  const planSwitch = () => `<div class="seg wp-switch" role="group" aria-label="Plan">${[['today', 'Today'], ['week', 'Week']].map(([k, l]) => `<button type="button" data-act="wp-tab" data-tab="${k}" class="${(ui.planTab || 'today') === k ? 'on' : ''}" aria-pressed="${(ui.planTab || 'today') === k}">${l}</button>`).join('')}</div>`;
+
   function renderPlanPage() {
+    const back = `<button type="button" class="back-btn" data-act="nav" data-view="home">${I.chev}<span>Back</span></button>`;
+    if (ui.planTab === 'week') return `${back}<div class="section-head"><div><div class="plan-title"><h1 class="page-title">Week Plan</h1></div></div></div>${planSwitch()}${renderWeekPlan()}`;
+    const note = noteFor(todayISO());
     const items = planToday().items.filter(planFind); const sessions = planSessions();
     const loose = items.filter((x) => !sessions.some((g) => g.id === x.grp));
     const any = items.length || sessions.length || planToday().wod;
-    return `<button type="button" class="back-btn" data-act="nav" data-view="home">${I.chev}<span>Back</span></button>
+    return `${back}
       <div class="section-head"><div><div class="plan-title"><h1 class="page-title">Plan Today</h1>${any ? '<button type="button" class="btn sm" data-act="plan-clear">Clear List</button>' : ''}</div><p class="page-sub">${WEEKDAYS[weekdayOf(todayISO())]} ${esc(fmtDate(todayISO()))}</p></div><div class="head-actions"><button type="button" class="btn sm" data-act="timer">${I.timer} Timer</button></div></div>
+      ${planSwitch()}
+      ${note ? `<div class="card wp-todaynote"><p class="wp-note">${esc(note)}</p></div>` : ''}
       ${any ? '' : '<div class="card empty plan-empty">Add what’s on today’s workout agenda. You’ll see what you lifted last time, and a target for today’s effort.</div>'}
       <button type="button" class="btn primary block plan-add" data-act="plan-add">${I.plus} Add a movement</button>
       ${any || !state.routines.length ? '' : '<button type="button" class="btn block rt-save" data-act="nav" data-view="routines">Choose a routine</button>'}
@@ -3862,7 +3992,8 @@
   // Adds to today's plan, or to a routine when one is given.
   function addToPlan(kind, ref, key, routine) {
     ref = ownItem(kind, ref, key).id;
-    if (routine) routine.items.push(newRoutineItem(kind, state[kind].find((x) => x.id === ref)));
+    if (routine && routine.day) dayPlan(routine.day).items.push({ id: uid(), kind, ref, sets: null, reps: null, movement: '', my: '', logged: '' });
+    else if (routine) routine.items.push(newRoutineItem(kind, state[kind].find((x) => x.id === ref)));
     else planToday().items.push({ id: uid(), kind, ref, sets: null, reps: null, movement: '', my: '', logged: '' });
     save(); render(); toast(`Added ${esc(shortName(state[kind].find((x) => x.id === ref)))}`);
   }
@@ -3924,7 +4055,7 @@
   }
   // Pick an exercise for today's plan, for a routine, or (toLog) to log it straight away.
   function planAddSheet(routine, toLog) {
-    openSheet(`<div class="lib-head"><h2 id="sheetTitle">${toLog ? 'Log an exercise' : routine ? `Add to ${routine.name ? esc(routine.name) : 'your routine'}` : 'Add to today'}</h2><button type="button" class="btn sm ghost" data-x="close">${toLog ? 'Cancel' : 'Done'}</button></div>
+    openSheet(`<div class="lib-head"><h2 id="sheetTitle">${toLog ? 'Log an exercise' : routine && routine.day ? `Add to ${dayName(routine.day)}` : routine ? `Add to ${routine.name ? esc(routine.name) : 'your routine'}` : 'Add to today'}</h2><button type="button" class="btn sm ghost" data-x="close">${toLog ? 'Cancel' : 'Done'}</button></div>
       <div class="find find-plan"><label class="field"><span class="sr">Search movements</span><input id="plan-q" type="text" inputmode="search" role="searchbox" placeholder="Search, e.g. bench or Fran" autocomplete="off" spellcheck="false"></label><button type="button" class="find-x" data-find-x aria-label="Clear search"><span aria-hidden="true">✕</span></button></div>
       <div id="plan-hits"></div>
       <div id="plan-page" hidden></div>`, (root) => {
@@ -5243,24 +5374,29 @@
     if (el.dataset.tb === 'reps' && it.block === 'wod') it.base = 0;
     it[el.dataset.tb] = Math.min(el.dataset.tb === 'sets' ? 20 : 999, Math.max(1, Math.round(Number(el.value) || 1))); el.value = it[el.dataset.tb]; if (el.dataset.tb === 'reps' && it.block === 'wod') it.base = d.wod.format === 'emom' && it.area !== 'cardio' ? Math.round(it.reps / 0.8) : it.reps; save();
   });
-  // A routine or session goes into today's plan whole, as one card that can be removed on its own.
-  function startRoutine(r, name) {
-    if (!r) return;
-    const plan = planToday(); const before = plan.items.slice(); const groups = (plan.groups || []).slice(); const prev = r.lastStarted;
+  // The cards for one routine or session, ready to add to any day.
+  function routineParts(r, name) {
     const title = name || rtName(r); const gid = uid(); let gone = 0;
     const add = [];
     r.items.forEach((it) => {
       if (!planFind(it)) { gone += 1; return; }
       add.push({ id: uid(), grp: gid, kind: it.kind, ref: it.ref, sets: it.sets, reps: it.kind === 'lifts' ? it.reps : null, movement: it.movement, my: it.kind === 'skills' && it.reps ? String(it.reps) : it.kind === 'lifts' && it.kg ? String(it.kg) : '', logged: '', build: it.build, start: '', every: it.every, rest: it.rest, loads: [], routine: true, ...(it.secs ? { secs: it.secs } : {}), ...(it.pair ? { pair: it.pair } : {}), ...(it.inwod ? { inwod: true } : {}) });
     });
-    if (!add.length && !r.wod) { toast('Nothing to add'); return; }
-    const sig = (list) => list.map((x) => x.ref).join();
-    const same = groups.find((g) => g.name === title && sig(before.filter((x) => x.grp === g.id)) === sig(add) && (add.length || g.wod));
-    const show = () => { state.settings.view = 'plan'; save(); render(); window.scrollTo(0, 0); };
-    if (same) { show(); toast('Already on today’s list'); return; }
     const group = { id: gid, name: title };
     if (r.wod) group.wod = r.wod;
     if (add.length && isGuided(r)) { group.guided = true; group.from = guideFrom(r); if (r.id) group.source = r.id; }
+    return { add, group, gone };
+  }
+  // A routine or session goes into today's plan whole, as one card that can be removed on its own.
+  function startRoutine(r, name) {
+    if (!r) return;
+    const plan = planToday(); const before = plan.items.slice(); const groups = (plan.groups || []).slice(); const prev = r.lastStarted;
+    const { add, group, gone } = routineParts(r, name); const title = group.name;
+    if (!add.length && !r.wod) { toast('Nothing to add'); return; }
+    const sig = (list) => list.map((x) => x.ref).join();
+    const same = groups.find((g) => g.name === title && sig(before.filter((x) => x.grp === g.id)) === sig(add) && (add.length || g.wod));
+    const show = () => { state.settings.view = 'plan'; ui.planTab = 'today'; save(); render(); window.scrollTo(0, 0); };
+    if (same) { show(); toast('Already on today’s list'); return; }
     plan.items.push(...add); plan.groups = groups.concat(group); r.lastStarted = todayISO();
     show();
     toast(`Added ${esc(title)}${gone ? ` (${gone} skipped)` : ''}`, () => { plan.items = before; plan.groups = groups; r.lastStarted = prev; save(); render(); });
@@ -6246,7 +6382,7 @@
     const { act, skill, stage, lift } = b.dataset;
     switch (act) {
       case 'nav':
-        ui.fromHome = false; ui.listEdit = ''; ui.liftEditing = false;
+        ui.fromHome = false; ui.listEdit = ''; ui.liftEditing = false; if (b.dataset.view === 'plan') { ui.planTab = 'today'; ui.planW = 0; ui.planDay = ''; }
         if (state.settings.view !== b.dataset.view || ui.detail[b.dataset.view]) { ui.detail[b.dataset.view] = null; state.settings.view = b.dataset.view; save(); render(); window.scrollTo(0, 0); }
         break;
       case 'detail': ui.fromHome = false; ui.detail[viewOf(b.dataset.kind, b.dataset.id)] = b.dataset.id; ui.gridY = window.scrollY; render(); window.scrollTo(0, 0); $('.back-btn').focus({ preventScroll: true }); break;
@@ -6304,6 +6440,14 @@
         break;
       }
       case 'plan-add': planAddSheet(); break;
+      case 'wp-tab': ui.planTab = b.dataset.tab; ui.planW = 0; ui.planDay = ''; render(); $(`.wp-switch [data-tab="${b.dataset.tab}"]`).focus({ preventScroll: true }); break;
+      case 'wp-week': ui.planW = Math.max(0, Math.min(3, (ui.planW || 0) + Number(b.dataset.step))); ui.planDay = ''; render(); break;
+      case 'wp-day': ui.planDay = ui.planDay === b.dataset.d ? '' : b.dataset.d; render(); $(`.wp-head[data-d="${b.dataset.d}"]`).focus({ preventScroll: true }); break;
+      case 'wp-add': { const d = b.dataset.d; planAddSheet({ day: d, items: dayPlan(d).items }); break; }
+      case 'wp-routine': dayRoutineSheet(b.dataset.d); break;
+      case 'wp-x': removeFromDay(b.dataset.d, b.dataset.type, b.dataset.id); break;
+      case 'wp-copy': copyLastWeek(); break;
+      case 'wp-today': doToday(b.dataset.d); break;
       case 'log-any': planAddSheet(null, true); break;
       case 'plan-to-routine': planToRoutine(); break;
       case 'due-open': {
@@ -6452,6 +6596,7 @@
   render();
   deviceLight.addEventListener('change', applyTheme); // Auto switches while the app is open
   // Left open overnight: refresh the dates when the app is opened again.
+  document.addEventListener('input', (e) => { const d = e.target.dataset && e.target.dataset.weekNote; if (d) { weekEntry(d).note = e.target.value.slice(0, 1000); save(); } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && ui.day !== todayISO() && $('#sheet').hidden) render(); });
 
   /* ---------- Offline support ---------- */

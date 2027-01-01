@@ -2,6 +2,12 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2027-01-01 — Week Plan (approved, published)
+
+- Plan Today has a Today | Week switch. Week shows Monday to Sunday, up to three weeks ahead. Each day takes movements, saved routines and an optional note.
+- On the day, that plan becomes Plan Today. Missed days stay put, with a Do today button. Copy last week fills empty days from the week before.
+- Saved in the browser and in the JSON backup. Cache v230.
+
 ## 2027-01-01 — Inspire Me slogan (approved, published)
 
 - New slogan choice, Inspire Me: a different short message each day from a hidden library of 365 (new file `app/inspire.js`, works offline).
