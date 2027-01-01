@@ -666,6 +666,15 @@
       skills: [],
     };
     if (out.settings.unit !== 'lb') out.settings.unit = 'kg';
+    // The name became a slogan: a saying chosen as the background moves over, and a typed name becomes the Custom slogan.
+    if (out.settings.slogan === undefined) {
+      const said = ['noeasy', 'earnit', 'onemore', 'goforit'].includes(out.settings.banner) ? out.settings.banner : '';
+      const name = String(out.settings.myName || '').trim();
+      out.settings.sloganText = name;
+      out.settings.slogan = said || (name ? 'custom' : '');
+      if (said) out.settings.banner = '';
+    }
+    delete out.settings.myName; delete out.settings.nameFont;
     if (!ACCENTS.some(([k]) => k === out.settings.accent)) out.settings.accent = 'lime';
     // Before Light had its own colour, one choice covered both, so start from that.
     if (!ACCENTS.some(([k]) => k === out.settings.lightAccent)) out.settings.lightAccent = out.settings.accent;
@@ -2250,16 +2259,21 @@
     return out.sort((a, b) => b.date.localeCompare(a.date) || b.i - a.i);
   }
 
-  // Your name or a short message, and a photo, at the top of the dashboard. Both are optional.
-  // Optional background behind the name and photo, in the theme colour. The art is in banners.css.
-  const BANNERS = [['', 'None'], ['cherry', 'Cherry Blossom'], ['cats', 'Purrfect'], ['dogs', 'Puppy Love'], ['steel', 'Steel Plate'], ['camo', 'Camouflage'], ['carbon', 'Carbon Fibre'], ['mountain', 'Mountain Range'], ['compass', 'Compass and Map'], ['noeasy', 'No Easy Day'], ['earnit', 'Earn It'], ['onemore', 'One More Rep'], ['goforit', 'Go For It!']];
+  // A slogan and a photo at the top of the dashboard, with an optional background. All are optional.
+  // Background art and the slogan lettering are in banners.css.
+  const BANNERS = [['', 'None'], ['cherry', 'Cherry Blossom'], ['cats', 'Purrfect'], ['dogs', 'Puppy Love'], ['steel', 'Steel Plate'], ['camo', 'Camouflage'], ['carbon', 'Carbon Fibre'], ['mountain', 'Mountain Range'], ['compass', 'Compass and Map']];
   const banner = () => (BANNERS.some(([k]) => k === state.settings.banner) ? state.settings.banner : '');
-  const NAME_MAX = 12;
-  const NAME_FONTS = [['stencil', 'Stencil'], ['tall', 'Tall block'], ['block', 'Heavy block'], ['script', 'Script'], ['elegant', 'Elegant'], ['hand', 'Handwriting']];
-  const myName = () => String(state.settings.myName || '').trim();
-  const nameFont = () => (NAME_FONTS.some(([k]) => k === state.settings.nameFont) ? state.settings.nameFont : 'stencil');
+  const SLOGANS = [['', 'None'], ['noeasy', 'No Easy Day'], ['earnit', 'Earn It'], ['onemore', 'One More Rep'], ['goforit', 'Go For It!'], ['custom', 'Custom']];
+  const SLOGAN_MAX = 18;
+  const slogan = () => (SLOGANS.some(([k]) => k === state.settings.slogan) ? state.settings.slogan : '');
+  const ownSlogan = () => String(state.settings.sloganText || '').trim();
+  const sloganHtml = () => {
+    const k = slogan();
+    if (k === 'custom') return ownSlogan() ? `<b class="slogan nf-stencil">${esc(ownSlogan())}</b>` : '';
+    return k ? `<span class="slogan sl-${k}" role="img" aria-label="${SLOGANS.find(([x]) => x === k)[1]}"></span>` : '';
+  };
   const myPhoto = () => (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(state.settings.myPhoto || '') ? state.settings.myPhoto : '');
-  const renderMe = () => (myName() || myPhoto() || banner() ? `<div class="me${banner() ? ` has-bg bg-${banner()}` : ''}">${myPhoto() ? `<img src="${myPhoto()}" alt="Your photo" width="64" height="64">` : ''}${myName() ? `<b class="nf-${nameFont()}">${esc(myName())}</b>` : ''}</div>` : '');
+  const renderMe = () => (sloganHtml() || myPhoto() || banner() ? `<div class="me${banner() ? ` has-bg bg-${banner()}` : ''}">${myPhoto() ? `<img src="${myPhoto()}" alt="Your photo" width="64" height="64">` : ''}${sloganHtml()}</div>` : '');
 
   // The whole photo is kept (made smaller), so its position in the circle can be changed later.
   const PHOTO_MAX = 640; const ZOOM_MAX = 4;
@@ -2327,14 +2341,15 @@
     zoom.oninput = () => { pos.z = Number(zoom.value); draw(); };
     zoom.onchange = keep;
     img.onload = draw;
-    root.querySelector('#meName').closest('details').addEventListener('toggle', draw);
+    root.querySelector('#meSlogan').closest('details').addEventListener('toggle', draw);
     return (fresh) => { pos = { x: 0.5, y: 0.5, z: 1, ...(fresh || {}) }; const p = fullPhoto(); if (p) img.src = p; draw(); return keep; };
   }
 
-  const meSettings = () => `<details class="set-sec" name="settings"><summary><h3 class="sheet-sub">Name and Photo</h3>${I.chev}</summary><div class="set-body">
-      <label class="me-label" for="meName">Name or short message (up to ${NAME_MAX} characters)</label>
-      <input type="text" id="meName" class="me-input" maxlength="${NAME_MAX}" placeholder="Type name or text here" autocomplete="off" value="${esc(state.settings.myName || '')}">
-      <div class="me-fonts" role="group" aria-label="Font">${NAME_FONTS.map(([k, l]) => `<button type="button" class="btn ${k === nameFont() ? 'on' : ''}" data-name-font="${k}" aria-pressed="${k === nameFont()}"><b class="nf-${k}">${esc(myName() || 'Name')}</b><small>${l}</small></button>`).join('')}</div>
+  const meSettings = () => `<details class="set-sec" name="settings"><summary><h3 class="sheet-sub">Slogan and Photo</h3>${I.chev}</summary><div class="set-body">
+      <div class="slogan-pick" role="group" aria-label="Slogan">${SLOGANS.map(([k, l]) => `<button type="button" class="btn ${k === slogan() ? 'on' : ''}" data-slogan-pick="${k}" aria-pressed="${k === slogan()}" aria-label="${l}">${k && k !== 'custom' ? `<span class="slogan sl-${k}" aria-hidden="true"></span>` : l}</button>`).join('')}</div>
+      <div class="me-own" ${slogan() === 'custom' ? '' : 'hidden'}>
+        <label class="me-label" for="meSlogan">Your slogan (up to ${SLOGAN_MAX} characters)</label>
+        <input type="text" id="meSlogan" class="me-input" maxlength="${SLOGAN_MAX}" placeholder="Type your slogan here" autocomplete="off" value="${esc(state.settings.sloganText || '')}"></div>
       <div class="me-adjust" ${myPhoto() ? '' : 'hidden'}>
         <div class="me-crop" tabindex="0" role="group" aria-label="Move your photo inside the circle. Drag, or use the arrow keys."><img alt="Your photo" draggable="false" ${myPhoto() ? `src="${fullPhoto()}"` : ''}></div>
         <label class="me-zoom"><span>Zoom</span><input type="range" id="meZoom" min="1" max="${ZOOM_MAX}" step="0.01" value="1"></label>
@@ -2344,9 +2359,9 @@
         <button type="button" class="btn ghost" data-me-remove ${myPhoto() ? '' : 'hidden'}>Remove photo</button></div>
       </div></details>`;
 
-  // Wide letters are sized down until the whole name fits.
+  // A long Custom slogan is sized down until it all fits.
   function fitNames() {
-    document.querySelectorAll('.me b, .me-fonts b').forEach((el) => {
+    document.querySelectorAll('.me b').forEach((el) => {
       el.style.fontSize = '';
       if (!el.clientWidth) return;
       let size = parseFloat(getComputedStyle(el).fontSize);
@@ -2357,16 +2372,16 @@
   window.addEventListener('resize', fitNames);
 
   function wireMe(root) {
-    const box = root.querySelector('#meName'); const sec = box.closest('details');
-    sec.addEventListener('toggle', fitNames);
-    // With no name yet, opening the section puts the cursor in the box. It has to happen during the tap, or phones ignore it.
-    sec.querySelector('summary').addEventListener('click', (e) => {
-      if (sec.open || myName()) return;
-      e.preventDefault(); sec.open = true; box.focus({ preventScroll: true });
-    });
-    const fonts = root.querySelectorAll('[data-name-font]'); const adjust = root.querySelector('.me-adjust'); const place = wireCrop(root); const remove = root.querySelector('[data-me-remove]');
-    root.querySelector('#meName').oninput = (e) => { state.settings.myName = e.target.value.slice(0, NAME_MAX); save(); render(); fonts.forEach((b) => { b.querySelector('b').textContent = myName() || 'Name'; }); fitNames(); };
-    fonts.forEach((b) => { b.onclick = () => { state.settings.nameFont = b.dataset.nameFont; save(); render(); fonts.forEach((o) => { o.classList.toggle('on', o === b); o.setAttribute('aria-pressed', o === b); }); }; });
+    const box = root.querySelector('#meSlogan'); const sec = box.closest('details');
+    const picks = root.querySelectorAll('[data-slogan-pick]'); const own = root.querySelector('.me-own'); const adjust = root.querySelector('.me-adjust'); const place = wireCrop(root); const remove = root.querySelector('[data-me-remove]');
+    picks.forEach((b) => { b.onclick = () => {
+      state.settings.slogan = b.dataset.sloganPick; save(); render(); fitNames();
+      picks.forEach((o) => { o.classList.toggle('on', o === b); o.setAttribute('aria-pressed', o === b); });
+      own.hidden = slogan() !== 'custom';
+      // Focus has to happen during the tap, or phones ignore it.
+      if (slogan() === 'custom' && !ownSlogan()) box.focus({ preventScroll: true });
+    }; });
+    box.oninput = () => { state.settings.sloganText = box.value.slice(0, SLOGAN_MAX); save(); render(); fitNames(); };
     const show = () => { adjust.hidden = remove.hidden = !myPhoto(); save(); render(); };
     root.querySelector('#mePhoto').onchange = (e) => {
       const file = e.target.files && e.target.files[0]; e.target.value = '';
@@ -2383,9 +2398,9 @@
     };
     remove.onclick = () => { Object.assign(state.settings, { myPhoto: '', myPhotoFull: '', myPhotoPos: null }); show(); };
     place(state.settings.myPhotoPos);
-    // Once the name or photo changes, the ✕ at the top right becomes Save. Changes are already kept as you go.
+    // Once the slogan or photo changes, the ✕ at the top right becomes Save. Changes are already kept as you go.
     const head = root.querySelector('[data-x=x]');
-    const snap = () => JSON.stringify([myName(), nameFont(), myPhoto()]);
+    const snap = () => JSON.stringify([slogan(), ownSlogan(), myPhoto()]);
     const start = snap();
     const mark = () => {
       const changed = snap() !== start;
@@ -5888,8 +5903,8 @@
       <p class="muted">Auto follows your device’s light or dark setting.</p>
       ${swatchRow('lightAccent', 'Light colour', ACCENTS.map(([k]) => [k, ...LIGHT_ACCENTS[k]]))}
       ${swatchRow('accent', 'Dark colour', ACCENTS)}
-      <h3 class="sheet-sub">Name background</h3>
-      <div class="banner-pick" role="group" aria-label="Name background">${BANNERS.map(([k, l]) => `<button type="button" class="btn ${k === banner() ? 'on' : ''}" data-banner-pick="${k}" aria-pressed="${k === banner()}"><i class="${k ? `has-bg bg-${k}` : ''}" aria-hidden="true"></i><span>${l}</span></button>`).join('')}</div>
+      <h3 class="sheet-sub">Background</h3>
+      <div class="banner-pick" role="group" aria-label="Background">${BANNERS.map(([k, l]) => `<button type="button" class="btn ${k === banner() ? 'on' : ''}" data-banner-pick="${k}" aria-pressed="${k === banner()}"><i class="${k ? `has-bg bg-${k}` : ''}" aria-hidden="true"></i><span>${l}</span></button>`).join('')}</div>
       </div></details>
       <details class="set-sec" name="settings"><summary><h3 class="sheet-sub">Arrange Header Categories</h3>${I.chev}</summary><div class="set-body">
       <p class="muted">Hold to move. The top of this list is the left-most button. Home is the house button in the top-right corner.</p>

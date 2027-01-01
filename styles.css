@@ -1270,27 +1270,11 @@ ul.wk-tools { list-style: none; padding: 0; margin-bottom: 0; }
 /* Name and photo */
 @font-face { font-family: 'nr-stencil'; src: url('./fonts/name-stencil.woff2') format('woff2'); font-display: swap; }
 .nf-stencil { font-family: 'nr-stencil', sans-serif; font-weight: 400; }
-@font-face { font-family: 'nr-tall'; src: url('./fonts/name-tall.woff2') format('woff2'); font-display: swap; }
-.nf-tall { font-family: 'nr-tall', sans-serif; font-weight: 400; }
-@font-face { font-family: 'nr-block'; src: url('./fonts/name-block.woff2') format('woff2'); font-display: swap; }
-.nf-block { font-family: 'nr-block', sans-serif; font-weight: 400; }
-@font-face { font-family: 'nr-script'; src: url('./fonts/name-script.woff2') format('woff2'); font-display: swap; }
-.nf-script { font-family: 'nr-script', sans-serif; font-weight: 400; }
-@font-face { font-family: 'nr-elegant'; src: url('./fonts/name-elegant.woff2') format('woff2'); font-display: swap; }
-.nf-elegant { font-family: 'nr-elegant', sans-serif; font-weight: 400; }
-@font-face { font-family: 'nr-hand'; src: url('./fonts/name-hand.woff2') format('woff2'); font-display: swap; }
-.nf-hand { font-family: 'nr-hand', sans-serif; font-weight: 400; }
-.nf-hand { letter-spacing: .02em; -webkit-text-stroke: .4px currentColor; }
 .me { display: flex; align-items: center; justify-content: flex-start; gap: 14px; margin: 0 0 14px; }
 .me img { width: 64px; height: 64px; flex-shrink: 0; border-radius: 50%; border: 2px solid var(--accent); object-fit: cover; }
 .me b { font-size: 36px; line-height: 1.35; white-space: nowrap; min-width: 0; }
 .me-label { display: block; font-size: 14px; color: var(--text-2); margin-bottom: 6px; }
 .me-input { width: 100%; padding: 10px 12px; font-size: 16px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); }
-.me-fonts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px 0 14px; }
-.me-fonts .btn { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 76px; padding: 6px; overflow: hidden; }
-.me-fonts .btn b { font-size: 24px; line-height: 1.5; white-space: nowrap; }
-.me-fonts .btn small { font-size: 11px; color: var(--text-3); }
-.me-fonts .btn.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 .me-photo { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .me-photo [hidden], .me-adjust[hidden] { display: none; }
 .me-adjust { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-bottom: 12px; }
@@ -1299,7 +1283,7 @@ ul.wk-tools { list-style: none; padding: 0; margin-bottom: 0; }
 .me-crop img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; pointer-events: none; }
 .me-zoom { display: flex; align-items: center; gap: 10px; width: min(100%, 260px); font-size: 14px; color: var(--text-2); }
 .me-zoom input { flex: 1; min-height: 44px; accent-color: var(--accent); }
-.me b, .me-fonts .btn b { overflow: hidden; max-width: 100%; padding: 0 6px; }
+.me b { overflow: hidden; max-width: 100%; padding: 0 6px; }
 .me-input { border: 2px solid var(--accent); caret-color: var(--accent); }
 .me-input::placeholder { color: var(--text-3); }
 /* Tails (g, y, p) are never cut off. */
@@ -1334,9 +1318,10 @@ ul.wk-tools { list-style: none; padding: 0; margin-bottom: 0; }
 .sheet .info-x { float: right; margin: -4px 0 4px 8px; }
 .card-head .info-x + .card-title-row { padding-right: 46px; }
 
-/* Your name takes the highlight colour and sits in the top left. */
-.me { align-items: flex-start; }
-.me b { color: var(--accent); align-self: flex-start; margin-bottom: 0; font-size: 28px; }
+/* A typed slogan takes the highlight colour, on the left, mid-height. */
+.me-own { margin-bottom: 12px; }
+.me-own[hidden] { display: none; }
+.me b { color: var(--accent); align-self: center; margin-bottom: 0; font-size: 34px; }
 .calc-unit { margin-left: auto; margin-right: 10px; flex: none; }
 
 /* Start and Add to Plan Today, small, at the top of a session */

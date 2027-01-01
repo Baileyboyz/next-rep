@@ -2,6 +2,12 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2027-01-01 — Slogan replaces the name (approved, published)
+
+- Settings > Slogan and Photo: None, No Easy Day, Earn It, One More Rep, Go For It! or Custom (up to 18 characters). The slogan sits on the left, level with the photo.
+- The name box and six name fonts are removed. A name already typed becomes the Custom slogan.
+- Appearance > Background is now a separate choice (None and eight pictures), drawn fainter behind the slogan. Cache v228.
+
 ## 2027-01-01 — Name smaller and top left everywhere (approved, published)
 
 - The name at the top of the dashboard is now smaller and in the top left with every background and with None. Cache v227.
