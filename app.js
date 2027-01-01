@@ -2263,12 +2263,43 @@
   // Background art and the slogan lettering are in banners.css.
   const BANNERS = [['', 'None'], ['cherry', 'Cherry Blossom'], ['cats', 'Purrfect'], ['dogs', 'Puppy Love'], ['steel', 'Steel Plate'], ['camo', 'Camouflage'], ['carbon', 'Carbon Fibre'], ['mountain', 'Mountain Range'], ['compass', 'Compass and Map']];
   const banner = () => (BANNERS.some(([k]) => k === state.settings.banner) ? state.settings.banner : '');
-  const SLOGANS = [['', 'None'], ['noeasy', 'No Easy Day'], ['earnit', 'Earn It'], ['onemore', 'One More Rep'], ['goforit', 'Go For It!'], ['custom', 'Custom']];
+  const SLOGANS = [['', 'None'], ['noeasy', 'No Easy Day'], ['earnit', 'Earn It'], ['onemore', 'One More Rep'], ['goforit', 'Go For It!'], ['inspire', 'Inspire Me'], ['custom', 'Custom']];
   const SLOGAN_MAX = 18;
   const slogan = () => (SLOGANS.some(([k]) => k === state.settings.slogan) ? state.settings.slogan : '');
   const ownSlogan = () => String(state.settings.sloganText || '').trim();
+  // Inspire Me: a new message each day from the hidden library in inspire.js. Once something is on Plan Today it
+  // switches to one that suits most of the plan, and holds that type for the rest of the day.
+  function planTheme() {
+    const plan = state.plan; if (!plan || plan.date !== todayISO()) return '';
+    const n = { lift: 0, skill: 0, cardio: 0, move: 0 }; const groups = plan.groups || [];
+    const named = (g, re) => !!g && (re.test(g.from || '') || re.test(g.name || ''));
+    plan.items.forEach((it) => {
+      const x = planFind(it); if (!x) return;
+      const g = groups.find((y) => y.id === it.grp); const v = viewOf(it.kind, x.id);
+      if (named(g, /^Warm-up:/)) return;
+      if (named(g, /^(kb:|Kettlebell)/)) n.lift += 1;
+      else if (v === 'lifts' || v === 'machines') n.lift += 1;
+      else if (v === 'wods' || cardioKeys().includes(x.key)) n.cardio += 1;
+      else if (v === 'stretches' || v === 'pilates') n.move += 1;
+      else n.skill += 1;
+    });
+    // A timed workout counts for a few movements.
+    n.cardio += 3 * (groups.filter((g) => g.wod).length + (plan.wod ? 1 : 0));
+    const top = Object.keys(n).sort((a, b) => n[b] - n[a])[0];
+    // Only warm-ups planned: treat it as mobility.
+    return n[top] ? top : plan.items.some((it) => planFind(it)) ? 'move' : '';
+  }
+  function inspireText() {
+    const lib = window.NEXTREP_INSPIRE; if (!lib) return '';
+    const today = todayISO(); let theme = planTheme(); const held = state.settings.inspired;
+    if (theme && held && held.date === today && lib[held.theme]) theme = held.theme;
+    else if (theme && state.settings.view === 'home') { state.settings.inspired = { date: today, theme }; save(); }
+    const list = lib[theme] || lib.general; const day = Math.round(Date.parse(`${today}T00:00:00Z`) / 864e5);
+    return list[day % list.length];
+  }
   const sloganHtml = () => {
     const k = slogan();
+    if (k === 'inspire') return `<b class="slogan nf-stencil">${esc(inspireText())}</b>`;
     if (k === 'custom') return ownSlogan() ? `<b class="slogan nf-stencil">${esc(ownSlogan())}</b>` : '';
     return k ? `<span class="slogan sl-${k}" role="img" aria-label="${SLOGANS.find(([x]) => x === k)[1]}"></span>` : '';
   };
@@ -2346,7 +2377,7 @@
   }
 
   const meSettings = () => `<details class="set-sec" name="settings"><summary><h3 class="sheet-sub">Slogan and Photo</h3>${I.chev}</summary><div class="set-body">
-      <div class="slogan-pick" role="group" aria-label="Slogan">${SLOGANS.map(([k, l]) => `<button type="button" class="btn ${k === slogan() ? 'on' : ''}" data-slogan-pick="${k}" aria-pressed="${k === slogan()}" aria-label="${l}">${k && k !== 'custom' ? `<span class="slogan sl-${k}" aria-hidden="true"></span>` : l}</button>`).join('')}</div>
+      <div class="slogan-pick" role="group" aria-label="Slogan">${SLOGANS.map(([k, l]) => `<button type="button" class="btn ${k === slogan() ? 'on' : ''}" data-slogan-pick="${k}" aria-pressed="${k === slogan()}" aria-label="${l}">${k && k !== 'custom' && k !== 'inspire' ? `<span class="slogan sl-${k}" aria-hidden="true"></span>` : l}</button>`).join('')}</div>
       <div class="me-own" ${slogan() === 'custom' ? '' : 'hidden'}>
         <label class="me-label" for="meSlogan">Your slogan (up to ${SLOGAN_MAX} characters)</label>
         <input type="text" id="meSlogan" class="me-input" maxlength="${SLOGAN_MAX}" placeholder="Type your slogan here" autocomplete="off" value="${esc(state.settings.sloganText || '')}"></div>

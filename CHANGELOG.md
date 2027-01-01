@@ -2,6 +2,12 @@
 
 All changes to the Next Rep app. Newest first. App source lives in `app/`.
 
+## 2027-01-01 — Inspire Me slogan (approved, published)
+
+- New slogan choice, Inspire Me: a different short message each day from a hidden library of 365 (new file `app/inspire.js`, works offline).
+- With something on Plan Today it changes to one of 40 themed messages (lifting, gymnastics skills, cardio, or Pilates and stretching) that suits most of the plan, then holds for the day.
+- Custom now spans the full row in Settings. Cache v229.
+
 ## 2027-01-01 — Slogan replaces the name (approved, published)
 
 - Settings > Slogan and Photo: None, No Easy Day, Earn It, One More Rep, Go For It! or Custom (up to 18 characters). The slogan sits on the left, level with the photo.
